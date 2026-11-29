@@ -30,6 +30,8 @@ export interface FollowupsServiceDeps {
 
 /** What one run of the sweep did. Counts only, so it is safe to log. */
 export interface SweepCounts {
+  /** Sent requests moved to `no_reply` because the follow-up day came with no reply. */
+  noReply: number;
   considered: number;
   drafted: number;
   /** Not drafted because a guard said no (a missing or bounced contact, for example). */
@@ -98,11 +100,7 @@ export class FollowupsService {
       const followup = await tx.insertFollowup(req.id, (followups.at(-1)?.sequence ?? 0) + 1);
       if (!followup) return; // another call made it first: that draft is the answer
 
-      if (req.status === 'sent') {
-        assertTransition('sent', 'no_reply');
-        await tx.insertEvent({ requestId: req.id, type: eventFor('sent', 'no_reply'), actorType: by, ...(by === 'user' ? { actorId: userId } : {}), payload: { from: 'sent', to: 'no_reply', reason: 'followup_day', afterDays: this.deps.settings.afterDays } });
-        await tx.setStatus(req.id, 'no_reply');
-      }
+      if (req.status === 'sent') await this.recordNoReply(tx, req.id, userId, by);
       await tx.insertFollowupDraft({ requestId: req.id, followupId: followup.id, version: 1, to: firstDraft.toEmail, subject: text.subject, body: text.body, hash, createdBy: 'template' });
       await tx.insertEvent({ requestId: req.id, type: 'followup_drafted', actorType: by, ...(by === 'user' ? { actorId: userId } : {}), draftHash: hash, payload: { sequence: followup.sequence, version: 1 } });
       drafted = { sequence: followup.sequence };
@@ -113,14 +111,47 @@ export class FollowupsService {
     }
   }
 
+  private async recordNoReply(tx: RequestsTx, requestId: string, userId: string, by: 'user' | 'system'): Promise<void> {
+    assertTransition('sent', 'no_reply');
+    await tx.insertEvent({ requestId, type: eventFor('sent', 'no_reply'), actorType: by, ...(by === 'user' ? { actorId: userId } : {}), payload: { from: 'sent', to: 'no_reply', reason: 'followup_day', afterDays: this.deps.settings.afterDays } });
+    await tx.setStatus(requestId, 'no_reply');
+  }
+
   /**
-   * The daily (hourly) sweep: for each request whose follow-up day has come, prepare the follow-up draft. It skips a person who asked
-   * to delete their data, a company they keep, a must-keep company and one they marked as not theirs (the query leaves them out), and
-   * a request that has had a reply or an outcome. Idempotent: a request that has a follow-up is not a candidate again.
+   * Once the follow-up day has passed with no reply, a sent request is `no_reply` (PRD F7). This does not depend on a follow-up:
+   * it happens when one is blocked (a kept or must-keep company, no usable contact) and when follow-ups are switched off. Each
+   * request is checked again under its lock, so a reply or an outcome that arrived meanwhile wins.
+   */
+  private async markNoReply(counts: SweepCounts): Promise<void> {
+    const { afterDays } = this.deps.settings;
+    for (const c of await this.deps.repo.overdueSent(this.now(), afterDays, 500)) {
+      try {
+        await this.deps.repo.transaction(async (tx) => {
+          const req = await tx.lockRequest(c.userId, c.requestId);
+          if (!req || req.status !== 'sent' || !req.sentAt || this.now().getTime() < followupDueAt(req.sentAt, afterDays).getTime()) return;
+          if (await tx.deletionPending(c.userId)) return;
+          await this.recordNoReply(tx, req.id, c.userId, 'system');
+          counts.noReply += 1;
+        });
+      } catch {
+        counts.failed += 1;
+      }
+    }
+  }
+
+  /**
+   * The daily (hourly) sweep. First every request past its follow-up day with no reply becomes `no_reply`. Then it prepares the
+   * follow-up draft for those that may have one. It leaves out, for the draft, a person who asked to delete their data, a company
+   * they keep, a must-keep company, one they marked as not theirs, and a request that has had a reply or an outcome (the query
+   * does this). Idempotent: a second run records and drafts nothing more.
    */
   async sweep(limit = 100): Promise<SweepCounts> {
-    const counts: SweepCounts = { considered: 0, drafted: 0, blocked: 0, failed: 0 };
-    if (this.deps.settings.max <= 0) return counts;
+    const counts: SweepCounts = { noReply: 0, considered: 0, drafted: 0, blocked: 0, failed: 0 };
+    await this.markNoReply(counts);
+    if (this.deps.settings.max <= 0) {
+      this.log.info({ ...counts }, 'follow-up sweep finished');
+      return counts;
+    }
     const candidates = await this.deps.repo.followupCandidates(this.now(), this.deps.settings.afterDays, limit);
     for (const c of candidates) {
       counts.considered += 1;

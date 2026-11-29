@@ -269,7 +269,7 @@ describe('how many follow-ups', () => {
       expect((await who.get(a.s, r.id)).json<View>().followup).toMatchObject({ state: 'none', remaining: 0, dueAt: null, canCreate: false });
       const res = await who.fCreate(a.s, r.id);
       expect(res.json()).toMatchObject({ code: 'followup_limit_reached' });
-      expect(await off.app.services?.followups.sweep()).toEqual({ considered: 0, drafted: 0, blocked: 0, failed: 0 });
+      expect(await off.app.services?.followups.sweep()).toMatchObject({ considered: 0, drafted: 0, blocked: 0, failed: 0 });
     });
   });
 
@@ -811,9 +811,9 @@ describe('the follow-up sweep', () => {
     const one = await sentRequest(a);
     const two = await sentRequest(b);
     await advance(29);
-    expect(await sweep()).toEqual({ considered: 0, drafted: 0, blocked: 0, failed: 0 }); // not due yet
+    expect(await sweep()).toMatchObject({ considered: 0, drafted: 0, blocked: 0, failed: 0 }); // not due yet
     await advance(31);
-    expect(await sweep()).toEqual({ considered: 2, drafted: 2, blocked: 0, failed: 0 });
+    expect(await sweep()).toMatchObject({ considered: 2, drafted: 2, blocked: 0, failed: 0 });
     for (const r of [one, two]) {
       expect(await followups(r.id)).toEqual([expect.objectContaining({ sequence: 1, status: 'drafted' })]);
       expect((await reqRow(r.id))?.status).toBe('no_reply');
@@ -821,7 +821,7 @@ describe('the follow-up sweep', () => {
       expect((await events(r.id, 'reply_label'))[0]).toMatchObject({ actor_type: 'system' });
       expect(await audits('request.followup_drafted', r.id)).toBe(1);
     }
-    expect(await sweep()).toEqual({ considered: 0, drafted: 0, blocked: 0, failed: 0 }); // a second run changes nothing
+    expect(await sweep()).toMatchObject({ considered: 0, drafted: 0, blocked: 0, failed: 0 }); // a second run changes nothing
     expect(await followups(one.id)).toHaveLength(1);
     expect(sender.calls).toBe(2); // the sweep never sends
   });
@@ -843,14 +843,14 @@ describe('the follow-up sweep', () => {
     ['a must-keep company', `UPDATE companies SET must_keep = true WHERE id = $1`, 'companyId'],
     ['a must-keep risk level', `UPDATE user_companies SET risk_level = 'must_keep' WHERE id = $1`, 'ucId'],
     ['a company marked as not theirs', `UPDATE user_companies SET status = 'not_mine' WHERE id = $1`, 'ucId'],
-  ] as const)('skips %s, and leaves its status as it was', async (name, sql, idField) => {
+  ] as const)('prepares no follow-up for %s, though the request becomes no_reply', async (name, sql, idField) => {
     const a = await actor(h, `sw-skip-${name.length}`);
     const r = await sentRequest(a);
     await advance(31);
     await t.owner.query(sql, [r[idField]]);
     expect(await sweep()).toMatchObject({ considered: 0, drafted: 0 });
     expect(await followups(r.id)).toEqual([]);
-    expect((await reqRow(r.id))?.status).toBe('sent');
+    expect((await reqRow(r.id))?.status).toBe('no_reply');
   });
 
   it.each(['reply_received', 'replied_refused', 'replied_deleted', 'replied_info_requested', 'closed', 'bounced'])('skips a request that is %s', async (status) => {
@@ -869,18 +869,18 @@ describe('the follow-up sweep', () => {
     const f = await actor(h, 'sw-form');
     const form = await submittedForm(f);
     await advance(31);
-    expect(await sweep()).toEqual({ considered: 2, drafted: 2, blocked: 0, failed: 0 });
+    expect(await sweep()).toMatchObject({ considered: 2, drafted: 2, blocked: 0, failed: 0 });
     expect((await A.get(f.s, form.id)).json<View>().followup).toMatchObject({ state: 'drafted' });
     expect((await A.get(a.s, r.id)).json<View>().followup).toMatchObject({ state: 'drafted' });
   });
 
-  it('reports a request it could not prepare (a missing contact) as blocked, and leaves it as it was', async () => {
+  it('reports a request it could not prepare (a missing contact) as blocked, with no follow-up, and the request still becomes no_reply', async () => {
     const a = await actor(h, 'sw-blocked');
     const r = await sentRequest(a);
     await advance(31);
     await t.owner.query(`UPDATE companies SET grievance_status = 'unknown' WHERE id = $1`, [r.companyId]);
-    expect(await sweep()).toEqual({ considered: 1, drafted: 0, blocked: 1, failed: 0 });
-    expect((await reqRow(r.id))?.status).toBe('sent');
+    expect(await sweep()).toMatchObject({ considered: 1, drafted: 0, blocked: 1, failed: 0 });
+    expect((await reqRow(r.id))?.status).toBe('no_reply');
     expect(await followups(r.id)).toEqual([]);
   });
 
@@ -1052,6 +1052,101 @@ describe('the request list', () => {
     await setStatus(replied.id, 'reply_received');
     expect((await item(a, kept.id))?.followup).toEqual({ state: 'due', canCreate: false });
     expect((await item(a, replied.id))?.followup).toEqual({ state: 'none', canCreate: false });
+  });
+});
+
+// ---------- no_reply on the follow-up day, whether or not a follow-up can be prepared ----------
+
+describe('a request with no reply by the follow-up day becomes no_reply', () => {
+  const sweep = (hh: Harness = h) => hh.app.services?.followups.sweep() as Promise<{ noReply: number; drafted: number }>;
+  const noReplyEvents = async (id: string) => (await events(id, 'reply_label')).filter((e) => e.payload.to === 'no_reply');
+  const statusOf = async (id: string) => (await reqRow(id))?.status;
+
+  it.each([
+    ['the person keeps the company', `UPDATE user_companies SET kept_at = now() WHERE id = $1`, 'ucId'],
+    ['the company became must-keep', `UPDATE companies SET must_keep = true WHERE id = $1`, 'companyId'],
+    ['the person marked it as not theirs', `UPDATE user_companies SET status = 'not_mine' WHERE id = $1`, 'ucId'],
+    ['the contact bounced', `UPDATE companies SET grievance_status = 'bounced' WHERE id = $1`, 'companyId'],
+    ['the contact is no longer verified', `UPDATE companies SET grievance_status = 'unknown' WHERE id = $1`, 'companyId'],
+    ['the contact changed', `UPDATE companies SET grievance_email = 'new-contact@example.com' WHERE id = $1`, 'companyId'],
+  ] as const)('even though no follow-up can be prepared: %s', async (_why, sql, which) => {
+    const a = await actor(h, `nr-${randomBytes(4).toString('hex')}`);
+    const r = await sentRequest(a);
+    await t.owner.query(sql, [r[which]]);
+    await advance(31);
+    await sweep();
+    expect(await statusOf(r.id)).toBe('no_reply');
+    expect(await followups(r.id)).toEqual([]);
+    expect((await noReplyEvents(r.id)).map((e) => [e.actor_type, e.payload])).toEqual([['system', { from: 'sent', to: 'no_reply', reason: 'followup_day', afterDays: 30 }]]);
+    await sweep(); // running again records nothing more
+    expect(await noReplyEvents(r.id)).toHaveLength(1);
+  });
+
+  it('even though follow-ups are switched off', async () => {
+    const off = await buildHarness(t, { sender: { kind: 'ready', sender }, envOverrides: { FOLLOWUP_MAX: '0' } });
+    try {
+      const a = await actor(off, 'nr-off');
+      const r = await sentRequest(a, {}, off, api(off));
+      await advance(31, off);
+      expect(await sweep(off)).toMatchObject({ drafted: 0 });
+      expect(await statusOf(r.id)).toBe('no_reply');
+      expect(await followups(r.id)).toEqual([]);
+      expect(await noReplyEvents(r.id)).toHaveLength(1);
+    } finally {
+      await off.app.close();
+    }
+  });
+
+  it('for a web-form request too', async () => {
+    const a = await actor(h, 'nr-form');
+    const r = await submittedForm(a);
+    await t.owner.query(`UPDATE user_companies SET kept_at = now() WHERE id = $1`, [r.ucId]);
+    await advance(31);
+    await sweep();
+    expect(await statusOf(r.id)).toBe('no_reply');
+  });
+
+  it('on the follow-up day and not a moment before, and an automatic reply does not stop it', async () => {
+    const a = await actor(h, 'nr-day');
+    const r = await sentRequest(a);
+    await t.owner.query(`INSERT INTO request_replies (id, request_id, gmail_message_id, received_at, sender_domain, sender_match, automatic) VALUES ($1, $2, 'auto-nr', now(), 'shop.example', 'company', true)`, [newId('reply'), r.id]);
+    await t.owner.query(`UPDATE user_companies SET kept_at = now() WHERE id = $1`, [r.ucId]);
+    await setNow(new Date(BASE.getTime() + 30 * DAY - 1));
+    await sweep();
+    expect(await statusOf(r.id)).toBe('sent');
+    await setNow(new Date(BASE.getTime() + 30 * DAY));
+    await sweep();
+    expect(await statusOf(r.id)).toBe('no_reply');
+  });
+
+  it('leaves answered, closed and unsent requests alone, and a person who asked to delete their data', async () => {
+    const a = await actor(h, 'nr-other');
+    const answered: Array<[string, string]> = [];
+    for (const status of ['reply_received', 'replied_refused', 'replied_deleted', 'closed']) {
+      const r = await sentRequest(a);
+      await setStatus(r.id, status);
+      answered.push([r.id, status]);
+    }
+    const unsent = await created(a);
+    const gone = await actor(h, 'nr-gone');
+    const paused = await sentRequest(gone);
+    await t.owner.query(`UPDATE users SET status = 'deleting', deletion_requested_at = now(), deletion_due_at = now() + interval '7 days' WHERE id = $1`, [gone.s.userId]);
+    await advance(31);
+    await sweep();
+    for (const [id, status] of answered) expect(await statusOf(id), status).toBe(status);
+    expect(await statusOf(unsent.id)).toBe('drafted');
+    expect(await statusOf(paused.id)).toBe('sent');
+    expect(await noReplyEvents(paused.id)).toHaveLength(0);
+  });
+
+  it('records it once when a follow-up is then prepared in the same run', async () => {
+    const a = await actor(h, 'nr-once');
+    const r = await sentRequest(a);
+    await advance(31);
+    await sweep();
+    expect(await statusOf(r.id)).toBe('no_reply');
+    expect((await followups(r.id)).map((f) => f.status)).toEqual(['drafted']);
+    expect(await noReplyEvents(r.id)).toHaveLength(1);
   });
 });
 
