@@ -160,6 +160,9 @@ describe('sessions and CSRF', () => {
   it('expires after 30 days and slides while in use', async () => {
     const s = await signIn(h, { email: 'slide@example.test', sub: 'sub-slide' });
     const start = h.clock.now;
+    // A new session's "last seen" comes from the database's clock, while sliding is decided by the app's. Put both on the
+    // app's clock, so the result does not depend on today's date.
+    await t.owner.query('UPDATE sessions SET last_seen_at = $2 WHERE user_id = $1', [s.userId, start]);
     try {
       h.clock.now = new Date(start.getTime() + 20 * 86_400_000);
       expect((await h.app.inject({ method: 'GET', url: '/v1/me', headers: { cookie: s.cookie } })).statusCode).toBe(200);
