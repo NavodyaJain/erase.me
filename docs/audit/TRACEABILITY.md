@@ -107,7 +107,7 @@ Sources of truth: `docs/product/PRD.md`, `docs/architecture/TRD.md`, `docs/desig
 | F14-AC4 | Works installed on a real Android phone and iPhone | - | none | Not met | Manual check never done | Unverified | S |
 | F14-AC5 | Push carries no personal data | - | none | Not built | No push | Not built yet | S |
 
-## Requirements added after the audit (2026-11-29, PRD 1.7)
+## Requirements added after the audit (2026-11-29, PRD 1.8)
 
 Not part of the summary counts above. Checked by reading the code on `main`; nothing new was run.
 
@@ -122,6 +122,7 @@ Not part of the summary counts above. Checked by reading the code on `main`; not
 | F6 contacts | Feedback from replies, reports and bounces | Admin | None | Not built | 3A.5, 8.1 | M |
 | F11-AC4 | Review queue: approve, edit, reject, logged | none | No admin | Not built | 3A.3 | L |
 | F11-AC5 | Coverage without personal data | none | None | Not built | 3A.6 | M |
+| F11-AC6 | Review queue shows a domain held by fewer than 5 users with no count and no user | none | No admin | Not built | 3A.3 | S |
 | F6-AC12 | Check due at 180 days; stale and blocking at 365 | none | The verified date is stored and never expires | Not met | 3A.4 | S |
 | F15-AC7, AC8 | Download the companies list and request history; own data only; nothing kept | none | "Your data" shows and deletes; no download | Not built | 2.9 | M |
 | F14 support | Installable help centre | none | No help centre | Not built | 4.6 | S |

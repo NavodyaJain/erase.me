@@ -1,6 +1,6 @@
 # Erase.me — Product Requirements Document (PRD)
 
-Version 1.7 · 2026-11-29 · Owner: Navodya
+Version 1.8 · 2026-11-29 · Owner: Navodya
 Audience: product, design, engineering and AI coding agents. Read this with `docs/architecture/TRD.md`.
 Anything marked **[ASSUMPTION]** is a proposal to confirm. Anything marked **[OPEN]** is an unresolved question. Anything marked **(planned)** is agreed but not built. Build order is in `docs/ROADMAP.md`; decisions are in `docs/adr/`.
 
@@ -91,7 +91,7 @@ This is a portfolio product built to demonstrate product management, plus hands-
 | 2 Test users | 6–8 | 15 test users, observe, fix blockers | Most users send at least one request |
 | 3 Decide | 9–12 | Day-30 follow-ups, reply sorting, results published | Results published on product.erase.me |
 
-A staging deployment and test users (Gate 2) follow Gate 1, design alignment, contacts intelligence with the admin items it needs, and the legal pages; the value features continue while test users run, and aliases come after them; building continues while test users run (ADR 0010). Gate 0 does not block the build: it blocks test users, and any claim that the need is confirmed. The portfolio site (F13) starts now.
+The audit of the existing screens (roadmap D.1) comes before any new screen. A staging deployment and test users (Gate 2) follow Gate 1, design alignment, contacts intelligence with the admin items it needs, "May have to keep records", and the legal pages; the value features continue while test users run, and aliases come after them; building continues while test users run (ADR 0010). Gate 0 does not block the build: it blocks test users, and any claim that the need is confirmed. The portfolio site (F13) starts now.
 
 The phases are **validation gates**, not a limit on what is built. Every feature is in launch scope (section 9, ADR 0010). Erase.me launches only when everything is built and every gate is met.
 
@@ -385,6 +385,7 @@ Rules: SSO with 2FA and IP allowlist; roles enforced in the API; masked by defau
 - F11-AC3: Publishing legal wording is an owner action, logged, with a version.
 - F11-AC4: Approving, editing or rejecting a contact is logged; only approval with a source URL and date makes it `verified` **(planned)**.
 - F11-AC5: Coverage and the demand queue show no personal data and no suppressed counts **(planned)**.
+- F11-AC6: For a domain held by fewer than 5 users, the contact review queue shows the domain with no count and no user **(planned)**.
 
 ### F12 — Support: help center, report a problem, tickets **(planned)**
 Screens: Help home, Docs article, Guides/blog listing, Report a problem (raise a ticket), My tickets; the support inbox is in admin (F11).
@@ -494,6 +495,7 @@ Not in launch scope:
 - Opt-in, on-device body scan for the Aadhaar map: a future experiment needing its own privacy review (ADR 0006).
 - The non-goals in 4.2.
 - Sharing the public record with government or researchers (F9b).
+- Calendar and Drive connectors (ADR 0015).
 
 ## 10. Success metrics (proposals to adjust after Phase 0)
 
@@ -539,7 +541,7 @@ Report real numbers, including bad ones.
 12. Admin: measures for "Performance", scope of "Operations", the role list; and whether "Report a problem" starts as email.
 13. ~~Gate 0 and the build.~~ Decided: it blocks test users and claims, not the build.
 14. ~~Hindi.~~ Decided: in scope, after the English wording is final.
-15. ~~Contacts rules.~~ Decided: discovery for every queued domain; "fewer than 5" suppression; check due at 180 days, stale and blocking at 365. Still open: whether the admin review queue may show a domain held by fewer than 5 users, and whether a "wrong contact" report pauses sending (ADR 0013).
+15. ~~Contacts rules.~~ Decided: discovery for every queued domain; "fewer than 5" suppression; the review queue shows a domain held by fewer than 5 users with no count and no user; check due at 180 days, stale and blocking at 365. Still open: whether a "wrong contact" report pauses sending (ADR 0013).
 16. ~~Authoritative boards.~~ Decided: `docs/design/source` (4.5).
 
 ## 13. Legal and compliance notes (not legal advice)
