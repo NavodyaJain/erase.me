@@ -20,11 +20,15 @@ test.describe('companies that are not offered', () => {
     const box = page.getByRole('checkbox', { name: copy.overview.company.select('E2E Bank') });
     await expect(box).toBeEnabled();
     const row = page.getByRole('listitem').filter({ hasText: 'E2E Bank' }).last();
+    // The switch shows the change at once, before it is saved, so what is on screen does not say the server has it.
+    // Reloading before the answer cancels the request: wait for the answer itself.
+    const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && /\/v1\/companies\/[^/]+\/keep$/.test(new URL(r.url()).pathname));
     await row.getByRole('switch').click();
     await expect(box).toBeDisabled();
     await expect(box).toHaveAccessibleDescription(copy.overview.company.reasonKept);
     await expect(page.getByText(copy.overview.company.kept)).toBeVisible();
     await expect(page.getByRole('button', { name: /^Draft \d/ })).toHaveCount(0);
+    expect((await saved).status()).toBe(200);
     await page.reload(); // it is saved, not just shown
     await expect(page.getByRole('checkbox', { name: copy.overview.company.select('E2E Bank') })).toBeDisabled();
   });
@@ -125,13 +129,43 @@ test('when real sending is not available, send says so and the request stays uns
   await expect(page.getByRole('listitem').filter({ hasText: 'E2E Bank' }).getByText(copy.labels.requestStatus.approved, { exact: true })).toBeVisible();
 });
 
-test('signing out leaves no cached data or stored keys on the device', async ({ page }) => {
+test('signing out leaves no personal data in caches or storage on the device', async ({ page }) => {
   await toOverview(page);
   await expect(page.getByText('E2E Bank', { exact: true })).toBeVisible();
-  await page.evaluate(() => localStorage.setItem('erase.test', 'x'));
+  // Something to clear: the worker's own shell cache (waited for, so it cannot be written after the clear), a stored key,
+  // and a planted cache entry holding personal text.
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    localStorage.setItem('erase.test', 'x');
+    await (await caches.open('erase-test-private')).put('/overview', new Response('E2E Bank e2e.user@example.com'));
+  });
+  await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(expect.arrayContaining(['erase-shell-v1', 'erase-test-private']));
+
   await page.getByRole('button', { name: copy.common.signOut }).click();
   await page.waitForURL(`${WEB}/`);
-  await expect.poll(() => page.evaluate(async () => ({ caches: await caches.keys(), keys: Object.keys(localStorage).filter((k) => k.startsWith('erase.')), session: Object.keys(sessionStorage) }))).toEqual({ caches: [], keys: [], session: [] });
+  // The sign-in page may load a public script after the clear, and the worker caches it again. That is allowed (F14-AC3 is
+  // about personal data), so the check is: everything from before is gone, and whatever is cached now is a public static file.
+  const device = () =>
+    page.evaluate(async () => {
+      const paths: string[] = [];
+      const personal: string[] = [];
+      for (const name of await caches.keys()) {
+        const cache = await caches.open(name);
+        for (const request of await cache.keys()) {
+          const path = new URL(request.url).pathname;
+          paths.push(path);
+          if (/E2E Bank|e2e\.user@/.test((await (await cache.match(request))?.text()) ?? '')) personal.push(path);
+        }
+      }
+      return {
+        cleared: (await caches.keys()).filter((n) => n === 'erase-shell-v1' || n === 'erase-test-private'),
+        notStatic: paths.filter((p) => !/^\/(_next\/static|brand)\//.test(p)),
+        personal,
+        keys: Object.keys(localStorage).filter((k) => k.startsWith('erase.')),
+        session: Object.keys(sessionStorage),
+      };
+    });
+  await expect.poll(device).toEqual({ cleared: [], notStatic: [], personal: [], keys: [], session: [] });
   const databases = await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
   expect(databases).toEqual([]);
   // The signed-in screens are no longer reachable.
