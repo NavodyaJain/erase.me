@@ -5,8 +5,9 @@ met.** **The order is proposed**, not approved.
 
 - **Phases** (PRD section 5) are validation gates: 0 Validate, 1 Thin slice, 2 Test users, 3 Decide.
 - **Tracks** run on their own clock: the portfolio site (the project's main deliverable) and Phase 0.
-- **Stages** are the build order. Stages 2A and 2B come right after stage 2, and stages 3 to 10 are built **while test users
-  run**. There is no stage 13: test users are stage 2B. No dates: the PRD's week numbers no longer apply.
+- **Stages** are the build order. Stages 2A and 2B come right after stage 2. Stage 2C (aliases) and stages 3 to 10 are built
+  **while test users run**. Legal pages (5.1) are built early, before test users. There is no stage 13: test users are
+  stage 2B. No dates: the PRD's week numbers no longer apply.
 
 Status: **Done** built and tested with fakes · **Partly** · **To do** · **Owner** a decision or manual task.
 
@@ -19,19 +20,20 @@ In build order.
 | **F13 track** | Portfolio site: the main deliverable | nothing to start; interview themes need P0.1; results need 14 | Gate 3 (where results are published) |
 | **P0** | Phase 0 validate (owner) | nothing | **Gate 0**: blocks test users and any claim that the need is confirmed, not the build |
 | **1** | Thin slice, made real | nothing | **Gate 1** |
-| **2** | Value features: Money, Risk/KYC, Aadhaar map, aliases | 1 | - |
-| **2A** | Staging deployment | Gate 1, 2 | - |
-| **2B** | Test users | 2A, Gate 0, legal pages (5.1) | **Gate 2** |
+| **2** | Value features: Money, Risk/KYC, Aadhaar map | 1 | - |
+| **2A** | Staging deployment | Gate 1, stage 2 | - |
+| **2B** | Test users | 2A, Gate 0, legal pages (5.1, built early) | **Gate 2** |
+| **2C** | Aliases and leak trace | 2B under way; inbound mail | - |
 | 3 | Admin platform and CMS | 1; flags from 2 | - |
 | 4 | Support | 3 | - |
-| 5 | Consumer landing page (F10); privacy policy, terms, grievance contact | 5.1: nothing. 5.2: 5.1 and 2 | - |
+| 5 | Consumer landing page (F10); privacy policy, terms, grievance contact | 5.1: nothing, **built early**. 5.2: 5.1 and 2 | - |
 | 6 | Notifications | 1; 4 for ticket replies | - |
 | 7 | Proof pack | 1 | - |
 | 8 | Bounce detection | 1; 3 for the fix queue | - |
 | 9 | AI service, drafting, classifier | Gate 1; 3 for review; privacy review before the classifier ships | Gate 3 (reply sorting) |
 | 10 | Registry and methodology | 1, 3, 5, 8; legal review | - |
 | 11 | Success metrics | 1 to 10 | Gates 2 and 3 |
-| 12 | Hardening and production deployment, Hindi | 2A, 3 to 11 | - |
+| 12 | Hardening and production deployment, Hindi | 2A, 2C, 3 to 11 | - |
 | 14 | Results published, then launch | 2B, 9, 10, 12 | **Gate 3**, then launch |
 
 ## Portfolio site (F13) track
@@ -45,7 +47,7 @@ sign-in, no tracking. **It does not depend on admin, support or the app's stagin
 | PF.2 | Pre-publish check of every document and image: no personal data, secrets, real company contacts or local paths | - | To do |
 | PF.3 | Publish what exists: PRD, TRD, ADRs | PF.1, PF.2 | To do |
 | PF.4 | Publish the roadmap and the traceability audit | PF.1, PF.2 | To do |
-| PF.5 | Publish the design boards. **[OPEN]** they still carry wording PRD 4.4 forbids: fix them first (`design/BOARD-UPDATES.md`) or label them as earlier drafts | PF.1, PF.2 | To do |
+| PF.5 | Fix the board wording first (`design/BOARD-UPDATES.md`, P1), **then** publish the boards | PF.1, PF.2 | To do |
 | PF.6 | Case study (first version) and build log, updated as the work goes | PF.1 | To do |
 | PF.7 | Research page: interview themes, anonymised, quotes only with written consent | **P0.1** | To do |
 | PF.8 | Results page: real numbers only, including failures | **Stage 14** | To do |
@@ -60,7 +62,7 @@ users are invited and nothing, including the portfolio site, says the need is co
 | --- | --- | --- |
 | P0.1 | Run 8 to 10 interviews; log each | Owner |
 | P0.2 | Send 5 requests by hand from your own Gmail; log every reply | Owner |
-| P0.3 | Verify DPDP wording and commencement dates | Owner |
+| P0.3 | Verify DPDP wording and commencement dates. Rules dates are recorded (PRD section 13); **the Act's section start dates are still to be verified** | Owner |
 | P0.4 | Write down whether the need is confirmed, and on what evidence | Owner |
 
 **Keep filled logs outside the repository.** Use codes, never names, email addresses, phone numbers, company contacts, ID
@@ -113,13 +115,13 @@ Depends on: nothing.
 | 1.7 | Installable app and offline page | F14 | 1.1 | Partly (device checks in 2A) |
 | 1.8 | "Not mine" | F2-AC3 | 1.2 | To do |
 | 1.9 | Real contacts through the directory: local catalog file, each with source and date. **No lender or broker until 2.2** | F2, F6, ADR 0007 | - | Owner |
-| 1.10 | Verified legal wording; request wording reviewed; follow-up wording signed off | F6, F7 | P0.3 | Owner |
+| 1.10 | Verified legal wording (`STATUTE_CITATION.verified` stays false until then); request wording reviewed; follow-up wording signed off | F6, F7 | P0.3 | Owner |
 | 1.11 | Turn on real sending for the owner only | F6 | 1.9, 1.10 | Owner |
 | 1.12 | **Gate 1:** a real send from your own inbox; full flow works, reply seen | §5 | 1.11 | To do |
 
 ## Stage 2: value features
 
-Depends on: stage 1. Alias mail needs a domain that can receive mail.
+Depends on: stage 1. Aliases (was 2.6) moved to stage 2C, so test users do not wait on inbound mail.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
@@ -128,24 +130,23 @@ Depends on: stage 1. Alias mail needs a domain that can receive mail.
 | 2.3 | Outcome "Company cited a legal record-keeping reason" | F7, ADR 0011 | 1.5 | To do |
 | 2.4 | Risk and KYC: holdings, risk levels, screen | F5 | 2.2 | To do |
 | 2.5 | Aadhaar map: likely, you-said, confirmed, company-confirmed | F5, ADR 0006 | 2.4 | To do |
-| 2.6 | Aliases and leak trace | F8 | Inbound mail; decision on what is kept | To do |
 | 2.7 | Correct and merge companies | F2 | 1.8 | To do |
-| 2.8 | Full overview: four numbers, ranked actions, navigation | F3 | 2.1, 2.4, 2.6 | To do |
+| 2.8 | Full overview: four numbers, ranked actions, navigation (the leak action arrives with 2C) | F3 | 2.1, 2.4 | To do |
 
 ## Stage 2A: staging deployment
 
-Depends on: Gate 1 and stage 2.
+Depends on: Gate 1 and stage 2 (which no longer includes aliases). Needs no inbound mail.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
 | 2A.1 | Staging: hosting, database with backups, secrets and key management, HTTPS and HSTS | TRD 8, 12 | 1.12 | To do |
 | 2A.2 | Rate limits, logs and basic alerts, runbooks, dependency and secret scanning | TRD 8, 10 | 2A.1 | To do |
-| 2A.3 | Privacy and security review before any external user; threat model | §13 | 2A.1 | To do |
+| 2A.3 | Privacy and security review before any external user; threat model | §13 | 2A.1, 5.1 | To do |
 | 2A.4 | Real-device app and sign-in checks, large-inbox scan, scan-cap message | F14-AC4, F2-AC1 | 2A.1 | To do |
 
 ## Stage 2B: test users
 
-Depends on: stage 2A, **Gate 0**, and the legal pages (5.1, built early for this).
+Depends on: stage 2A, **Gate 0**, and the legal pages (5.1, built early for this). Does **not** depend on aliases (2C).
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
@@ -153,6 +154,14 @@ Depends on: stage 2A, **Gate 0**, and the legal pages (5.1, built early for this
 | 2B.2 | Turn on real sending for test users, within the daily cap; contacts verified for their companies | F6 | 2B.1, 1.10 | Owner |
 | 2B.3 | Invite 15 test users, observe, fix blockers; problems reported by email until stage 4 | §4.1, §5 | 2B.2 | To do |
 | 2B.4 | **Gate 2:** most users send at least one request | §5 | 2B.3 | To do |
+
+## Stage 2C: aliases and leak trace
+
+Depends on: test users under way (2B.3); inbound mail on its own domain. Runs alongside stages 3 to 10.
+
+| # | Item | Ref | Needs | Status |
+| --- | --- | --- | --- | --- |
+| 2C.1 | Aliases and leak trace, including the leak action on the overview | F8, F3 | 2B.3, inbound mail, decision on what is kept | To do |
 
 ## Stage 3: admin platform and CMS
 
@@ -179,11 +188,11 @@ Depends on: stage 3.
 
 ## Stage 5: consumer landing page and legal pages
 
-Depends on: 5.1 on nothing; 5.2 on 5.1 and stage 2.
+Depends on: 5.1 on nothing; 5.2 on 5.1 and stage 2. **5.1 is built early**, alongside stages 1 and 2.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
-| 5.1 | Privacy policy, terms, grievance contact for Erase.me. **Needed before test users (2B)** | §13 | - | To do |
+| 5.1 | Privacy policy, terms, grievance contact for Erase.me. **Built early: needed before 2A.3 and test users** | §13 | - | To do |
 | 5.2 | Consumer landing page; leaderboard shows labelled sample data until stage 10 | F10 | 5.1, stage 2 | To do |
 
 ## Stage 6: notifications
@@ -223,7 +232,7 @@ Depends on: **Gate 1** (it may start then, alongside everything else, including 
 | 9.2 | AI drafting behind the same wording gates | F6 | 9.1, 3.4 | To do |
 | 9.3 | Separate opt-in consent to read replies, with withdrawal | F7, ADR 0012 | 1.5 | To do |
 | 9.4 | Classifier: reply text in memory only, never stored, only on the user's sent requests; low confidence reviewed in admin | F7, F11 | 9.1, 9.3, 3.5 | To do |
-| 9.5 | **Privacy review before the classifier ships** | ADR 0012 | 9.3, 9.4 | Owner |
+| 9.5 | **Privacy review before the classifier ships**, including the model provider's retention terms | ADR 0012 | 9.3, 9.4 | Owner |
 
 ## Stage 10: registry and methodology
 
@@ -232,7 +241,7 @@ Depends on: stages 1, 3, 5 and 8; legal review.
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
 | 10.1 | Methodology, versioned: evidence rule (automatic replies excluded) | F9b, ADR 0011 | 1.5, 8.1 | To do |
-| 10.2 | Stats job and public endpoints: "reported by users", sample size, dates, 10-request minimum, including the legal record-keeping label | F9 | 10.1, 2.3 | To do |
+| 10.2 | Stats job and public endpoints: "reported by users", sample size, dates; nothing for a company with fewer than 10 requests in total, including the legal record-keeping label | F9 | 10.1, 2.3 | To do |
 | 10.3 | Registry screens and landing leaderboard; add "honored" to the wording lint | F9, F10 | 10.2, 5.2 | To do |
 | 10.4 | Company statements, corrections, admin review | F9b, F11 | 10.2, 3.1 | To do |
 | 10.5 | Legal review before public | F9b | 10.1 to 10.4 | Owner |
@@ -248,7 +257,7 @@ Depends on: stages 1 to 10. Gate 2 is counted by hand from request records until
 
 ## Stage 12: hardening and production deployment
 
-Depends on: stage 2A and stages 3 to 11.
+Depends on: stages 2A and 2C, and stages 3 to 11.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
@@ -268,7 +277,7 @@ Depends on: stages 2B, 9, 10 and 12.
 | 14.3 | Google verification complete; legal sign-off | TRD 6.6, F9b | Owner |
 | 14.4 | **Launch:** every stage built and every gate met | ADR 0010 | To do |
 
-The registry may launch showing "Not enough requests yet": a rate needs 10 or more requests for a company.
+The registry may launch showing "Not enough requests yet": a company needs 10 or more requests in total.
 
 ## Where the build stands
 
@@ -278,13 +287,12 @@ Phase 0 and stages 2 onward have not started.
 
 ## Coverage
 
-F1: 1.1, 2B.1 · F2: 1.2, 1.8, 2.7 · F3: 1.3, 2.8 · F4: 2.1 · F5: 2.2, 2.4, 2.5 · F6: 1.4, 2.2, 2B.2, 8.2, 9.2 ·
-F7: 1.5, 2.3, 7.1, 8.1, 9.3 to 9.5 · F8: 2.6 · F9: 10.2, 10.3 · F9b: 10.1, 10.4, 10.5 · F10: 5.2 · F11: stage 3, 4.3, 11.2 ·
+F1: 1.1, 2B.1 · F2: 1.2, 1.8, 2.7 · F3: 1.3, 2.8, 2C.1 · F4: 2.1 · F5: 2.2, 2.4, 2.5 · F6: 1.4, 2.2, 2B.2, 8.2, 9.2 ·
+F7: 1.5, 2.3, 7.1, 8.1, 9.3 to 9.5 · F8: 2C.1 · F9: 10.2, 10.3 · F9b: 10.1, 10.4, 10.5 · F10: 5.2 · F11: stage 3, 4.3, 11.2 ·
 F12: stage 4, 6.2 · F13: PF.1 to PF.9, 14.2 · F14: 1.7, 2A.4, 6.1, 6.3, 12.3 · F15: 1.6
 
 ## Open points about this order
 
-1. Test users wait for all of stage 2, including aliases, which need inbound mail. Moving 2.6 after 2B would bring them sooner.
-2. Test users start without in-app support (stage 4), admin tools (stage 3) or bounce detection (stage 8): problems and bad
+1. Test users start without in-app support (stage 4), admin tools (stage 3) or bounce detection (stage 8): problems and bad
    contacts are handled by hand.
-3. The registry follows the AI service in order, but its evidence rule needs no classifier.
+2. The registry follows the AI service in order, but its evidence rule needs no classifier.

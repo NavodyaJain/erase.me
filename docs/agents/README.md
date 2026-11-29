@@ -18,9 +18,9 @@ Each file here is a self-contained brief for one AI coding agent. Paste the rele
 
 1. Portfolio site (F13): its own track, starting now.
 2. Make the thin slice real (Gate 1: a real send from the owner's inbox).
-3. Value features: Money, Risk and KYC, Aadhaar map, aliases and leak trace.
+3. Value features: Money, Risk and KYC, Aadhaar map. Build the legal pages early.
 4. Staging deployment, then test users (Gate 2; needs Gate 0 and the legal pages).
-5. While test users run: admin and CMS, support, landing page, notifications, proof pack, bounce detection, AI service
+5. While test users run: aliases and leak trace, admin and CMS, support, landing page, notifications, proof pack, bounce detection, AI service
    (may start at Gate 1), registry and methodology.
 6. Success metrics, hardening and production deployment, results published (Gate 3), then launch.
 

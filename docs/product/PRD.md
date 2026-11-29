@@ -1,6 +1,6 @@
 # Erase.me — Product Requirements Document (PRD)
 
-Version 1.3 · 2026-11-29 · Owner: Navodya
+Version 1.4 · 2026-11-29 · Owner: Navodya
 Audience: product, design, engineering and AI coding agents. Read this with `docs/architecture/TRD.md`.
 Anything marked **[ASSUMPTION]** is a proposal to confirm. Anything marked **[OPEN]** is an unresolved question. Anything marked **(planned)** is agreed but not built. Build order is in `docs/ROADMAP.md`; decisions are in `docs/adr/`.
 
@@ -83,7 +83,7 @@ This is a portfolio product built to demonstrate product management, plus hands-
 | 2 Test users | 6–8 | 15 test users, observe, fix blockers | Most users send at least one request |
 | 3 Decide | 9–12 | Day-30 follow-ups, reply sorting, results published | Results published on product.erase.me |
 
-A staging deployment and test users (Gate 2) follow Gate 1 and the value features; building continues while test users run (ADR 0010). Gate 0 does not block the build: it blocks test users, and any claim that the need is confirmed. The portfolio site (F13) starts now.
+A staging deployment and test users (Gate 2) follow Gate 1 and the value features other than aliases, which come after test users; building continues while test users run (ADR 0010). Gate 0 does not block the build: it blocks test users, and any claim that the need is confirmed. The portfolio site (F13) starts now.
 
 The phases are **validation gates**, not a limit on what is built. Every feature is in launch scope (section 9, ADR 0010). Erase.me launches only when everything is built and every gate is met.
 
@@ -297,7 +297,7 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - "Reported: asked for more information · reported by users"
 - "Replied, no answer reported"
 - "No reply detected after 30 days"
-- "Company cited a legal record-keeping reason · reported by users" (the user's own outcome; shown only for companies with 10 or more requests, under the same evidence rule)
+- "Company cited a legal record-keeping reason · reported by users" (the user's own outcome; shown only for companies with 10 or more requests in total, under the same evidence rule)
 Page title wording: "How companies respond to deletion requests". Avoid "honored", "violating", "non-compliant", "illegal".
 
 **Methodology rules (all mandatory):**
@@ -311,7 +311,7 @@ Page title wording: "How companies respond to deletion requests". Avoid "honored
    Outcomes are users' reports, never published as facts about a company: always with "reported by users", the sample size and the dates.
 7. Label as "self-selected sample": results reflect Erase.me users, not all customers.
 8. A visible methodology page is linked from every leaderboard view: definitions, thresholds, exclusions, limitations, version, last updated.
-9. Before the DPDP provisions on data principal rights are in force, say so on the page; do not imply a legal deadline has been missed. **[OPEN]** verify the current status of the Act's commencement and the Rules from official sources before launch.
+9. Before the DPDP provisions on data principal rights are in force, say so on the page; do not imply a legal deadline has been missed. The Rules' start dates are in section 13; **[OPEN]** verify the Act's section-level start dates before launch.
 10. No individual user, request or email content is ever published.
 
 **Right of reply and corrections:**
@@ -495,7 +495,7 @@ Report real numbers, including bad ones.
 3. ~~Retention after inbox disconnect.~~ Decided: 30 days (section 8).
 4. Own RAG over a curated legal corpus versus a small fixed legal context (current plan: curated corpus in `services/ai/data`).
 5. Cancellation help scope (links only versus guided steps).
-6. Exact DPDP rule dates and the Data Protection Board process; verify with official sources.
+6. DPDP dates: the Rules' dates are recorded in section 13. Still open: the Act's section-level start dates (Gazette ID CG-DL-E-14112025-267647) and the Data Protection Board process.
 7. Whether companies should be able to see their own (private) dashboard before the public listing goes live.
 8. ~~Reply handling.~~ Decided: opt-in, memory only (ADR 0012).
 9. ~~Aadhaar map stage and statuses.~~ Decided: F5, ADR 0006.
@@ -506,6 +506,16 @@ Report real numbers, including bad ones.
 14. ~~Hindi.~~ Decided: in scope, after the English wording is final.
 
 ## 13. Legal and compliance notes (not legal advice)
+
+**DPDP Rules, 2025: commencement** (verified by the owner, recorded 2026-11-29). Notification G.S.R. 846(E), dated 13 November 2025, Gazette ID CG-DL-E-14112025-267650. Under rule 1:
+
+| Rules | Start | Date |
+| --- | --- | --- |
+| 1, 2 and 17 to 21 | On publication | - |
+| 4 | One year after publication | - |
+| 3, 5 to 16, 22 and 23 | Eighteen months after publication | 13 May 2027 |
+
+These are dates for the **Rules** only. The start dates of the **Act's sections** are **[OPEN]**: still to be verified from Gazette ID CG-DL-E-14112025-267647. Until then `STATUTE_CITATION.verified` stays false, and no draft or page states a section's start date.
 
 - Section 12 of the DPDP Act, 2023 covers the right to correction and erasure; Section 13 the right of grievance redressal. Verify current text and rule status before publishing copy.
 - Erase.me itself processes personal data and must act as a careful data fiduciary/processor: consent, purpose limitation, data minimisation, security safeguards, breach process, grievance contact for Erase.me itself, privacy policy and terms before any external user.

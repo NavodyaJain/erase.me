@@ -10,7 +10,8 @@ The PRD built a thin slice first and brought other features back only when a tri
 - Erase.me launches only when everything is built **and** the PRD gates are met.
 - Phases 0 to 3 stay as **validation gates**. They no longer limit what is built.
 - The build order is in `docs/ROADMAP.md` (proposed), ordered by dependency, starting by making the thin slice real.
-- A **staging deployment and test users (Gate 2) come right after Gate 1 and the value features**. The remaining stages are
+- A **staging deployment and test users (Gate 2) come right after Gate 1 and the value features**. Aliases and leak trace
+  come after test users, so test users do not wait on inbound mail. The legal pages are built early. The remaining stages are
   built while test users run. This changes when evidence arrives, not what launch needs: **every stage built and every gate
   met**.
 - **Gate 0 does not block the build.** It blocks inviting test users, and any claim that the need is confirmed.

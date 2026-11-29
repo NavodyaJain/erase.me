@@ -1,6 +1,6 @@
 # Erase.me — Technical Requirements Document (TRD)
 
-Version 1.3 · 2026-11-29 · Owner: Navodya
+Version 1.4 · 2026-11-29 · Owner: Navodya
 Read with `docs/product/PRD.md`. Feature IDs (F1…F15) refer to the PRD. All planned parts are in launch scope (ADR 0010). Decisions are in `docs/adr/`.
 **[ASSUMPTION]** marks a proposal to confirm. **[OPEN]** marks an unresolved question. **(planned)** marks a design that is not built.
 
@@ -245,7 +245,7 @@ Constraints and rules
 - `request_events` and `audit_log` are append-only. The application role (`erase_app`) has no DELETE on any table; deletion happens only through the `SECURITY DEFINER` purge functions (6.5, 8.4).
 - A `requests.status` transition is validated in the service layer against the state machine (PRD F7) and recorded as an event.
 - Sending requires an approval whose draft hash equals the current draft's, for requests and follow-ups. Database triggers refuse an unapproved send as well as the service.
-- (planned) Registry views read `registry_stats` only. Public output requires the methodology's minimum requests and distinct users, rounded percentages, sample size and date range. Words like compliant/non-compliant/violating/illegal are forbidden in API fields and enums. A reported answer counts only if `request_replies` has a reply with `sender_match = 'company'` and `automatic = false` for that request (ADR 0011); "cited a legal record-keeping reason" is shown only at 10 or more requests; web-form requests are not counted; outputs say "reported by users" and never "honored".
+- (planned) Registry views read `registry_stats` only. Public output requires the methodology's minimum requests and distinct users, rounded percentages, sample size and date range. Words like compliant/non-compliant/violating/illegal are forbidden in API fields and enums. A reported answer counts only if `request_replies` has a reply with `sender_match = 'company'` and `automatic = false` for that request (ADR 0011); "cited a legal record-keeping reason" is shown only for a company with 10 or more requests in total; web-form requests are not counted; outputs say "reported by users" and never "honored".
 - (planned) `refresh-registry` recomputes from events so corrections flow through, recording the methodology version.
 - Indexes: `(user_id)` on user-owned tables; `(status, due_at)` on `requests`; `(company_id)`; GIN on `companies.domains`.
 - Ownership is enforced in services and repositories. Row-level security **[ASSUMPTION, not built]** would add defence in depth.
@@ -330,7 +330,7 @@ Guardrails: no tool can send email or change state (the AI service has no write 
 ### 7.5 Draft, wording and send rules
 These bind the current fixed template (`services/api`, no AI) and any later AI drafting.
 - A draft is a **polite request, not a demand**: it asks for erasure and optionally a short summary of the data held, hopes for a written reply within 30 days (never a deadline), and says it is also made under any erasure process in the company's privacy policy. It uses "likely" or "may hold", names the user and inbox email, never includes ID numbers, never threatens, never claims a legal outcome.
-- **Statute gate:** section numbers and the commencement date live in one paragraph behind `STATUTE_CITATION.verified` (false until the owner flips it). Unverified, the draft carries an `[OPEN]` line, and approval and sending refuse any `[OPEN]` text.
+- **Statute gate:** section numbers and the commencement date live in one paragraph behind `STATUTE_CITATION.verified` (false until the owner flips it). Unverified, the draft carries an `[OPEN]` line, and approval and sending refuse any `[OPEN]` text. The DPDP Rules' start dates are recorded in PRD section 13; the flag stays false until the Act's section-level start dates are verified too.
 - **Follow-up gate:** follow-up wording has its own sign-off, `FOLLOWUP_WORDING.signedOff` (false).
 - **Real-send gates:** `ALLOW_REAL_SEND` (off by default, refused in tests), a daily cap (`REAL_SEND_DAILY_CAP`, 5), a company that is not fictional and has a verified contact, and the two wording gates.
 - A company "Needed for your account" (`must_keep`) is never drafted, approved or sent. **(planned)** A company that "May have to keep records" gets a line acknowledging that it may be required to retain some records and asking which, why and for how long.

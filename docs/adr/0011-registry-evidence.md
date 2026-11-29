@@ -10,7 +10,7 @@ Outcomes are what users report. Publishing them as facts about a company would b
 - It is labelled **"reported by users"**, never "honored".
 - **Automatic replies are not evidence.**
 - A user may report **"Company cited a legal record-keeping reason"**. The registry shows it only for a company with 10 or
-  more requests, under the same evidence rule, and never as a failure.
+  more requests in total, under the same evidence rule, and never as a failure.
 - Every rate shows its **sample size and date range**.
 - **No percentage** is shown for a company with fewer than 10 requests.
 
