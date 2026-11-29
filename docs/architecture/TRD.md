@@ -1,6 +1,6 @@
 # Erase.me — Technical Requirements Document (TRD)
 
-Version 1.6 · 2026-11-29 · Owner: Navodya
+Version 1.7 · 2026-11-29 · Owner: Navodya
 Read with `docs/product/PRD.md`. Feature IDs (F1…F15) refer to the PRD. All planned parts are in launch scope (ADR 0010). Decisions are in `docs/adr/`.
 **[ASSUMPTION]** marks a proposal to confirm. **[OPEN]** marks an unresolved question. **(planned)** marks a design that is not built.
 
@@ -154,6 +154,7 @@ Requests and tracker (F6, F7)
 
 **Planned**
 - Companies: `GET /v1/companies/{id}`, `PATCH /v1/companies/{id}` (not mine, merge, category)
+- Data download (F15): `GET /v1/me/export`
 - Proof pack: `GET /v1/requests/{id}/proof-pack`
 - Contacts (ADR 0013): `POST /v1/companies/{id}/contact-suggestions` (user-added), `POST /v1/companies/{id}/contact-reports`; company items carry the contact status
 - Reply reading consent (ADR 0012): `PUT /v1/me/reply-reading`, `DELETE /v1/me/reply-reading`
@@ -271,9 +272,10 @@ Jobs run **inside the API process**. Scans use an in-process queue behind a `Job
 | `bounce-detect` **(planned)** | With reply checks | Mark `bounced`, flag the company contact |
 | `enrich-company` **(planned)** | New company found | Canonical company, category, contact (AI and directory) |
 | `notify` **(planned)** | Events | Email to the user, no personal content |
-| `contact-demand` **(planned)** | Daily | Count directory-lacking domains across users into `contact_demand`; apply the suppression threshold; no user reference kept |
-| `contact-discovery` **(planned)** | For queued domains, rate limited | Fetch the company's own privacy, grievance and rights pages, extract by rules, store `auto_found` with source URL and snippet for review (8.5) |
-| `contact-recheck` **(planned)** | Daily | Mark contacts past their re-check date `stale` |
+| `contact-demand` **(planned)** | Daily | Count directory-lacking domains across users into `contact_demand`, skipping personal-looking domains (mailbox providers and the scan exclude list); no user reference kept. Readers see counts under 5 as "fewer than 5" with the domain hidden |
+| `contact-discovery` **(planned)** | For every queued domain, rate limited | Fetch the company's own public privacy, grievance and rights pages, extract by rules, store `auto_found` with source URL and snippet for review (8.5) |
+| `contact-recheck` **(planned)** | Daily | Mark a contact due for a check at `CONTACT_CHECK_DUE_DAYS` (180) and `stale` at `CONTACT_STALE_DAYS` (365) after its verified date; `stale` blocks approval and sending |
+| `gmail-push` **(planned, roadmap 12.6)** | Gmail Pub/Sub notification | Trigger a header-only reply check for the thread; polling stays as the fallback |
 | `refresh-registry` **(planned)** | Hourly | Recompute `registry_stats` |
 
 A user whose account is pending deletion is skipped by every task except `purge`. Tasks are idempotent; a failed run is logged by error type and tried again at the next interval. Retries with backoff, a dead-letter queue and job metrics come with BullMQ **(planned)**.
@@ -386,7 +388,7 @@ These bind the current fixed template (`services/api`, no AI) and any later AI d
 - Data minimisation: store only fields listed in PRD section 8. No message bodies, reply text or Aadhaar numbers are stored. Reply text is fetched only under the opt-in of 6.6 (ADR 0012); consent and withdrawal are recorded.
 - Purpose limitation: data is used only for the user's own audit and requests, and for anonymised registry counts if those are built.
 - Account deletion (PRD F15): `DELETE /v1/me` marks the account and revokes each inbox at Google (a failure is recorded as a count and shown to the person). For `ACCOUNT_PURGE_AFTER_DAYS` (7) the session is limited to the deletion routes, nothing is polled, drafted or sent, and undo is possible. `POST /v1/me/deletion/now` or the hourly `purge` task then removes all personal data through the `SECURITY DEFINER` functions, leaving a tombstone row.
-- Export of the user's data **[ASSUMPTION, not built]**.
+- Data download **(planned)**: `GET /v1/me/export` builds the signed-in user's companies list and request history on demand, from their own rows only; never tokens or secrets; not stored; audited without content; rate limited.
 - Aadhaar map (ADR 0006): statuses and sources only. An opt-in body scan is not in scope; it would be local-only and needs its own privacy review.
 - Breach process and contact documented in `docs/security/`; Erase.me needs its own privacy policy, terms and grievance contact before any external user.
 
@@ -395,7 +397,7 @@ These bind the current fixed template (`services/api`, no AI) and any later AI d
 - Admin abuse → least privilege, masking, reasoned reveal, immutable audit, alerts on bulk reveals.
 - Malicious reply content (prompt injection in an email) → classifier prompt treats text as data, structured output only, no tools with side effects, human review for low confidence.
 - Spoofed replies → match thread id and sender domain to the company; flag mismatches.
-- Contact discovery fetches addresses derived from user data → HTTPS only; public IP addresses only (checked after DNS and after each redirect); redirects stay on the company's domain; size, time and rate limits; no cookies or credentials sent; robots rules respected; page text is data, never instructions; nothing is fetched from mailbox or delivery domains or the scan exclude list.
+- Contact discovery fetches addresses derived from user data (every queued domain; personal-looking domains skipped) → HTTPS only; public IP addresses only (checked after DNS and after each redirect); redirects stay on the company's domain; size, time and rate limits; no cookies or credentials sent; robots rules respected; page text is data, never instructions; nothing is fetched from mailbox or delivery domains or the scan exclude list.
 - Planted contacts (a user or a page offers an attacker's address) → never sendable before review; the reviewer sees the source on the company's own domain; every decision is logged.
 - Abuse of the registry → counts only from approved, sent requests; rate limiting; anomalies reviewed.
 
@@ -417,7 +419,7 @@ Per app
 
 ### 9.1 PWA (F14)
 
-- **Scope:** `apps/web` (app.erase.me). Other apps are not required to be installable.
+- **Scope:** `apps/web` (app.erase.me). `apps/support` becomes installable too **(planned, roadmap 4.6)** with the same caching rules; admin and the portfolio site are not.
 - **Manifest:** `app/manifest.ts` (Next.js metadata route) with name, short name, `display: standalone`, `theme_color #2F55F4`, `background_color #F5F6F8`, `start_url /`, `scope /`, icons 192/512 and a maskable 512. Apple touch icon and `apple-mobile-web-app-capable` meta for iPhone.
 - **Service worker:** a minimal hand-written worker (`apps/web/public/sw.js`).
   - Precache: the static shell, fonts, icons and an `/offline` page only.
@@ -518,7 +520,7 @@ cd services/ai && uv sync && uv run fastapi dev app/main.py
 2. ORM: Drizzle (proposed) vs Prisma.
 3. Hosting vendors for API/AI/Postgres/Redis.
 4. Embedding model and LLM provider terms (retention).
-5. Gmail push notifications (Pub/Sub) vs polling.
+5. ~~Gmail push versus polling.~~ Decided: polling now; push is planned beside it (roadmap 12.6).
 6. ~~Persist reply subject lines~~ Decided: no.
 7. ~~Reply text~~ Decided: opt-in, memory only (ADR 0012).
 8. Backups and retention periods.

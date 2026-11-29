@@ -107,13 +107,13 @@ Sources of truth: `docs/product/PRD.md`, `docs/architecture/TRD.md`, `docs/desig
 | F14-AC4 | Works installed on a real Android phone and iPhone | - | none | Not met | Manual check never done | Unverified | S |
 | F14-AC5 | Push carries no personal data | - | none | Not built | No push | Not built yet | S |
 
-## Requirements added after the audit (2026-11-29, PRD 1.6)
+## Requirements added after the audit (2026-11-29, PRD 1.7)
 
 Not part of the summary counts above. Checked by reading the code on `main`; nothing new was run.
 
 | F-id / AC | Requirement | Board(s) | What exists today | Status | Roadmap | Size |
 | --- | --- | --- | --- | --- | --- | --- |
-| F2-AC5 | Demand queue: domain and count only, small counts suppressed | none | Placeholder companies for unknown domains; no counting or queue | Not built | 3A.1 | M |
+| F2-AC5 | Demand queue: domain and count only; under 5 shown as "fewer than 5" without the domain; personal domains skipped | none | Placeholder companies for unknown domains; no counting or queue | Not built | 3A.1 | M |
 | F6-AC8 | No send without a source URL and verified date, whatever the status | Approve | `request-guards.ts` requires `verified`, source, date and destination; the new statuses and `stale` do not exist | Partly | 3A.4 | M |
 | F6-AC9 | No contact is not a dead end | none | The request is blocked with a reason and only an audit entry is written | Not met | 3A.7 | M |
 | F6-AC10 | User-added contact unusable until reviewed | none | No way to add one | Not built | 3A.7 | M |
@@ -122,7 +122,10 @@ Not part of the summary counts above. Checked by reading the code on `main`; not
 | F6 contacts | Feedback from replies, reports and bounces | Admin | None | Not built | 3A.5, 8.1 | M |
 | F11-AC4 | Review queue: approve, edit, reject, logged | none | No admin | Not built | 3A.3 | L |
 | F11-AC5 | Coverage without personal data | none | None | Not built | 3A.6 | M |
-| PRD 4.5 | Screens match their boards or the difference is an ADR | all built screens | Differences listed below under "Design boards", as found at `7b04bac`; no ADR records them | Not met | D.1 to D.5 | L |
+| F6-AC12 | Check due at 180 days; stale and blocking at 365 | none | The verified date is stored and never expires | Not met | 3A.4 | S |
+| F15-AC7, AC8 | Download the companies list and request history; own data only; nothing kept | none | "Your data" shows and deletes; no download | Not built | 2.9 | M |
+| F14 support | Installable help centre | none | No help centre | Not built | 4.6 | S |
+| PRD 4.5 | Screens match their boards (`docs/design/source`) or the difference is an ADR | all built screens | Differences listed below under "Design boards", as found at `7b04bac`; no ADR records them | Not met | D.1 to D.6 | L |
 
 ## PRD requirements outside the F-numbers
 
@@ -163,7 +166,7 @@ Not part of the summary counts above. Checked by reading the code on `main`; not
 
 ## Design boards
 
-*Stage D (roadmap) retakes this comparison on current `main` and adds a severity to each difference.*
+*Stage D (roadmap) retakes this comparison on current `main` against `docs/design/source` and adds a severity to each difference. The board index, and the source-against-export check (34 boards: 27 alike, 1 animated counter, 6 with invisible pixel differences), are in `docs/design/BOARDS.md`.*
 
 | Board | Side by side (`side-by-side/`) | Built | Main differences |
 | --- | --- | --- | --- |

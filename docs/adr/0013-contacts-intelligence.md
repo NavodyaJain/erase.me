@@ -31,10 +31,15 @@ have, so a user outside it could send nothing.
 - The local catalog file (roadmap 1.9) stays as the first source; its entries are `verified`.
 - The existing `bounced` status stays as a sixth status, because it already blocks sending **[ASSUMPTION]**.
 
+## Decided (owner, 2026-11-29)
+- Discovery runs for **every** domain in the queue, on public company sites only. Personal-looking domains (gmail.com and
+  similar) are skipped.
+- Suppression limits **only what people see**: a count under 5 shows as "fewer than 5" with the domain hidden.
+- A verified contact is due for a check at **180 days** (warning) and `stale` at **365 days**. **A stale contact blocks
+  sending** until re-checked.
+
 ## Open
-- The suppression threshold, and whether it limits only what people see or also what discovery looks up. With 15 test users
-  a threshold of 5 would hide most missing companies.
-- Whether a `stale` contact blocks sending (proposed: yes, until re-checked).
-- How long before a verified contact is due for re-check.
+- The review queue needs the domain to review a contact, even when fewer than 5 users have it (proposed: the queue shows
+  domain and contact, never a count under 5 or any user).
 - Whether a "wrong contact" report pauses sending on its own (proposed: no; it goes to the top of review).
 - Whether discovery runs in the core API (proposed) or in the AI service.
