@@ -10,6 +10,7 @@ import { useRequests } from '@/lib/hooks';
 import { ErrorNotice } from './ErrorNotice';
 import { StatusChip } from './RequestParts';
 import { type Filter, isUnsent, matches, summarise } from '@/lib/tracking';
+import { PageHead } from './PageHead';
 
 const FILTERS: readonly Filter[] = ['all', 'needs_you', 'waiting', 'erased'];
 
@@ -48,17 +49,17 @@ export function RequestsList() {
   const due = items.find((r) => r.followup.canCreate);
   return (
     <div className="page">
-      <div className="page-head">
-        <h1>{copy.requests.title}</h1>
-        <p className="page-sub">{copy.requests.sub}</p>
-        {items.some((r) => isUnsent(r.status)) ? (
-          <div className="row">
+      <PageHead
+        title={copy.requests.title}
+        sub={copy.requests.sub}
+        actions={
+          items.some((x) => isUnsent(x.status)) ? (
             <Link href="/requests/review" className={buttonClass('primary')}>
               {copy.requests.reviewTitle}
             </Link>
-          </div>
-        ) : null}
-      </div>
+          ) : null
+        }
+      />
       {items.length > 0 ? (
         <>
           <dl className="summary" aria-label={copy.tracker.summaryLabel}>

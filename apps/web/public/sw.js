@@ -9,7 +9,7 @@
  * back, and nothing else, so the offline screen keeps working (F14-AC2, F14-AC3). A new worker waits until the person accepts the
  * "update available" prompt (SKIP_WAITING). tests/sw.test.ts exercises this file.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL_CACHE = `erase-shell-${VERSION}`;
 const STATIC_CACHE = `erase-static-${VERSION}`;
 const KEEP = [SHELL_CACHE, STATIC_CACHE];

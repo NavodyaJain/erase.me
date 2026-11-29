@@ -10,6 +10,7 @@ import { ConsentPanel } from './ConsentPanel';
 import { useApi } from '@/lib/providers';
 import { isStandalone } from '@/lib/pwa';
 import { isSignedOut, useMe } from '@/lib/session';
+import { Brand } from './Brand';
 
 /**
  * The entry route. The API sends the browser back here after Google, with `?auth_error=<reason>` when something went
@@ -55,7 +56,7 @@ export function SignIn() {
   return (
     <main className="centered">
       <div className="narrow">
-        <img src="/brand/logo-wordmark-light.svg" alt={copy.brand.name} width={128} height={32} />
+        <Brand />
         <div className="stack">
           <h1>{copy.signIn.title}</h1>
           <p>{copy.signIn.intro}</p>

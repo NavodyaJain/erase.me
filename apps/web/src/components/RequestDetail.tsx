@@ -14,6 +14,7 @@ import { ErrorNotice } from './ErrorNotice';
 import { FollowupPanel } from './FollowupPanel';
 import { Blockers, DraftText, FakeNotice, SentDates, StatusChip, UseFormPanel } from './RequestParts';
 import { OutcomePanel, RepliesPanel } from './TrackingPanels';
+import { PageHead } from './PageHead';
 
 /** One request: read or edit the draft, approve and send it, see what happened, or close it. */
 export function RequestDetail({ id }: { id: string }) {
@@ -97,23 +98,26 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
 
   return (
     <div className="page">
-      <div className="page-head">
-        <nav className="row" aria-label={copy.requests.pageLinks}>
-          <Link className="ui-link" href="/requests">
-            {copy.requests.backToList}
-          </Link>
-          {editable ? (
-            <Link className="ui-link" href="/requests/review">
-              {copy.requests.reviewTitle}
+      <PageHead
+        title={view.company.name}
+        before={
+          <nav className="row" aria-label={copy.requests.pageLinks}>
+            <Link className="ui-link" href="/requests">
+              {copy.requests.backToList}
             </Link>
-          ) : null}
-        </nav>
-        <h1>{view.company.name}</h1>
+            {editable ? (
+              <Link className="ui-link" href="/requests/review">
+                {copy.requests.reviewTitle}
+              </Link>
+            ) : null}
+          </nav>
+        }
+      >
         <div className="chips">
           <StatusChip status={view.request.status} />
         </div>
         <SentDates view={view} />
-      </div>
+      </PageHead>
 
       {/* Outside the approve card, which goes away once the request is sent. */}
       {result?.state === 'sent' ? (

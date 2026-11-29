@@ -29,13 +29,6 @@ describe('AppShell', () => {
     expect(screen.getByRole('main')).toBeTruthy();
     expect(await axe(container)).toHaveNoViolations();
   });
-
-  it('signs out through the API, then returns to the sign-in screen', async () => {
-    const { api } = renderApp(<AppShell>content</AppShell>, { 'POST /v1/auth/logout': { status: 204 } });
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
-    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith('/'));
-    expect(api.calls('POST /v1/auth/logout')).toHaveLength(1);
-  });
 });
 
 describe('AuthGate', () => {

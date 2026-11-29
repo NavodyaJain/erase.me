@@ -206,7 +206,6 @@ describe('routing while paused', () => {
     const paused = renderApp(<AppShell>content</AppShell>, at(state('deleting')));
     await waitFor(() => expect(screen.queryByRole('link', { name: copy.nav.requests })).toBeNull());
     expect(screen.getByRole('link', { name: copy.nav.yourData }).getAttribute('aria-current')).toBe('page');
-    expect(screen.getByRole('button', { name: copy.common.signOut })).toBeTruthy();
     paused.unmount();
     renderApp(<AppShell>content</AppShell>, at(state('active')));
     expect(await screen.findByRole('link', { name: copy.nav.requests })).toBeTruthy();

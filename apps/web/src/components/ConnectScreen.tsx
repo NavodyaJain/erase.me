@@ -9,6 +9,7 @@ import { ConsentPanel } from './ConsentPanel';
 import { ErrorNotice } from './ErrorNotice';
 import { InboxRow } from './InboxRow';
 import { useInboxes, useStartConnect, useStartScan } from '@/lib/hooks';
+import { PageHead } from './PageHead';
 
 /** Connect inboxes (PRD F1, F2): the inbox list with scan progress, the plain consent panel, and connect and disconnect. */
 export function ConnectScreen() {
@@ -43,10 +44,7 @@ export function ConnectScreen() {
 
   return (
     <div className="page">
-      <div className="page-head">
-        <h1>{copy.connect.title}</h1>
-        <p className="page-sub">{copy.connect.sub}</p>
-      </div>
+      <PageHead title={copy.connect.title} sub={copy.connect.sub} />
 
       {justConnected ? <Alert tone="good">{copy.connect.connected}</Alert> : null}
 

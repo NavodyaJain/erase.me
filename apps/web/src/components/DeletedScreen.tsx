@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { copy } from '@/copy/en';
 import { useDeletedNotice } from '@/lib/deletion';
 import { GoogleAccessNotice, UntouchedNotice } from './YourDataScreen';
+import { Brand } from './Brand';
 
 /**
  * Shown, signed out, after "Delete now". It repeats what was not touched and, if Google did not confirm removing access,
@@ -17,7 +18,7 @@ export function DeletedScreen() {
   return (
     <main className="centered">
       <div className="narrow">
-        <img src="/brand/logo-wordmark-light.svg" alt={copy.brand.name} width={128} height={32} />
+        <Brand />
         <div className="stack">
           <h1>{title}</h1>
           <p>{y.signedOut}</p>
