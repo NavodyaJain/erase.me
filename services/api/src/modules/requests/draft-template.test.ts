@@ -33,13 +33,52 @@ describe('renderDraft', () => {
     expect(d.body).toContain('I am also making this request under any erasure process described in your privacy policy.');
   });
 
-  it('uses hedged wording (PRD 4.4)', () => {
-    expect(d.body).toMatch(/likely holds/);
-    const low = renderDraft({ ...input, signals: ['newsletter'] });
-    expect(low.body).toMatch(/may hold/);
-    expect(low.body).not.toMatch(/likely holds/);
-    expect(low.body).toContain('my email address on a mailing list');
+  /**
+   * Agreement errors a hedge can cause: a second-person subject with a third-person verb ("you likely holds"), a modal with
+   * an inflected verb ("may holds"), or a company, which is singular, without it ("that Sample Shop likely hold").
+   */
+  const GRAMMAR_ERRORS: ReadonlyArray<[string, RegExp]> = [
+    ['"you" with a third-person verb', /\byou\s+(?:(?:likely|probably|possibly)\s+)?(?:holds|has|is|was|does|keeps|stores)\b/i],
+    ['a modal with an inflected verb', /\b(?:may|might|can|could|would|will)\s+(?:holds|keeps|stores|has)\b/i],
+    ['a company without the singular verb', /\bthat (?!you\b)[^,\n]+? likely hold(?!s)\b/i], // no comma between: one clause
+    ['a doubled hedge', /\b(likely|may)\s+\1\b/i],
+  ];
+
+  it('the grammar check itself catches the mistake it is for, and passes correct sentences', () => {
+    const caught = (t: string) => GRAMMAR_ERRORS.filter(([, re]) => re.test(t)).length > 0;
+    for (const wrong of ['I think you likely holds an account.', 'I think you may holds my email address.', 'data that Sample Shop likely hold about me.', 'you holds']) expect(caught(wrong), wrong).toBe(true);
+    for (const right of ['I think you likely hold an account.', 'I think you may hold my email address.', 'data that Sample Shop likely holds about me.', 'data that Sample Shop may hold about me.', 'data that you may hold', 'From emails that Sample Shop sent to this address, I think you likely hold an account.']) expect(caught(right), right).toBe(false);
   });
+
+  const BOTH = 'an account or purchase record and my email address on a mailing list';
+  const CASES: Array<{ signals: string[]; level: 'high' | 'low'; holds: string }> = [
+    { signals: ['welcome'], level: 'high', holds: 'an account or purchase record' },
+    { signals: ['receipt'], level: 'high', holds: 'an account or purchase record' },
+    { signals: ['transactional'], level: 'high', holds: 'an account or purchase record' },
+    { signals: ['welcome', 'receipt', 'newsletter'], level: 'high', holds: BOTH },
+    { signals: ['receipt', 'list_unsubscribe'], level: 'high', holds: BOTH },
+    { signals: ['verify', 'newsletter'], level: 'high', holds: BOTH },
+    { signals: ['verify'], level: 'low', holds: 'an account or purchase record' },
+    { signals: ['newsletter'], level: 'low', holds: 'my email address on a mailing list' },
+    { signals: ['list_unsubscribe'], level: 'low', holds: 'my email address on a mailing list' },
+    { signals: ['list_unsubscribe', 'newsletter'], level: 'low', holds: 'my email address on a mailing list' },
+    { signals: [], level: 'low', holds: 'my email address' },
+  ];
+  /** Names that could tempt a plural or a second-person verb, or end a sentence early. */
+  const NAMES = ['Sample Shop', 'Sample Brothers', 'Examplo Foods and Sons', 'You Bank', 'Sample Pvt. Ltd.', 'E2E Forms'];
+
+  it.each(CASES.flatMap((c) => NAMES.map((company) => ({ ...c, company, label: `${c.signals.join('+') || 'no signals'} / ${company}` }))))(
+    'writes whole, correct sentences about what is held: $label',
+    ({ signals, level, holds, company }) => {
+      const body = renderDraft({ ...input, signals, companyName: company }).body;
+      const lines = body.split('\n');
+      const third = level === 'high' ? 'likely holds' : 'may hold';
+      const second = level === 'high' ? 'likely hold' : 'may hold';
+      expect(lines).toContain(`I am writing to ask about personal data that ${company} ${third} about me.`);
+      expect(lines).toContain(`From emails that ${company} sent to this address, I think you ${second} ${holds}.`);
+      for (const [what, re] of GRAMMAR_ERRORS) expect(body, what).not.toMatch(re);
+    },
+  );
 
   it('describes an account or purchase record for welcome, receipt and transactional mail', () => {
     expect(renderDraft({ ...input, signals: ['receipt'] }).body).toContain('an account or purchase record');

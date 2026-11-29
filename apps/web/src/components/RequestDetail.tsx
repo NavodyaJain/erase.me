@@ -68,6 +68,7 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
   const [savedHash, setSavedHash] = useState<string | null>(null);
 
   const editable = isUnsent(view.request.status);
+  const sentByFake = view.events.some((e) => e.payload?.delivery === 'fake');
   // For a web form the form itself is the way to send, so that blocker is not shown as something wrong.
   const blockers = view.useForm ? view.blockers.filter((b) => b.code !== 'use_form') : view.blockers;
   const dirty = subject !== view.draft.subject || body !== view.draft.body;
@@ -97,15 +98,31 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
   return (
     <div className="page">
       <div className="page-head">
-        <Link className="ui-link" href="/requests/review">
-          {copy.requests.reviewTitle}
-        </Link>
+        <nav className="row" aria-label={copy.requests.pageLinks}>
+          <Link className="ui-link" href="/requests">
+            {copy.requests.backToList}
+          </Link>
+          {editable ? (
+            <Link className="ui-link" href="/requests/review">
+              {copy.requests.reviewTitle}
+            </Link>
+          ) : null}
+        </nav>
         <h1>{view.company.name}</h1>
         <div className="chips">
           <StatusChip status={view.request.status} />
         </div>
         <SentDates view={view} />
       </div>
+
+      {/* Outside the approve card, which goes away once the request is sent. */}
+      {result?.state === 'sent' ? (
+        <>
+          <Alert tone="good">{copy.requests.resultSent}</Alert>
+          {/* The history shows the test-send notice below; this covers the moment before it does. */}
+          {result.delivery === 'fake' && !sentByFake ? <FakeNotice /> : null}
+        </>
+      ) : null}
 
       {view.useForm && editable ? <UseFormPanel view={view} /> : null}
       {editable ? <Blockers blockers={blockers} /> : null}
@@ -203,12 +220,7 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
                 {copy.requests.open}
               </Button>
             ) : null}
-            {result?.state === 'sent' ? (
-              <>
-                <Alert tone="good">{copy.requests.resultSent}</Alert>
-                {result.delivery === 'fake' ? <FakeNotice /> : null}
-              </>
-            ) : result?.state === 'stale' ? (
+            {result?.state === 'stale' ? (
               <Alert tone="warn" title={copy.requests.staleTitle}>
                 {ERROR_MESSAGES.draft_changed}
               </Alert>
@@ -219,7 +231,7 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
         </Card>
       ) : null}
 
-      {view.events.some((e) => e.payload?.delivery === 'fake') ? <FakeNotice /> : null}
+      {sentByFake ? <FakeNotice /> : null}
 
       {canClose(view.request.status) ? (
         <Card>

@@ -59,19 +59,22 @@ export function renderDraft(input: DraftInput, citation: StatuteCitation = STATU
   const name = oneLine(input.userName) || 'Erase.me user';
   const email = oneLine(input.userEmail);
   const company = oneLine(input.companyName);
-  const hedge = confidenceFor(input.signals) === 'high' ? 'likely holds' : 'may hold';
+  // Each verb agrees with its subject: a company is singular ("likely holds"), "you" is not ("likely hold").
+  const high = confidenceFor(input.signals) === 'high';
+  const companyHolds = high ? 'likely holds' : 'may hold';
+  const youHold = high ? 'likely hold' : 'may hold';
 
   const body = [
     `To the Grievance Officer, ${company}`,
     '',
-    `I am writing to ask about personal data that ${company} ${hedge} about me.`,
+    `I am writing to ask about personal data that ${company} ${companyHolds} about me.`,
     '',
     'My details',
     `Name: ${name}`,
     `Email address: ${email}`,
     '',
     'What I think you hold',
-    `From emails that ${company} sent to this address, I think you ${hedge} ${holdsPhrases(input.signals)}.`,
+    `From emails that ${company} sent to this address, I think you ${youHold} ${holdsPhrases(input.signals)}.`,
     '',
     'My request',
     `I would like to ask ${company} to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:`,

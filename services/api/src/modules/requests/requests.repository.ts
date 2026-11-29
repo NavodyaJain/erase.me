@@ -446,6 +446,23 @@ function methods(x: Executor) {
       return result.rows.map((row) => ({ requestId: row.request_id, userId: row.user_id }));
     },
 
+    /**
+     * Sent requests whose follow-up day has come with nothing recorded as a reply, whether or not a follow-up can be prepared. A
+     * person who asked to delete their data is left out.
+     */
+    async overdueSent(now: Date, afterDays: number, limit: number): Promise<FollowupCandidate[]> {
+      const result = await x.execute<{ request_id: string; user_id: string }>(sql`
+        SELECT r.id AS request_id, r.user_id
+          FROM requests r
+          JOIN users u ON u.id = r.user_id AND u.status = 'active'
+         WHERE r.status = 'sent'
+           AND r.sent_at IS NOT NULL
+           AND r.sent_at + make_interval(days => ${afterDays}) <= ${now}::timestamptz
+         ORDER BY r.sent_at ASC, r.id
+         LIMIT ${limit}`);
+      return result.rows.map((row) => ({ requestId: row.request_id, userId: row.user_id }));
+    },
+
     /** `created_at` is the wall clock at insert (not the transaction start), so event order matches lock order. */
     async insertDraft(d: { requestId: string; version: number; to: string; subject: string; body: string; hash: string; createdBy: 'template' | 'user' }): Promise<DraftRow> {
       const [row] = await x

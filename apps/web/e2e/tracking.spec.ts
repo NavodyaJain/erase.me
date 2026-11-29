@@ -181,3 +181,22 @@ test('a web-form request: copy the draft, mark it as submitted, and nothing is s
   expect((await personData(page.request, { email: FIRST_EMAIL })).deliveries).toEqual(['submitted']);
   expect(await runJob(page.request, 'poll-replies')).toMatchObject({ checked: 0 });
 });
+
+test('sending from the request page confirms it there, and the list, request and review pages link to each other', async ({ page }) => {
+  await toOverview(page);
+  await draftFor(page, 'E2E Bank');
+  const id = await firstRequestId(page);
+  await page.goto('/requests');
+  await page.getByRole('link', { name: copy.requests.reviewTitle, exact: true }).click();
+  await page.waitForURL('**/requests/review');
+  await resolveOpenLine(page, id);
+  await page.getByRole('button', { name: copy.requests.open }).first().click();
+  await page.getByRole('button', { name: copy.requests.sendConfirm }).click();
+  await expect(page.getByRole('button', { name: copy.requests.sendConfirm })).toHaveCount(0);
+  await expect(page.getByText(copy.requests.resultSent, { exact: true })).toBeVisible();
+  await expect(page.getByText(copy.requests.fakeNotice)).toHaveCount(1);
+  await page.getByRole('link', { name: copy.requests.backToList }).click();
+  await page.waitForURL(`${WEB}/requests`);
+  await expect(page.getByRole('link', { name: copy.requests.reviewTitle, exact: true })).toHaveCount(0);
+});
+

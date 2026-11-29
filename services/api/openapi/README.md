@@ -71,7 +71,7 @@ The outcome is what the person **reports**: `confirmed_erased`, `refused`, `need
 
 ### New in Phase 2: the follow-up
 
-A request that has had no reply from a person by `FOLLOWUP_AFTER_DAYS` (30 by default) is offered one polite follow-up, in the same Gmail conversation. The request view's `followup` says where it stands: `state` is `none`, `not_due`, `due`, `drafted`, `approved`, `sent` or `submitted`; `dueAt`; the `draft` to review; and `canCreate`, `canSend`, `canMarkSubmitted` and `blockers`.
+A request that has had no reply from a person by `FOLLOWUP_AFTER_DAYS` (30 by default) becomes `no_reply` at the next hourly sweep, whether or not a follow-up can be prepared, and is offered one polite follow-up, in the same Gmail conversation. The request view's `followup` says where it stands: `state` is `none`, `not_due`, `due`, `drafted`, `approved`, `sent` or `submitted`; `dueAt`; the `draft` to review; and `canCreate`, `canSend`, `canMarkSubmitted` and `blockers`.
 
 | Call | What it does | Errors worth a screen of their own |
 | --- | --- | --- |

@@ -180,6 +180,8 @@ export const copy = {
     sub: 'Review each draft, then approve it. Nothing is sent until you do.',
     listEmpty: 'No requests yet. Pick companies on the Overview to draft your first one.',
     reviewTitle: 'Review and send',
+    backToList: 'All requests',
+    pageLinks: 'Request pages',
     reviewSub: 'Open each draft you want to send and read it. Approve and send unlocks once every chosen draft has been opened.',
     reviewEmpty: 'Nothing is waiting for review.',
     toOverview: 'Back to Overview',

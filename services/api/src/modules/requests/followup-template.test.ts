@@ -76,6 +76,18 @@ describe('renderFollowup', () => {
     expect(text).not.toMatch(/within 30 days/i); // the first message hopes for a reply in 30 days; the follow-up puts no time on it
   });
 
+  it.each([
+    [['receipt'], 'likely holds'],
+    [['newsletter'], 'may hold'],
+    [[], 'may hold'],
+  ] as Array<[string[], string]>)('writes the whole sentence about the company correctly (%j)', (signals, verb) => {
+    for (const companyName of ['Sample Shop', 'Sample Brothers', 'You Bank']) {
+      const body = renderFollowup({ ...input, signals, companyName }).body;
+      expect(body).toContain(`in which I asked about personal data that ${companyName} ${verb} about me. I have not seen a reply yet.`);
+      expect(body).not.toMatch(/\byou\s+(?:likely\s+)?(?:holds|has)\b|\bmay holds\b/i);
+    }
+  });
+
   describe('the statute wording stays behind STATUTE_CITATION.verified, like the first request', () => {
     it('carries one [OPEN] paragraph and no section number or date anywhere else while it is unverified', () => {
       expect(STATUTE_CITATION.verified).toBe(false);
