@@ -1,0 +1,117 @@
+# API contract
+
+`openapi.json` is the contract for the core API (OpenAPI 3.1). It is **generated** from the zod schemas in `src/contract/` and checked in. Do not edit it by hand.
+
+```
+pnpm --filter @erase/api openapi:generate     # rewrite openapi.json after changing a schema or a route
+pnpm --filter @erase/api openapi:check        # fails if the committed file is out of date (CI runs this)
+pnpm --filter @erase/contracts generate       # regenerate the TypeScript types from it
+```
+
+Adding or changing an endpoint means: change the schema in `src/contract/schemas.ts`, add or edit the operation in `src/contract/routes.ts` (with a fictional example), regenerate both files, and commit them. Tests fail if a served `/v1` route is missing from the document (or the reverse), if a real response does not match its documented schema, or if an error `code` is returned that the document does not list for that operation.
+
+Examples use fictional companies and `example.com` addresses only. Nothing here is personal data.
+
+## Calling the API
+
+- **Session.** Sign in through the browser at `GET /v1/auth/google/start`. The `erase_session` cookie (HttpOnly) identifies the user. Send every call with credentials included.
+- **CSRF.** Every POST, PUT, PATCH and DELETE needs the `x-csrf-token` header (the `csrfToken` from `GET /v1/me`) and a browser `Origin` that is the web app. `@erase/api-client` does both.
+- **Idempotency.** `POST /v1/requests/{id}/send` needs an `Idempotency-Key` header. Make one key per "send" action and reuse it for every retry.
+
+## Errors
+
+Failures are RFC 9457 problem details (`application/problem+json`):
+
+```json
+{ "type": "urn:erase:problem:draft_changed", "title": "The draft changed", "status": 409,
+  "code": "draft_changed", "detail": "The text you approved is not the latest version. Review it again.",
+  "instance": "/v1/requests/req_.../approve", "requestId": "..." }
+```
+
+Branch on `code`. `title` and `detail` are sentences for a person; they never contain draft text, addresses or tokens. Three codes carry extra fields: `use_form` (`formUrl`, `selfServeUrl`), `draft_unsafe` (`findings`, kinds only) and `validation_failed` (`errors`: path and rule, never the submitted value).
+
+| Status | Code | Meaning and what to do |
+| --- | --- | --- |
+| 400 | `validation_failed`, `malformed_request` | The request did not match the schema. Fix it. |
+| 400 | `idempotency_key_required`, `idempotency_key_invalid` | Send a well-formed `Idempotency-Key` on send. |
+| 401 | `unauthorized` | Not signed in. Go to sign-in. |
+| 403 | `forbidden` | Missing or wrong CSRF token, or a request from another origin. Refresh the token from `GET /v1/me` once. |
+| 403 | `deletion_pending` | The person asked to delete their data and the undo period has not ended. Only `GET /v1/me`, `DELETE /v1/me` and the `/v1/me/deletion` routes work; everything else, including sending, answers this. Show the “Your data” screen and offer Undo. |
+| 404 | `not_found` | No such resource for this user. Another user's resource looks the same. |
+| 409 | `draft_changed` | **Stale hash.** The draft changed since the person saw it (edit, or approve with an old `draftHash`). Reload the request and show the latest version. |
+| 409 | `use_form` | **Web-form company.** It cannot be sent by email. Show the draft to copy and link to `formUrl`. |
+| 409 | `followup_not_due` | **Too early.** The follow-up is offered `FOLLOWUP_AFTER_DAYS` (30 by default) after the message was sent. The `detail` gives the date; `followup.dueAt` has it too. Show it as a date, not as a fault of the company. |
+| 409 | `followup_limit_reached` | The request has had its follow-ups (`FOLLOWUP_MAX`, one by default), or follow-ups are switched off. Do not offer another. |
+| 409 | `not_pending_deletion` | `POST /v1/me/deletion/undo` when no deletion is pending. |
+| 409 | `undo_window_closed` | `POST /v1/me/deletion/undo` after the undo period. The data is being or has been deleted. |
+| 409 | `not_a_form_request` | **Email company.** `POST /v1/requests/{id}/submitted` is only for a web-form company. Offer to review, approve and send the draft instead. |
+| 409 | `must_keep` | The company is needed to keep an account working (for example the account provider). No deletion request is offered. Explain; do not promise anything. |
+| 409 | `kept` | The user chose "keep this". Offer to undo it (`DELETE /v1/companies/{id}/keep`) to continue. |
+| 409 | `no_contact`, `contact_bounced`, `contact_changed` | No verified grievance contact (or it stopped working or changed). The request is blocked until it is checked or recreated. |
+| 409 | `approval_required`, `already_sent`, `send_in_progress`, `invalid_transition`, `request_not_editable`, `request_not_closable`, `company_excluded`, `fictional_company`, `inbox_not_connected`, `inbox_limit`, `draft_integrity` | The request or company is not in a state where that is allowed. The `detail` says why. |
+| 422 | `draft_unsafe` | The text looks like it holds an ID-like number, or still has an `[OPEN]` placeholder. `findings` names the kinds. Ask the person to edit it. |
+| 422 | `idempotency_key_reuse` | That key was used for a different request. Make a new key. |
+| 429 | `rate_limited`, `daily_cap_reached` | Slow down; or the daily limit for sent requests was reached. |
+| 500 | `internal_error` | Something failed on our side. Nothing in the answer is about the person's data. Try again later, and give support the `requestId`. |
+| 502 | `send_failed` | Gmail did not accept the message; nothing was sent. Retrying with the same key is safe. |
+| 502 | `send_outcome_unknown` | Gmail did not confirm. The request is **not** marked sent and is **not** retried automatically. Tell the person to check the Sent folder in Gmail. |
+| 503 | `real_send_blocked`, `send_disabled` | Sending is switched off here (real sending is off until it is enabled and the statute wording is verified). The draft can still be edited and approved. |
+| 503 | `auth_not_configured`, `encryption_not_configured`, `not_ready` | The server is missing configuration. |
+
+### New in Phase 2: reporting an outcome and marking a form request as submitted
+
+| Call | Answers | What each error means for the screen |
+| --- | --- | --- |
+| `PUT /v1/requests/{id}/outcome` | 200 the request; 400 `validation_failed` (not one of the four outcomes, or an extra field); 404 `not_found`; 409 `invalid_transition` | `invalid_transition`: the request has not been sent yet (a draft or approved one), or it is closed or bounced, so there is no outcome to report. Do not offer the control; `canSetOutcome` says when it applies. |
+| `POST /v1/requests/{id}/submitted` | 200 the request (also when it was already marked); 400 `validation_failed`; 404 `not_found`; 409 `not_a_form_request`, `draft_changed`, `must_keep`, `kept`, `company_excluded`, `no_contact`, `contact_bounced`, `contact_changed`, `draft_integrity`, `already_sent`, `invalid_transition`; 422 `draft_unsafe` | The guards of approve and send run again. `draft_changed`: show the latest draft and ask for the copy again; do not retry by itself. `draft_unsafe` with `open_placeholder`: the unresolved `[OPEN]` line is still in the draft. `canMarkSubmitted` says when the action applies. |
+
+The outcome is what the person **reports**: `confirmed_erased`, `refused`, `needs_more_info`, or `no_answer_yet` to take a report back. Erase.me never infers it, not from a reply it found, who sent it or what it said. Always show it as **"Reported by you"**, never as a verified fact, and say nothing about what the company did or will do. `replies` on a request view is only counts and times found from message headers (`count` replies from a person, `automaticCount` automatic ones, which do not change the status); Erase.me does not read or keep what a reply says, so point the person to Gmail to read it.
+
+`POST /v1/requests/{id}/submitted` sends nothing. The person pasted the draft into the company's web form and says so, naming the exact draft they copied (`draftHash`). The request then becomes `sent` with `channel: "web_form"`, which starts the clock for a reply. A web form has no Gmail thread, so there are no reply checks for it and the person reports the outcome.
+
+### New in Phase 2: the follow-up
+
+A request that has had no reply from a person by `FOLLOWUP_AFTER_DAYS` (30 by default) is offered one polite follow-up, in the same Gmail conversation. The request view's `followup` says where it stands: `state` is `none`, `not_due`, `due`, `drafted`, `approved`, `sent` or `submitted`; `dueAt`; the `draft` to review; and `canCreate`, `canSend`, `canMarkSubmitted` and `blockers`.
+
+| Call | What it does | Errors worth a screen of their own |
+| --- | --- | --- |
+| `POST /v1/requests/{id}/followup` | Prepares the draft (asking again returns it). A request still `sent` moves to `no_reply`. Nothing is sent. | 409 `followup_not_due`, `followup_limit_reached`; `invalid_transition` (a reply arrived, an outcome was reported, or the request was never sent); the first request's guards: `must_keep`, `kept`, `company_excluded`, `no_contact`, `contact_bounced`, `contact_changed` |
+| `PATCH /v1/requests/{id}/followup/draft` | A new version. An approved follow-up goes back to `drafted`. | 409 `draft_changed` (reload, never retry by itself), `request_not_editable`, `send_in_progress`; 422 `draft_unsafe` |
+| `POST /v1/requests/{id}/followup/approve` | Approves exactly the version shown (`draftHash`). | 409 `draft_changed`, `use_form` (a web-form follow-up is copy-only), `already_sent`; 422 `draft_unsafe` (including the unresolved `[OPEN]` line) |
+| `POST /v1/requests/{id}/followup/send` | Sends it in the first message's thread. Needs an `Idempotency-Key`. | 409 `approval_required`, `already_sent`, `send_in_progress`; 422 `idempotency_key_reuse`; 502 `send_failed`, `send_outcome_unknown`; 503 `real_send_blocked`, `send_disabled` |
+| `POST /v1/requests/{id}/followup/submitted` | Web-form requests only: the person pasted it into the form. Nothing is sent. | 409 `not_a_form_request`, `draft_changed`, `already_sent` |
+
+An **automatic reply** (out of office and similar) does not stop the follow-up clock: it never changes the request's status. A reply from a person, or an outcome the person reported, ends the wait. Real follow-ups stay off, behind the same gates as the first message (`real_send_blocked` until the statute wording is verified), and also until the follow-up wording has been signed off. In development and test every send answers `delivery: "fake"`: nothing left the machine, and the screen must say so.
+
+Each item of `GET /v1/requests` also carries `replies` (`count` from a person, `automaticCount`) and `followup` (`state` and `canCreate`, the same values as on the request view), so a list or an overview needs no call per request.
+
+### New in Phase 2: deleting an account
+
+| Call | What it does |
+| --- | --- |
+| `DELETE /v1/me` | Asks for deletion. Starts the undo period (`ACCOUNT_PURGE_AFTER_DAYS`, 7 by default). At once Google is asked to remove access for each inbox, and reply checks, follow-ups and sending stop for this person. The session stays, limited to the routes below. Asking again keeps the first end date. |
+| `GET /v1/me/deletion` | Where it stands: `status` (`active`, `deleting`, `deleted`), `deleteAfter`, `canUndo`, `paused`, and `googleAccess`. |
+| `POST /v1/me/deletion/undo` | Cancels it inside the undo period. Their data is still there. The inboxes were disconnected when deletion was asked for, so they connect them again. 409 `not_pending_deletion` or `undo_window_closed`. |
+| `POST /v1/me/deletion/now` | Skips the wait and deletes the personal data now. Ends every session and clears the cookie. |
+
+Show `googleAccess.message` when it is not null: Google did not confirm removing access for `googleAccess.notRevoked` inboxes (a count, never an address), and the person should remove Erase.me in their Google account settings.
+
+After the undo period an hourly job deletes the personal data. A tombstone user row stays with no email, no name, no Google id and no hash of any of them. **The copies of sent requests in the person’s own Gmail are not touched**, and `gmailCopies` in every response says so. Detected companies are deleted `INBOX_RETENTION_DAYS` (30) after an inbox is disconnected, except those a request was made about, which stay with the inbox address removed. Closed requests are not deleted on a timer unless `REQUEST_RETENTION_DAYS` is set above 0.
+
+## Outcomes that are not errors
+
+`POST /v1/requests/drafts` answers 200 with one outcome per company. Treat each as data:
+
+| `outcome` | Meaning |
+| --- | --- |
+| `created` | An email request was made; `requestId` is set. |
+| `existing` | The company already has an open email request; `requestId` is set. |
+| `use_form` | A web-form company: a request holds a draft to copy, and `formUrl` says where to paste it. |
+| `kept` | The user chose to keep this company, so no request is made. `message` explains. |
+| `blocked` | See `reason`: `must_keep`, `no_contact`, `contact_bounced`, `company_excluded`, `not_found`. `message` explains, without any promise about deletion. |
+
+`selfServeUrl` (the company's own account-deletion page) is returned when the catalog has one, so it can be shown before a request by email. It is never given for a must-keep company.
+
+## Wording
+
+Results are hints from header metadata, never statements of fact: `confidence` is `high` (likely holds data) or `low` (may hold), and `activity` is `looks_in_use` or `looks_unused`, a hint and never a decision. The API makes no promise about what a company does with a request.

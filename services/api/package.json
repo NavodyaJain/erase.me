@@ -1,1 +1,45 @@
-{ "name": "@erase/api", "version": "0.0.0", "private": true, "description": "Core backend: auth, Gmail, companies, requests, tracker, billing, audit" }
+{
+  "name": "@erase/api",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Core backend: auth, Gmail, companies, requests, tracker, audit",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "tsx watch --env-file=../../.env src/dev/dev-server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node --env-file=../../.env dist/server.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx --env-file=../../.env src/db/migrate.ts",
+    "dev:coverage": "tsx --env-file=../../.env src/dev/coverage.ts",
+    "openapi:generate": "tsx src/contract/cli.ts",
+    "openapi:check": "tsx src/contract/cli.ts --check",
+    "e2e:server": "tsx e2e/server.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "ulid": "^3.0.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@erase/config": "workspace:^",
+    "@seriousme/openapi-schema-validator": "2.12.0",
+    "@types/node": "22",
+    "@types/pg": "^8.23.1",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10.15.0",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9",
+    "vitest": "^5.1.1"
+  }
+}
