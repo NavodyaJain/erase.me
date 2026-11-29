@@ -1,6 +1,6 @@
 # Design source of truth
 
-`docs/design/` is the visual source of truth for every surface. Frontend builds are reviewed against these boards. If a board and the PRD disagree, stop and raise it as a question (see `AGENTS.md`).
+`docs/design/` is the visual source of truth for every surface. Frontend builds are reviewed against these boards, and every screen task starts from its board (ADR 0014). If a board and the PRD disagree, stop and raise it as a question (see `AGENTS.md`).
 
 ## Contents
 

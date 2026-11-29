@@ -1,6 +1,6 @@
 # Erase.me — Technical Requirements Document (TRD)
 
-Version 1.5 · 2026-11-29 · Owner: Navodya
+Version 1.6 · 2026-11-29 · Owner: Navodya
 Read with `docs/product/PRD.md`. Feature IDs (F1…F15) refer to the PRD. All planned parts are in launch scope (ADR 0010). Decisions are in `docs/adr/`.
 **[ASSUMPTION]** marks a proposal to confirm. **[OPEN]** marks an unresolved question. **(planned)** marks a design that is not built.
 
@@ -155,6 +155,7 @@ Requests and tracker (F6, F7)
 **Planned**
 - Companies: `GET /v1/companies/{id}`, `PATCH /v1/companies/{id}` (not mine, merge, category)
 - Proof pack: `GET /v1/requests/{id}/proof-pack`
+- Contacts (ADR 0013): `POST /v1/companies/{id}/contact-suggestions` (user-added), `POST /v1/companies/{id}/contact-reports`; company items carry the contact status
 - Reply reading consent (ADR 0012): `PUT /v1/me/reply-reading`, `DELETE /v1/me/reply-reading`
 - Exposure and Aadhaar map (F5): `GET /v1/exposure/summary`, `GET /v1/exposure/companies`, `PUT /v1/exposure/companies/{id}/status` (you-said, confirmed, company-confirmed; "likely" is computed). No field accepts a document number
 - Money (F4): `GET /v1/money/summary`, `GET /v1/money/subscriptions`
@@ -166,6 +167,7 @@ Requests and tracker (F6, F7)
   - `GET requests`, `PATCH requests/{id}/label`. No route sends a request or a follow-up
   - `GET tickets`, `GET tickets/{id}`, `POST tickets/{id}/reply`, `PATCH tickets/{id}`
   - `GET|POST companies`, `PATCH companies/{id}` (directory CMS)
+  - `GET contacts/review`, `POST contacts/review/{id}/approve|edit|reject`, `GET contacts/demand`, `GET contacts/coverage`
   - `GET|POST content`, `PATCH content/{id}`, `POST content/{id}/publish` (templates and legal wording, ADR 0008)
   - `GET users` (masked), `POST users/{id}/reveal` (requires `reason`, time-boxed, audited)
   - `GET|PUT roles`
@@ -221,6 +223,11 @@ Request status: `drafted | approved | sent | reply_received | replied_deleted | 
 **Planned**
 ```
 companies.may_keep_records                     -- ADR 0007, separate from must_keep
+company_contacts(id, company_id, channel, address_or_form_url, source_url, snippet,
+                 status[verified|auto_found|user_added|unknown|stale|bounced], found_by[catalog|discovery|user|admin],
+                 verified_on, recheck_due_on, reviewed_by, created_at, updated_at)   -- ADR 0013
+contact_demand(domain, company_count, updated_at)             -- counts only, no user reference
+contact_submissions(id, user_id, company_id, kind[suggestion|report], contact_id, detail, status, created_at)
 request status replied_cited_retention         -- user-reported outcome [ASSUMPTION: name]
 reply_reading_consents(user_id, granted_at, withdrawn_at)            -- ADR 0012
 exposure_status(user_company_id, document[aadhaar], status[you_said|confirmed|company_confirmed],
@@ -244,6 +251,7 @@ feature_flags(key, value)
 Constraints and rules
 - `request_events` and `audit_log` are append-only. The application role (`erase_app`) has no DELETE on any table; deletion happens only through the `SECURITY DEFINER` purge functions (6.5, 8.4).
 - A `requests.status` transition is validated in the service layer against the state machine (PRD F7) and recorded as an event.
+- (planned) Only a `verified` contact with a source URL and a verified date can be approved or sent to (ADR 0013); changing it voids the approval, as today.
 - Sending requires an approval whose draft hash equals the current draft's, for requests and follow-ups. Database triggers refuse an unapproved send as well as the service.
 - (planned) Registry views read `registry_stats` only. Public output requires the methodology's minimum requests and distinct users, rounded percentages, sample size and date range. Words like compliant/non-compliant/violating/illegal are forbidden in API fields and enums. A reported answer counts only if `request_replies` has a reply with `sender_match = 'company'` and `automatic = false` for that request (ADR 0011); "cited a legal record-keeping reason" is shown only for a company with 10 or more requests in total; web-form requests are not counted; outputs say "reported by users" and never "honored".
 - (planned) `refresh-registry` recomputes from events so corrections flow through, recording the methodology version.
@@ -263,6 +271,9 @@ Jobs run **inside the API process**. Scans use an in-process queue behind a `Job
 | `bounce-detect` **(planned)** | With reply checks | Mark `bounced`, flag the company contact |
 | `enrich-company` **(planned)** | New company found | Canonical company, category, contact (AI and directory) |
 | `notify` **(planned)** | Events | Email to the user, no personal content |
+| `contact-demand` **(planned)** | Daily | Count directory-lacking domains across users into `contact_demand`; apply the suppression threshold; no user reference kept |
+| `contact-discovery` **(planned)** | For queued domains, rate limited | Fetch the company's own privacy, grievance and rights pages, extract by rules, store `auto_found` with source URL and snippet for review (8.5) |
+| `contact-recheck` **(planned)** | Daily | Mark contacts past their re-check date `stale` |
 | `refresh-registry` **(planned)** | Hourly | Recompute `registry_stats` |
 
 A user whose account is pending deletion is skipped by every task except `purge`. Tasks are idempotent; a failed run is logged by error type and tried again at the next interval. Retries with backoff, a dead-letter queue and job metrics come with BullMQ **(planned)**.
@@ -311,6 +322,8 @@ All outputs are validated with Pydantic and returned as structured JSON. Reject 
 - **Grounding rule**: any legal claim in a draft must cite a retrieved chunk; if no supporting chunk, omit the claim. Drafts never invent section numbers.
 - **Refresh**: `scripts/ingest_corpus.py` is run on demand and in CI to verify the corpus builds; changes to the corpus require a PR.
 - **Boundary**: the vector database is owned by the AI service; it holds no user data.
+
+**Contact discovery (planned, ADR 0013).** Before the AI service exists, discovery is rule-based in the core API **[ASSUMPTION]**: it retrieves pages from the company's own domain and keeps the URL and passage as the citation. Stage 9 builds on this: the same cited pages become a retrieval source for `contact/find` and for company-specific context. A model never supplies an address that is not in a retrieved passage. This corpus of public company pages holds no user data.
 
 ### 7.4 Agent loop
 Pattern: single orchestrator, bounded loop (max 6 tool calls), explicit tool schemas, deterministic post-validation.
@@ -382,6 +395,8 @@ These bind the current fixed template (`services/api`, no AI) and any later AI d
 - Admin abuse → least privilege, masking, reasoned reveal, immutable audit, alerts on bulk reveals.
 - Malicious reply content (prompt injection in an email) → classifier prompt treats text as data, structured output only, no tools with side effects, human review for low confidence.
 - Spoofed replies → match thread id and sender domain to the company; flag mismatches.
+- Contact discovery fetches addresses derived from user data → HTTPS only; public IP addresses only (checked after DNS and after each redirect); redirects stay on the company's domain; size, time and rate limits; no cookies or credentials sent; robots rules respected; page text is data, never instructions; nothing is fetched from mailbox or delivery domains or the scan exclude list.
+- Planted contacts (a user or a page offers an attacker's address) → never sendable before review; the reviewer sees the source on the company's own domain; every decision is logged.
 - Abuse of the registry → counts only from approved, sent requests; rate limiting; anomalies reviewed.
 
 ## 9. Frontend architecture
@@ -445,7 +460,7 @@ Admin and support (planned): `apps/admin` holds performance, requests, operation
 | End to end | Playwright | Core flows (see below); runs against local stack with fake Gmail |
 | AI evals | Custom harness | Extraction, classification, drafting (7.6) |
 | Accessibility | axe in Playwright | Every screen |
-| Visual | Playwright screenshots vs design canvas references **[ASSUMPTION]** | Key screens |
+| Visual | Playwright screenshots compared with the boards in each screen pull request (ADR 0014); automated comparison **[ASSUMPTION, planned]** | Every screen |
 | Security | Semgrep, dependency audit, secret scan | CI |
 
 Core E2E flows: connect inbox → scan → company list; draft → edit → approve → send; reply arrives → label → tracker updates; day-30 follow-up; admin low-confidence review; admin reveal with reason → audit entry; ticket raise → admin reply → user sees it; public leaderboard hides companies under 10 requests.

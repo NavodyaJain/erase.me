@@ -1,6 +1,6 @@
 # Erase.me — Product Requirements Document (PRD)
 
-Version 1.5 · 2026-11-29 · Owner: Navodya
+Version 1.6 · 2026-11-29 · Owner: Navodya
 Audience: product, design, engineering and AI coding agents. Read this with `docs/architecture/TRD.md`.
 Anything marked **[ASSUMPTION]** is a proposal to confirm. Anything marked **[OPEN]** is an unresolved question. Anything marked **(planned)** is agreed but not built. Build order is in `docs/ROADMAP.md`; decisions are in `docs/adr/`.
 
@@ -72,6 +72,12 @@ This is a portfolio product built to demonstrate product management, plus hands-
 - Sentence case. No exclamation marks, no emoji, no hype words.
 - Anything that is sample data is labelled "sample data".
 
+### 4.5 Screens follow the boards (mandatory, ADR 0014)
+- Every screen task starts from its board. A missing, wrong or outdated board is fixed first (`docs/design/BOARD-UPDATES.md`).
+- The pull request shows board against built, at phone and desktop widths, with fictional data.
+- A screen is not done until it matches its board, or the difference is recorded as an ADR.
+- **[OPEN]** confirm the authoritative boards: `docs/design/source/` is in the repository; `Erase.me_Screens.html` and the Figma boards are not.
+
 ---
 
 ## 5. Scope by phase
@@ -83,7 +89,7 @@ This is a portfolio product built to demonstrate product management, plus hands-
 | 2 Test users | 6–8 | 15 test users, observe, fix blockers | Most users send at least one request |
 | 3 Decide | 9–12 | Day-30 follow-ups, reply sorting, results published | Results published on product.erase.me |
 
-A staging deployment and test users (Gate 2) follow Gate 1 and the value features other than aliases, which come after test users; building continues while test users run (ADR 0010). Gate 0 does not block the build: it blocks test users, and any claim that the need is confirmed. The portfolio site (F13) starts now.
+A staging deployment and test users (Gate 2) follow Gate 1, design alignment, the value features other than aliases (which come after test users), and contacts intelligence with the admin items it needs (ADR 0013); building continues while test users run (ADR 0010). Gate 0 does not block the build: it blocks test users, and any claim that the need is confirmed. The portfolio site (F13) starts now.
 
 The phases are **validation gates**, not a limit on what is built. Every feature is in launch scope (section 9, ADR 0010). Erase.me launches only when everything is built and every gate is met.
 
@@ -143,6 +149,7 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - Activity hint, for any company: **Looks in use** with a receipt or transactional message in the last 90 days (`ACTIVITY_RECENT_DAYS`); **Looks unused** when nothing has arrived for over 365 days (`ACTIVITY_OLD_DAYS`); otherwise none. It changes nothing the user can do.
 - **Keep this:** the user can mark a company to keep. No request is offered for it, and one in progress cannot be approved or sent until it is cleared.
 - A sender not in the directory is listed with a placeholder name and no contact. Email delivery services are never listed as companies.
+- **(planned)** A company the directory lacks joins the **demand queue**: its domain and a count only, with no link to any person. Small counts are suppressed (ADR 0013).
 - The company list updates as a scan progresses.
 - **(planned)** "Not mine", correcting and merging companies.
 
@@ -151,6 +158,7 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - F2-AC2: Rescanning the same inbox does not create duplicates.
 - F2-AC3: The user can mark a company "not mine" and it is excluded everywhere.
 - F2-AC4: No email body or full subject line is stored. **[OPEN]** whether to store subject text; default is not to.
+- F2-AC5: The demand queue holds domains and counts only; nothing in it identifies a user, and counts below the threshold are not shown **(planned)**.
 
 ### F3 — Home / Overview
 **Stories**
@@ -227,14 +235,25 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - A request can be closed before sending.
 - **(planned)** Bounces are detected and surfaced; the company contact is flagged in admin.
 
+**Contacts (planned, ADR 0013).** Users never have to find company contacts themselves.
+- A contact has a status: `verified`, `auto_found`, `user_added`, `unknown` or `stale`, with a re-check date (`bounced` also blocks sending).
+- **No contact is used for sending until it has a source URL and a verified date.**
+- Discovery looks on the company's own domain (privacy, grievance and rights pages) and keeps the source URL and snippet. It never builds or guesses an address.
+- A company with no verified contact is **not a dead end**: the screen says the contact is being looked for and what happens next (it is reviewed; when verified, the user can create the draft; nothing is sent meanwhile), shows the company's own deletion page if known, and lets the user **add a contact they found**, with its source page. It stays `user_added` until reviewed.
+- Users can **report a wrong contact**. Replies, reports, user-added contacts and bounces feed back into the directory.
+
 **AC**
 - F6-AC1: No request is ever sent without a recorded user approval event (timestamp, draft hash).
 - F6-AC2: A draft edit changes the draft hash and requires approval again.
 - F6-AC3: A request sent shows as Sent within 10 seconds, with Gmail thread id stored.
-- F6-AC4: If the company's grievance contact is unknown, the draft is blocked and the user is told why; admin gets a task to find the contact **(task planned)**.
+- F6-AC4: If the company's grievance contact is unknown, the draft is blocked and the user is told why; the company joins the demand queue and review **(planned)**.
 - F6-AC5: "Needed for your account" companies cannot be drafted, approved or sent. "May have to keep records" companies can, and the screen and draft promise no deletion **(planned)**.
 - F6-AC6: A real send is refused unless every real-send condition holds; a test send says that nothing left the computer.
 - F6-AC7: A web-form request is never emailed.
+- F6-AC8: A contact without a source URL and a verified date, including `auto_found`, `user_added`, `unknown` and `stale`, is never used to approve or send **(planned for the new statuses; `stale` **[OPEN]**)**.
+- F6-AC9: The no-contact screen says what happens next and offers to add a contact; it never ends without an action **(planned)**.
+- F6-AC10: A user-added contact is not usable for sending, by anyone, until reviewed **(planned)**.
+- F6-AC11: A user can report a wrong contact, and the report reaches the review queue **(planned)**.
 
 ### F7 — Tracker, replies, follow-ups, proof pack (Control)
 **Stories**
@@ -340,7 +359,7 @@ Rules: content visible by default; animations are progressive enhancements; resp
 AC: Lighthouse accessibility and best-practices at 95+ **[ASSUMPTION target]**; the page works with JavaScript animations disabled.
 
 ### F11 — Admin (admin.erase.me) **(planned)**
-Screens: Overview, Performance, Requests, Operations, Support inbox, Ticket detail, Companies (directory CMS), Content (CMS), Users, Look up a user, Roles, Audit log.
+Screens: Overview, Performance, Requests, Operations, Contact review, Support inbox, Ticket detail, Companies (directory CMS), Content (CMS), Users, Look up a user, Roles, Audit log.
 Capabilities:
 - Overview: test cohort stats, needs-attention queue, request status distribution, system health.
 - Performance: how the product and its jobs are doing (section 10 measures and system health). **[OPEN]** exact measures.
@@ -349,6 +368,8 @@ Capabilities:
 - Support inbox and tickets: queue, assign, reply, solve, saved replies, including reports raised from the app. Support agents work inside admin.
 - Directory CMS: companies with grievance contact or web form, source, verification date, own deletion page, the two retention flags, request count, share reported erased (hidden under 10).
 - Content CMS: request templates and legal wording, versioned; unverified wording cannot be published for sending.
+- Contact review (ADR 0013): the queue of found, user-added and reported contacts, each with its source URL and snippet; approve, edit or reject. Approving records the verified date.
+- Coverage, in Performance: the most wanted missing companies and the share of user companies with a verified contact, as counts only.
 - Users: masked IDs and emails; **reveal** requires a reason and is logged; reveal expires after 10 minutes.
 - Roles: who can do what. **[OPEN]** final list (start: Owner, Operator, Support agent).
 - Audit log: every **view** and change of user data by people and jobs. Append-only. Exportable.
@@ -358,6 +379,8 @@ Rules: SSO with 2FA and IP allowlist; roles enforced in the API; masked by defau
 - F11-AC1: Every admin view of a user's data writes an audit entry before the data is returned.
 - F11-AC2: No admin route can send a request or a follow-up.
 - F11-AC3: Publishing legal wording is an owner action, logged, with a version.
+- F11-AC4: Approving, editing or rejecting a contact is logged; only approval with a source URL and date makes it `verified` **(planned)**.
+- F11-AC5: Coverage and the demand queue show no personal data and no suppressed counts **(planned)**.
 
 ### F12 — Support: help center, report a problem, tickets **(planned)**
 Screens: Help home, Docs article, Guides/blog listing, Report a problem (raise a ticket), My tickets; the support inbox is in admin (F11).
@@ -435,6 +458,9 @@ Pages: Home, Roadmap, Research, Case study, Build log (with decisions).
 | The user's reported answer; follow-up drafts | Yes | Their own report and approved text |
 | Reply label, confidence, signal tags, timestamp | Planned | Only with the opt-in (ADR 0012) |
 | Aadhaar map status, source and date per company | Planned | No number, document or image |
+| Directory demand: domain and count | Planned | No link to a person; small counts suppressed |
+| Company contacts: address or form, source URL, snippet from the company's page, status, dates | Planned | Business contacts only |
+| User-added contacts and wrong-contact reports | Planned | Linked to the account for abuse handling and removed with it; users are told not to add a person's private address |
 | Support ticket text | Yes | User-provided |
 | Audit log | Yes | No personal content, only references |
 
@@ -450,6 +476,8 @@ Every feature in this PRD is in launch scope, including the admin platform, the 
 | Risk, KYC and the Aadhaar map (F5), "May have to keep records" | Scan; reviewed wording |
 | Aliases and leak trace (F8) | Inbound mail on its own domain |
 | Admin platform and CMS (F11) | Thin slice |
+| Contacts intelligence (F2, F6, F11) | Directory CMS; **before test users** |
+| Screens matching the boards (4.5) | Boards confirmed and fixed |
 | Support (F12) | Admin |
 | Landing page (F10), portfolio site (F13) | Legal pages; real numbers for results |
 | Registry and methodology (F9, F9b) | Reply detection, admin, legal review; 10+ requests before any rate |
@@ -485,7 +513,7 @@ Report real numbers, including bad ones.
 | Admin/support access to personal data | Least privilege, masking, reasoned reveal, audit log |
 | Leaderboard read as a legal compliance finding; defamation or unfair-practice claims | Measure responses, not compliance; neutral labels; methodology, right of reply, corrections, legal review before going public |
 | Misclassification of replies | Confidence threshold, human review, user can see the original in Gmail |
-| Wrong grievance contact | Verification date, bounce detection, admin fix queue |
+| Wrong grievance contact | Source URL and verified date required, review queue, re-check dates, user reports, bounce detection |
 | A large launch scope delays all evidence | Make the thin slice real first; keep the gates; publish what each gate shows |
 
 ## 12. Open questions
@@ -504,6 +532,8 @@ Report real numbers, including bad ones.
 12. Admin: measures for "Performance", scope of "Operations", the role list; and whether "Report a problem" starts as email.
 13. ~~Gate 0 and the build.~~ Decided: it blocks test users and claims, not the build.
 14. ~~Hindi.~~ Decided: in scope, after the English wording is final.
+15. Contacts: suppression threshold and whether it also limits discovery; whether `stale` blocks sending; re-check interval; whether a report pauses sending (ADR 0013).
+16. Design: which boards are authoritative (4.5, ADR 0014).
 
 ## 13. Legal and compliance notes (not legal advice)
 
