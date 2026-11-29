@@ -1,20 +1,31 @@
 # Roadmap
 
-2026-11-29 · PRD 1.6. **Everything is in launch scope** (ADR 0010). **Launch requires every stage built and every PRD gate
+2026-11-29 · PRD 1.8. **Everything is in launch scope** (ADR 0010). **Launch requires every stage built and every PRD gate
 met.** **The order is proposed**, not approved.
 
 - **Phases** (PRD section 5) are validation gates: 0 Validate, 1 Thin slice, 2 Test users, 3 Decide.
 - **Tracks** run on their own clock: the portfolio site (the project's main deliverable) and Phase 0.
-- **Stages** are the build order. Existing numbers are **not renumbered**; new work has new labels: **D** (design alignment,
-  after the stage 1 items and before stage 2) and **3A** (contacts intelligence, after stage 3's directory work). So labels do
-  not always read in order; the overview table is the order.
-- Test users (2B) wait for D, 2, 2A, admin items 3.1, 3.3, 3.5 and 3.6, and 3A. Stage 2C, the rest of stage 3 and stages 4 to
-  10 are built **while test users run**. Legal pages (5.1) are built early. There is no stage 13: test users are stage 2B.
-  No dates: the PRD's week numbers no longer apply.
-- **Screen rule (ADR 0014):** every item marked **[board]** starts from its board (drawn or fixed first if needed), shows
-  board against built in its pull request, and is not done until it matches or the difference is recorded as an ADR.
+- **Stages** are the build order. Existing numbers are **not renumbered**; new work has new labels (**D** design alignment,
+  **3A** contacts intelligence), so labels do not always read in order. The order line and the overview table give the order.
+- **D.1 comes first:** the audit of the existing screens is done before any new screen is built, in any app. Work with no
+  screen (for example the "Not mine" API) may start before it.
+- **D and 3A run alongside stage 2.** Test users (2B) need D, 2A, item 2.2, admin items 3.1, 3.3, 3.5, 3.6 and 3.8, 3A, the
+  legal pages (5.1) and Gate 0. They do **not** need the rest of stage 2: Money, Risk and the Aadhaar map continue while they
+  test.
+- Launch needs everything built. There is no stage 13: test users are stage 2B. No dates.
+
+- **Screen rule (ADR 0014):** every item marked **[board]** starts from its board (`design/BOARDS.md`; drawn or fixed first if
+  needed), shows board against built in its pull request, and is not done until it matches or the difference is recorded as an ADR.
 
 Status: **Done** built and tested with fakes · **Partly** · **To do** · **Owner** a decision or manual task.
+
+## Order (proposed)
+
+**D.1 first** (audit of the existing screens, before any new screen is built) → rest of the **1** build items (API work with
+no screen, such as the "Not mine" API, may start now) → **Gate 1** → **rest of D, 2 and 3A side by side** (3A with 2.2 and
+admin 3.1, 3.3, 3.5, 3.6, 3.8; 5.1 built early) → **2A** → **2B test users, Gate 2** → rest of 2, 2C, rest of 3, 4 to 11 →
+**12** → **14: Gate 3, then launch**.
+The F13 track and Phase 0 run alongside from the start; the track's first screen (PF.1) also waits for D.1.
 
 ## Overview
 
@@ -22,25 +33,25 @@ In proposed build order.
 
 | Stage | What | Depends on | Gate it serves |
 | --- | --- | --- | --- |
-| **F13 track** | Portfolio site: the main deliverable | nothing to start; interview themes need P0.1; results need 14 | Gate 3 (where results are published) |
+| **F13 track** | Portfolio site: the main deliverable | PF.1 after D.1; interview themes need P0.1; results need 14 | Gate 3 (where results are published) |
 | **P0** | Phase 0 validate (owner) | nothing | **Gate 0**: blocks test users and any claim that the need is confirmed, not the build |
 | **1** | Thin slice, made real | nothing | **Gate 1** |
-| **D** | Design alignment of built screens | stage 1 build items (1.1 to 1.9) | - |
-| **2** | Value features: Money, Risk/KYC, Aadhaar map | 1, D | - |
-| **2A** | Staging deployment | Gate 1, stage 2 | - |
-| 3 | Admin platform and CMS (3.1, 3.3, 3.5, 3.6 before test users) | 1; flags from 2 | - |
-| **3A** | Contacts intelligence | 3.3 (and 3.6 for coverage); 2A to run it for test users | needed for **Gate 2** |
-| **2B** | Test users | 2A, **3A**, Gate 0, legal pages (5.1) | **Gate 2** |
+| **D** | Design alignment; boards for planned screens (D.6) | D.1: screens already built (1.1 to 1.7), **before any new screen**. Rest alongside 2 | needed for **Gate 2** |
+| **2** | Value features: Money, Risk/KYC, Aadhaar map; data download | 1. Alongside D and 3A | only 2.2 is needed before test users (through 3.3) |
+| 3 | Admin platform and CMS (3.1, 3.3, 3.5, 3.6, 3.8 before test users) | 1; 2.2 for 3.3 | needed for **Gate 2** (those items) |
+| **3A** | Contacts intelligence. Alongside 2 | 3.3; 3.6 for coverage | needed for **Gate 2** |
+| **2A** | Staging deployment, admin app included, both privacy reviews | Gate 1; 3.1, 3.8 and 3A for its last items | needed for **Gate 2** |
+| **2B** | Test users | D, 2A, 2.2, 3.1, 3.3, 3.5, 3.6, 3.8, 3A, 5.1, Gate 0 | **Gate 2** |
 | **2C** | Aliases and leak trace | 2B under way; inbound mail | - |
 | 4 | Support | 3 | - |
-| 5 | Consumer landing page (F10); privacy policy, terms, grievance contact | 5.1: nothing, **built early**. 5.2: 5.1 and 2 | - |
+| 5 | Consumer landing page (F10); privacy policy, terms, grievance contact | 5.1: nothing, **built early**. 5.2 to 5.4: 5.1 and 2 | 5.1 needed for **Gate 2** |
 | 6 | Notifications | 1; 4 for ticket replies | - |
 | 7 | Proof pack | 1 | - |
 | 8 | Bounce detection | 1; 3 for the fix queue | - |
 | 9 | AI service, drafting, classifier | Gate 1; 3 for review; privacy review before the classifier ships | Gate 3 (reply sorting) |
 | 10 | Registry and methodology | 1, 3, 5, 8; legal review | - |
 | 11 | Success metrics | 1 to 10 | Gates 2 and 3 |
-| 12 | Hardening and production deployment, Hindi | 2A, 2C, 3 to 11, 3A | - |
+| 12 | Hardening and production deployment, Hindi, breach process | 2A, 2C, D, 3 to 11, 3A | - |
 | 14 | Results published, then launch | 2B, 9, 10, 12 | **Gate 3**, then launch |
 
 ## Portfolio site (F13) track
@@ -50,11 +61,11 @@ sign-in, no tracking. **It does not depend on admin, support or the app's stagin
 
 | # | Item | Needs | Status |
 | --- | --- | --- | --- |
-| PF.1 | Static site: home, navigation, "sample data" labels, its own static hosting **[board]** | - | To do |
+| PF.1 | Static site: home, navigation, "sample data" labels, its own static hosting **[board]** | D.1 | To do |
 | PF.2 | Pre-publish check of every document and image: no personal data, secrets, real company contacts or local paths | - | To do |
 | PF.3 | Publish what exists: PRD, TRD, ADRs | PF.1, PF.2 | To do |
 | PF.4 | Publish the roadmap and the traceability audit | PF.1, PF.2 | To do |
-| PF.5 | Fix the board wording first (`design/BOARD-UPDATES.md`, P1), **then** publish the boards | PF.1, PF.2 | To do |
+| PF.5 | Fix the board wording first (`design/BOARD-UPDATES.md`, P1), **then** publish the boards (`design/BOARDS.md`) | PF.1, PF.2 | To do |
 | PF.6 | Case study (first version) and build log, updated as the work goes | PF.1 | To do |
 | PF.7 | Research page: interview themes, anonymised, quotes only with written consent | **P0.1** | To do |
 | PF.8 | Results page: real numbers only, including failures | **Stage 14** | To do |
@@ -109,7 +120,7 @@ What was confusing or slow (no pasted email text):
 
 ## Stage 1: thin slice, made real
 
-Depends on: nothing.
+Depends on: nothing. **Boards first (D.6):** 1.8 and the contact states of 1.9 have no board; draw them before their screens.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
@@ -120,29 +131,35 @@ Depends on: nothing.
 | 1.5 | Tracker, header-only reply checks, reported answers, day-30 follow-up | F7 | 1.4 | Done (real follow-ups off) |
 | 1.6 | Your data, deletion, retention, purge | F15 | 1.1 | Done |
 | 1.7 | Installable app and offline page | F14 | 1.1 | Partly (device checks in 2A) |
-| 1.8 | "Not mine" **[board]** | F2-AC3 | 1.2 | To do |
-| 1.9 | Real contacts through the directory: local catalog file, each with source and date. **No lender or broker until 2.2** **[board]** for the contact and no-contact states | F2, F6, ADR 0007 | - | Owner |
+| 1.8 | "Not mine" **[board]** | F2-AC3 | 1.2. The API may start now; the web part waits for D.1 and its board (D.6) | To do |
+| 1.9 | Real contacts through the directory: local catalog file, each with source and date. **No lender or broker until 2.2** **[board]** for the contact and no-contact states | F2, F6, ADR 0007 | Screens wait for D.1 and their boards (D.6) | Owner |
 | 1.10 | Read the citation paragraph, then flip `STATUTE_CITATION.verified` (dates verified, PRD section 13); request wording reviewed; follow-up wording signed off | F6, F7 | P0.3 | Owner |
 | 1.11 | Turn on real sending for the owner only | F6 | 1.9, 1.10 | Owner |
 | 1.12 | **Gate 1:** a real send from your own inbox; full flow works, reply seen | §5 | 1.11 | To do |
 
 ## Stage D: design alignment
 
-Depends on: the stage 1 build items (1.1 to 1.9). It does not block Gate 1. Stage 2 starts after it.
+Depends on: the screens already built (1.1 to 1.7). **D.1 goes first, before any new screen is built.** The rest runs
+alongside stage 2 and 3A. Does not block Gate 1. **Test users need it.** D.6 batches come before their stages.
+Board source: `docs/design/source/*.dc.html`, which wins over `docs/design/screens` and any Figma file (`design/BOARDS.md`).
 Screens: sign-in and Connect; Overview; Requests list and Review; request detail and tracking; Your data and deletion; app
 shell and PWA screens.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
-| D.1 | Audit every built screen against its board: side-by-side screenshots, list of differences, **severity** (blocks use / looks wrong / minor), **reason** (not built yet / built differently on purpose / board outdated per `design/BOARD-UPDATES.md`). Starts from the traceability audit's board table, retaken on current `main` | ADR 0014 | 1.1 to 1.9; the authoritative boards confirmed | To do |
-| D.5 | Fix boards that are wrong, outdated or missing, **before** the screens (`design/BOARD-UPDATES.md`, P1 and P2; shared with PF.5) | ADR 0014 | D.1 | To do |
+| D.1 | **First.** Audit the existing screens against `docs/design/source`: side-by-side screenshots, list of differences, **severity** (blocks use / looks wrong / minor), **reason** (not built yet / built differently on purpose / board outdated per `design/BOARD-UPDATES.md`). Retaken on current `main` | ADR 0014 | 1.1 to 1.7. No new screen starts before it is done | To do |
+| D.5 | Fix boards that are wrong or outdated, and draw boards for **built** screens that have none, **before** the screens (`design/BOARD-UPDATES.md`, P1 and P2; shared with PF.5) | ADR 0014 | D.1 | To do |
 | D.2 | One pull request per screen group to fix the differences, with board and built screenshots **[board]** | PRD 4.5 | D.1, D.5 | To do |
-| D.3 | Standing rule in the PRD and the agents README (written with this change); add it to the pull request template | ADR 0014 | - | Partly |
-| D.4 | Screenshots git-ignored except the ones shown in pull requests (attached to the pull request, never committed) | ADR 0014 | D.1 | Partly (audit folders ignored) |
+| D.3 | Standing rule in the PRD and the agents README (written); add it to the pull request template | ADR 0014 | - | Partly |
+| D.4 | Screenshots attached to the pull request, never committed; working screenshots git-ignored | ADR 0014 | - | Partly (audit folders ignored) |
+| D.6 | Draw boards for **planned** screens that have none, **before the stage that builds them starts** (list in `design/BOARDS.md`). Existing boards, including admin, are not redrawn | ADR 0014 | per stage | To do |
+
+D is complete for test users when D.1 to D.5 are done and the D.6 boards for stages up to 3A exist.
 
 ## Stage 2: value features
 
-Depends on: stage 1. Aliases (was 2.6) moved to stage 2C, so test users do not wait on inbound mail.
+Depends on: stage 1; new screens wait for D.1. Runs alongside D and 3A, and continues while test users run. Aliases (was 2.6) are stage 2C.
+**Boards first (D.6):** 2.2, 2.3, 2.5, 2.7, 2.9.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
@@ -153,26 +170,29 @@ Depends on: stage 1. Aliases (was 2.6) moved to stage 2C, so test users do not w
 | 2.5 | Aadhaar map: likely, you-said, confirmed, company-confirmed **[board]** | F5, ADR 0006 | 2.4 | To do |
 | 2.7 | Correct and merge companies **[board]** | F2 | 1.8 | To do |
 | 2.8 | Full overview: four numbers, ranked actions, navigation (the leak action arrives with 2C) **[board]** | F3 | 2.1, 2.4 | To do |
+| 2.9 | "Download my data": the companies list and request history the app holds **[board]** | F15 | 1.2, 1.5 | To do |
 
 ## Stage 2A: staging deployment
 
-Depends on: Gate 1 and stage 2 (which no longer includes aliases). Needs no inbound mail.
+Depends on: Gate 1. Does not wait for the rest of stage 2. Needs no inbound mail. 2A.5 needs 3.1 and 3.8; 2A.6 needs 3A.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
 | 2A.1 | Staging: hosting, database with backups, secrets and key management, HTTPS and HSTS | TRD 8, 12 | 1.12 | To do |
 | 2A.2 | Rate limits, logs and basic alerts, runbooks, dependency and secret scanning | TRD 8, 10 | 2A.1 | To do |
-| 2A.3 | Privacy and security review before any external user; threat model | §13 | 2A.1, 5.1 | To do |
+| 2A.3 | First privacy and security review, of the user app and API; threat model | §13 | 2A.1, 5.1 | To do |
 | 2A.4 | Real-device app and sign-in checks, large-inbox scan, scan-cap message | F14-AC4, F2-AC1 | 2A.1 | To do |
+| 2A.5 | Admin app on staging: its own host and sessions, second factor, IP allowlist | F11, TRD 5, 8.1 | 2A.1, 3.1, 3.8 | To do |
+| 2A.6 | **Second privacy review**, once admin and contacts intelligence exist: admin access, discovery fetching, demand counts, user-added contacts | §13, ADR 0013 | 2A.5, 3.3, 3.5, 3.6, 3A | Owner |
 
 ## Stage 2B: test users
 
-Depends on: stage 2A, **stage 3A** (with 3.1, 3.3, 3.5, 3.6), **Gate 0**, and the legal pages (5.1, built early for this). Does
-**not** depend on aliases (2C).
+Depends on: **D**, **2A**, **2.2**, admin **3.1**, **3.3**, **3.5**, **3.6** and **3.8**, **3A**, the legal pages (**5.1**) and **Gate 0**.
+Does **not** depend on the rest of stage 2 (including data download, 2.9) or on aliases (2C).
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
-| 2B.1 | Add Google test-mode users | F1 | 2A, 5.1, P0.4 | Owner |
+| 2B.1 | Add Google test-mode users | F1 | D, 2A, 5.1, P0.4 | Owner |
 | 2B.2 | Turn on real sending for test users, within the daily cap; contacts come from the directory (3A), verified | F6 | 2B.1, 1.10, 3A | Owner |
 | 2B.3 | Invite 15 test users, observe, fix blockers; problems reported by email until stage 4 | §4.1, §5 | 2B.2 | To do |
 | 2B.4 | **Gate 2:** most users send at least one request | §5 | 2B.3 | To do |
@@ -187,8 +207,9 @@ Depends on: test users under way (2B.3); inbound mail on its own domain. Runs al
 
 ## Stage 3: admin platform and CMS
 
-Depends on: stage 1; the retention flags from stage 2. 3.1, 3.3, 3.5 and 3.6 come before test users (for 3A); 3.2 and 3.4
-may follow.
+Depends on: stage 1; 2.2 for the retention flags. Before test users: 3.1, 3.3, 3.8, and 3.5 and 3.6 (3A's coverage view needs
+them). 3.2, 3.4 and 3.7 may follow. **Boards first (D.6):** sign-in and roles, company edit, content CMS, operations,
+performance, audit export.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
@@ -198,19 +219,22 @@ may follow.
 | 3.4 | Content CMS: templates and legal wording **[board]** | ADR 0008 | 3.1 | To do |
 | 3.5 | Requests, overview, operations **[board]** | F11 | 3.1 | To do |
 | 3.6 | Performance (first version; measures arrive in stage 11) **[board]** | F11 | 3.5 | To do |
+| 3.7 | Audit log export **[board]** | F11 | 3.1 | To do |
+| 3.8 | Admin IP allowlist, at the edge and in the API | F11, TRD 8.1 | 3.1 | To do |
 
 ## Stage 3A: contacts intelligence
 
-Depends on: 3.3 (directory CMS); 3.6 for the coverage view. **Test users (2B) wait for this stage**: a user outside the
+Depends on: 3.3 (directory CMS); 3.6 for the coverage view. Runs alongside stage 2. **Boards first (D.6):** every screen
+below. **Test users (2B) wait for this stage**: a user outside the
 hand-added list cannot send without it. Principle: users never have to find company contacts themselves (ADR 0013).
 Rules: nothing is used for sending without a source URL and a verified date; admin never sends requests or follow-ups;
 discovery retrieves with citations, and stage 9 builds on that retrieval.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
-| 3A.4 | Directory statuses `verified`, `auto_found`, `user_added`, `unknown`, `stale`, with re-check dates (`bounced` stays) | F6, F11 | 3.3 | To do |
-| 3A.1 | Demand queue: missing companies as domain and count only, small counts suppressed, no personal data | F2 | 3.3; threshold decided | To do |
-| 3A.2 | Rule-based discovery on the company's own domain (privacy, grievance, rights pages), keeping source URL and snippet; safe fetching | F6, TRD 8.5 | 3A.1, 3A.4 | To do |
+| 3A.4 | Directory statuses `verified`, `auto_found`, `user_added`, `unknown`, `stale` (`bounced` stays). Check due at **180 days**; `stale` at **365 days**, which **blocks sending** until re-checked | F6, F11 | 3.3 | To do |
+| 3A.1 | Demand queue: domain and count only, no personal data; **what people see**: counts under 5 show as "fewer than 5" with the domain hidden. Personal-looking domains skipped | F2 | 3.3 | To do |
+| 3A.2 | Rule-based discovery for **every** queued domain, public company sites only (privacy, grievance, rights pages), keeping source URL and snippet; safe fetching; personal-looking domains skipped | F6, TRD 8.5 | 3A.1, 3A.4 | To do |
 | 3A.3 | Admin review queue: approve, edit, reject **[board]** | F11 | 3A.2, 3.1 | To do |
 | 3A.7 | No verified contact: it is being looked for, what happens next, add a contact you found (stays `user_added` until reviewed) **[board]** | F6 | 3A.4, 3A.3 | To do |
 | 3A.8 | "Report a wrong contact" **[board]** | F6, F11 | 3A.3 | To do |
@@ -219,25 +243,31 @@ discovery retrieves with citations, and stage 9 builds on that retrieval.
 
 ## Stage 4: support
 
-Depends on: stage 3.
+Depends on: stage 3. **Boards first (D.6):** in-app "Report a problem", help centre install prompt.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
 | 4.1 | Help centre pages (static Markdown) with search **[board]** | F12 | - | To do |
 | 4.2 | "Report a problem" and My tickets **[board]** | F12 | 3.1 | To do |
 | 4.3 | Admin support inbox **[board]** | F11, F12 | 3.1, 4.2 | To do |
+| 4.4 | Guides listing **[board]** | F12 | 4.1 | To do |
+| 4.5 | Saved replies in the support inbox **[board]** | F11 | 4.3 | To do |
+| 4.6 | Installable help centre **[board]** | F14 | 4.1 | To do |
 
 ## Stage 5: consumer landing page and legal pages
 
-Depends on: 5.1 on nothing; 5.2 on 5.1 and stage 2. **5.1 is built early**, alongside stages 1 and 2.
+Depends on: 5.1 on nothing; 5.2 on 5.1 and stage 2. **5.1 is built early**, alongside stages 1 and 2. **Boards first (D.6):** the legal pages.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
 | 5.1 | Privacy policy, terms, grievance contact for Erase.me. **Built early: needed before 2A.3 and test users** **[board]** | §13 | - | To do |
 | 5.2 | Consumer landing page; leaderboard shows labelled sample data until stage 10 **[board]** | F10 | 5.1, stage 2 | To do |
+| 5.3 | Landing "See it work" demo, four steps, sample data **[board]** | F10 | 5.2 | To do |
+| 5.4 | Landing FAQ and privacy section **[board]** | F10 | 5.2 | To do |
 
 ## Stage 6: notifications
 
+**Boards first (D.6):** settings, push opt-in, email layouts.
 Depends on: stage 1; stage 4 for ticket replies.
 
 | # | Item | Ref | Needs | Status |
@@ -248,6 +278,7 @@ Depends on: stage 1; stage 4 for ticket replies.
 
 ## Stage 7: proof pack
 
+**Boards first (D.6):** the proof pack.
 Depends on: stage 1.
 
 | # | Item | Ref | Needs | Status |
@@ -256,6 +287,7 @@ Depends on: stage 1.
 
 ## Stage 8: bounce detection
 
+**Boards first (D.6):** bounced request and admin task.
 Depends on: stage 1; stage 3 for the fix queue; its result feeds 3A.5.
 
 | # | Item | Ref | Needs | Status |
@@ -265,18 +297,22 @@ Depends on: stage 1; stage 3 for the fix queue; its result feeds 3A.5.
 
 ## Stage 9: AI service, drafting and classifier
 
+**Boards first (D.6):** reply consent, suggested label, AI suggestion states.
 Depends on: **Gate 1** (it may start then, alongside everything else, including test users); stage 3 for the review queue.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
-| 9.1 | Service, extraction, RAG with citations, agent loop, read-only MCP, evals; extends the cited retrieval of 3A.2 | §1.2, TRD 7 | 1.12 | To do |
+| 9.1 | Service, extraction, RAG with citations, agent loop, read-only Gmail MCP only (ADR 0015), evals; extends the cited retrieval of 3A.2 | §1.2, TRD 7 | 1.12 | To do |
 | 9.2 | AI drafting behind the same wording gates | F6 | 9.1, 3.4 | To do |
 | 9.3 | Separate opt-in consent to read replies, with withdrawal **[board]** | F7, ADR 0012 | 1.5 | To do |
 | 9.4 | Classifier: reply text in memory only, never stored, only on the user's sent requests; low confidence reviewed in admin | F7, F11 | 9.1, 9.3, 3.5 | To do |
 | 9.5 | **Privacy review before the classifier ships**, including the model provider's retention terms | ADR 0012 | 9.3, 9.4 | Owner |
+| 9.6 | AI follow-up drafting behind the follow-up wording gate **[board]** | F7, TRD 7.2 | 9.1, 3.4 | To do |
+| 9.7 | AI contact finding: suggestions only from retrieved passages, into the 3A review queue **[board]** | F6, TRD 7.2 | 9.1, 3A.3 | To do |
 
 ## Stage 10: registry and methodology
 
+**Boards first (D.6):** methodology page; company claim, statement, correction, private view, admin review.
 Depends on: stages 1, 3, 5 and 8; legal review.
 
 | # | Item | Ref | Needs | Status |
@@ -284,7 +320,7 @@ Depends on: stages 1, 3, 5 and 8; legal review.
 | 10.1 | Methodology, versioned: evidence rule (automatic replies excluded) | F9b, ADR 0011 | 1.5, 8.1 | To do |
 | 10.2 | Stats job and public endpoints: "reported by users", sample size, dates; nothing for a company with fewer than 10 requests in total, including the legal record-keeping label | F9 | 10.1, 2.3 | To do |
 | 10.3 | Registry screens and landing leaderboard; add "honored" to the wording lint **[board]** | F9, F10 | 10.2, 5.2 | To do |
-| 10.4 | Company statements, corrections, admin review **[board]** | F9b, F11 | 10.2, 3.1 | To do |
+| 10.4 | Company statements, corrections, admin review, and whether companies get a private view of their own record before it is public (PRD open question 7) **[board]** | F9b, F11 | 10.2, 3.1 | To do |
 | 10.5 | Legal review before public | F9b | 10.1 to 10.4 | Owner |
 
 ## Stage 11: success metrics
@@ -306,6 +342,8 @@ Depends on: stages 2A, 2C, 3A and D, and stages 3 to 11.
 | 12.2 | Production deployment, restore drills, monitoring, move jobs to workers | TRD 8, 10, 12 | 2A | To do |
 | 12.3 | Full privacy and security review, accessibility, Lighthouse | §13, F14 | 12.2 | To do |
 | 12.4 | Start Google verification for public launch | TRD 6.6 | 12.2, 5.1 | Owner |
+| 12.5 | Breach process and contact, documented and rehearsed | TRD 8.4 | 12.2 | To do |
+| 12.6 | Gmail push notifications (Pub/Sub) beside polling | TRD 6.5 | 12.2 | To do |
 
 ## Stage 14: results published, then launch
 
@@ -329,16 +367,15 @@ not match their boards yet (stage D). The F13 track, Phase 0, stage D and stages
 ## Coverage
 
 F1: 1.1, 2B.1 · F2: 1.2, 1.8, 2.7, 3A.1 · F3: 1.3, 2.8, 2C.1 · F4: 2.1 · F5: 2.2, 2.4, 2.5 ·
-F6: 1.4, 1.9, 2.2, 2B.2, 3A.2, 3A.4, 3A.5, 3A.7, 3A.8, 8.2, 9.2 · F7: 1.5, 2.3, 7.1, 8.1, 9.3 to 9.5 · F8: 2C.1 ·
-F9: 10.2, 10.3 · F9b: 10.1, 10.4, 10.5 · F10: 5.2 · F11: stage 3, 3A.3, 3A.6, 4.3, 11.2 · F12: stage 4, 6.2 ·
-F13: PF.1 to PF.9, 14.2 · F14: 1.7, 2A.4, 6.1, 6.3, 12.3 · F15: 1.6 · Design rule (PRD 4.5): D, and every **[board]** item
+F6: 1.4, 1.9, 2.2, 2B.2, 3A.2, 3A.4, 3A.5, 3A.7, 3A.8, 8.2, 9.2, 9.7 · F7: 1.5, 2.3, 7.1, 8.1, 9.3 to 9.6 · F8: 2C.1 ·
+F9: 10.2, 10.3 · F9b: 10.1, 10.4, 10.5 · F10: 5.2 to 5.4 · F11: 3.1 to 3.8, 3A.3, 3A.6, 4.3, 4.5, 11.2 ·
+F12: 4.1 to 4.6, 6.2 · F13: PF.1 to PF.9, 14.2 · F14: 1.7, 2A.4, 4.6, 6.1, 6.3, 12.3 · F15: 1.6, 2.9 ·
+Design rule (PRD 4.5): D.1 to D.6 and every **[board]** item · Privacy and security (§13, TRD 8): 2A.3, 2A.5, 2A.6, 9.5, 12.3,
+12.5 · Gmail push: 12.6
 
 ## Open points about this order
 
-1. **Test users now wait for much more:** D, all of stage 2, 2A, four admin items and 3A. Doing D and 3A in parallel with
-   stage 2, or moving parts of stage 2 after 2B, would bring evidence sooner.
-2. Is D meant to start before Gate 1? As proposed it needs only the stage 1 build items, not the owner actions.
-3. Test users start without in-app support (stage 4) or bounce detection (stage 8): problems and bounced mail are handled by
+1. Test users start without in-app support (stage 4) or bounce detection (stage 8): problems and bounced mail are handled by
    hand.
-4. Discovery (3A.2) needs retrieval before the AI service (stage 9) exists. As proposed it is rule-based in the core API.
-5. The registry follows the AI service in order, but its evidence rule needs no classifier.
+2. The registry follows the AI service in order, but its evidence rule needs no classifier.
+3. D.1 now holds back every new screen, the portfolio site's first one included, although it starts "now".

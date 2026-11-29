@@ -19,6 +19,7 @@ real data (lengths, counts) are not differences. One ADR may record several diff
 - Roadmap stage D audits and aligns the screens already built; every later screen item follows this rule.
 - Boards that do not exist yet must be drawn before their screens are built.
 
-## Open
-- Which boards are authoritative. The owner names `Erase.me_Screens.html` and Figma boards; neither is in the repository.
-  Until confirmed, `docs/design/source/` is treated as the source (docs/design/README.md).
+## Board source (owner, 2026-11-29)
+`docs/design/source/*.dc.html` (with `_runtime`) is the source. It wins over `docs/design/screens` and over any Figma file.
+Every difference is recorded in `docs/design/BOARDS.md`, never silently picked. Boards for planned screens that have none are
+drawn before the stage that builds them starts (roadmap D.6); existing boards are not redrawn for that.

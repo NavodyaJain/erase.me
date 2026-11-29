@@ -1,13 +1,13 @@
 # Board updates needed
 
-2026-11-29. The boards in `source/` were **not edited**. This lists what to change so they match PRD 1.6, TRD 1.6 and ADRs
+2026-11-29. The boards in `source/` were **not edited**. This lists what to change so they match PRD 1.7, TRD 1.7 and ADRs
 0006–0014. "Old" text is quoted from the boards. Replacement text marked "app" is what the built app already says; check the
 exact strings in `apps/web` when drawing. All names and figures on boards stay sample data.
 
 Priority: **P1** wording that breaks PRD 4.4 or promises something untrue · **P2** screens and states already built that boards
 do not show · **P3** boards for features not built yet. All of them are in launch scope (ADR 0010).
-A board is fixed **before** its screen is built or aligned (ADR 0014). **[OPEN]** this list covers `source/` only; `Erase.me_Screens.html`
-and the Figma boards are not in the repository.
+A board is fixed **before** its screen is built or aligned (ADR 0014). The source is `source/` (index and precedence: `BOARDS.md`).
+Section 3 is roadmap D.5; section 4 is D.6.
 
 ## 1. Rules for every board
 
@@ -107,3 +107,4 @@ Draw each at phone (390) and desktop (1440). Reference captures: `docs/audit/app
 7. **Contacts, app** (ADR 0013): contact verified (status, source, checked date); no verified contact ("being looked for", what happens next, own deletion page, "Add a contact you found"); add-contact form with source page and a warning not to add a person's private address; added and waiting for review; "Report a wrong contact" and confirmation; stale.
 8. **Contacts, admin**: review queue (source URL, snippet, approve, edit, reject); demand queue; coverage in Performance; AdminCompanies gains the contact statuses and re-check date.
 9. **"Not mine"**: control, confirmation, "Not mine" list with undo.
+10. **"Download my data"** on Your data (F15), with what the file contains.
