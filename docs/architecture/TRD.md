@@ -1,6 +1,6 @@
 # Erase.me — Technical Requirements Document (TRD)
 
-Version 1.4 · 2026-11-29 · Owner: Navodya
+Version 1.5 · 2026-11-29 · Owner: Navodya
 Read with `docs/product/PRD.md`. Feature IDs (F1…F15) refer to the PRD. All planned parts are in launch scope (ADR 0010). Decisions are in `docs/adr/`.
 **[ASSUMPTION]** marks a proposal to confirm. **[OPEN]** marks an unresolved question. **(planned)** marks a design that is not built.
 
@@ -330,7 +330,7 @@ Guardrails: no tool can send email or change state (the AI service has no write 
 ### 7.5 Draft, wording and send rules
 These bind the current fixed template (`services/api`, no AI) and any later AI drafting.
 - A draft is a **polite request, not a demand**: it asks for erasure and optionally a short summary of the data held, hopes for a written reply within 30 days (never a deadline), and says it is also made under any erasure process in the company's privacy policy. It uses "likely" or "may hold", names the user and inbox email, never includes ID numbers, never threatens, never claims a legal outcome.
-- **Statute gate:** section numbers and the commencement date live in one paragraph behind `STATUTE_CITATION.verified` (false until the owner flips it). Unverified, the draft carries an `[OPEN]` line, and approval and sending refuse any `[OPEN]` text. The DPDP Rules' start dates are recorded in PRD section 13; the flag stays false until the Act's section-level start dates are verified too.
+- **Statute gate:** section numbers and the commencement date live in one paragraph behind `STATUTE_CITATION.verified` (false until the owner flips it). Unverified, the draft carries an `[OPEN]` line, and approval and sending refuse any `[OPEN]` text. The start dates of the Act and the Rules are verified and recorded in PRD section 13; the flag stays false until the owner has read the citation paragraph.
 - **Follow-up gate:** follow-up wording has its own sign-off, `FOLLOWUP_WORDING.signedOff` (false).
 - **Real-send gates:** `ALLOW_REAL_SEND` (off by default, refused in tests), a daily cap (`REAL_SEND_DAILY_CAP`, 5), a company that is not fictional and has a verified contact, and the two wording gates.
 - A company "Needed for your account" (`must_keep`) is never drafted, approved or sent. **(planned)** A company that "May have to keep records" gets a line acknowledging that it may be required to retain some records and asking which, why and for how long.
