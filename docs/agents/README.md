@@ -16,13 +16,13 @@ Each file here is a self-contained brief for one AI coding agent. Paste the rele
 ## Build order
 `docs/ROADMAP.md` is the build order, with each stage's dependencies. Every PRD feature is in launch scope (ADR 0010). The PRD phases (0 Validate, 1 Thin slice, 2 Test users, 3 Decide) are validation gates; use only those names for phases, and the roadmap's stage numbers for build work.
 
-1. Make the thin slice real (Gate 1: a real send from the owner's inbox).
-2. Value features: Money, Risk and KYC, Aadhaar map, aliases and leak trace.
-3. Admin platform and CMS, then support.
-4. Landing page and portfolio site, notifications, proof pack, bounce detection.
-5. AI service, drafting and classifier (may start once Gate 1 is met).
-6. Registry and methodology, success metrics, hardening and deployment.
-7. Test users (Gate 2), then results published (Gate 3), then launch.
+1. Portfolio site (F13): its own track, starting now.
+2. Make the thin slice real (Gate 1: a real send from the owner's inbox).
+3. Value features: Money, Risk and KYC, Aadhaar map, aliases and leak trace.
+4. Staging deployment, then test users (Gate 2; needs Gate 0 and the legal pages).
+5. While test users run: admin and CMS, support, landing page, notifications, proof pack, bounce detection, AI service
+   (may start at Gate 1), registry and methodology.
+6. Success metrics, hardening and production deployment, results published (Gate 3), then launch.
 
 ## Shared rules for every agent
 1. Read `docs/product/PRD.md` and `docs/architecture/TRD.md` first. If a brief and those documents disagree, stop and report the conflict.

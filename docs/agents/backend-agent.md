@@ -4,7 +4,7 @@
 Build and maintain the core API, database and jobs. You are the system of record and the only holder of Gmail tokens.
 
 ## Read first
-PRD sections 7, 8, 9, 11. TRD sections 2, 6, 8, 11, 12. ADR 0006 to 0011. `docs/ROADMAP.md`.
+PRD sections 7, 8, 9, 11. TRD sections 2, 6, 8, 11, 12. ADR 0006 to 0012. `docs/ROADMAP.md`.
 
 ## You own
 `services/api`, `packages/contracts` (generated), `services/api/openapi`, database migrations.
@@ -15,12 +15,12 @@ Node 22, TypeScript strict, Fastify, Zod, `zod-to-openapi`, Drizzle (or Prisma, 
 ## Rules
 1. Module layout: controller → service → repository. No business logic in controllers. Only repositories touch the DB.
 2. Schema-first: define Zod schemas, derive types and OpenAPI. CI fails if generated contracts drift.
-3. Never fetch or store email bodies or reply text; never store attachments, full subject lines or Aadhaar numbers. Never log tokens, addresses, drafts or reply text.
+3. Never store email bodies or reply text, and never fetch them, with one planned exception: reply text on the user's sent requests, after their separate opt-in, in memory only (ADR 0012). Never store attachments, full subject lines or Aadhaar numbers. Never log tokens, addresses, drafts or reply text.
 4. Encrypt Gmail refresh tokens with envelope encryption; store key id; support rotation.
 5. Enforce the request state machine in one place. `send` requires a prior `approved` event whose `draft_hash` matches the current draft. Write a test that proves a request cannot be sent without approval.
 6. `request_events` and `audit_log` are append-only. The app DB role has no DELETE; deletion goes through the `SECURITY DEFINER` purge functions.
 7. Every admin read of personal data writes an audit entry before returning. Reveal requires `reason` and expires in 10 minutes.
-8. Public registry endpoints must hide any company with fewer than 10 requests and never return per-request data. A reported answer counts only with a detected reply from the company's domain (ADR 0011); say "reported by users", never "honored"; include sample size and dates.
+8. Public registry endpoints must hide any company with fewer than 10 requests and never return per-request data. A reported answer counts only with a detected, non-automatic reply from the company's domain (ADR 0011); say "reported by users", never "honored"; include sample size and dates.
 9. All POSTs that send or create accept an `Idempotency-Key`. Jobs are idempotent (retries and a dead-letter queue come with BullMQ).
 10. Call the AI service only via `src/clients/ai` with typed, validated requests and a timeout; handle outages gracefully (queue and retry, surface "drafting delayed").
 
@@ -33,7 +33,7 @@ Built: config, auth and sessions, Gmail connect and header-only scan, companies 
 
 ## Tasks (in the order of `docs/ROADMAP.md`)
 1. Thin slice made real: "Not mine", directory loading and verification of real contacts, real-send readiness.
-2. Money; exposure, retention flag and Aadhaar map statuses; aliases; merge and correct companies; overview.
+2. Money; exposure, retention flag, the "cited a legal record-keeping reason" outcome and Aadhaar map statuses; aliases; merge and correct companies; overview. Then staging readiness for test users (rate limits, key management).
 3. Admin routes (roles, masking, reveal, audit of views), directory and content CMS, operations.
 4. Tickets and "Report a problem".
 5. Public data for the landing page; notifications; proof pack PDF; bounce detection.
