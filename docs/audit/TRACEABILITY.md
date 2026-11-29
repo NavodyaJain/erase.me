@@ -107,6 +107,23 @@ Sources of truth: `docs/product/PRD.md`, `docs/architecture/TRD.md`, `docs/desig
 | F14-AC4 | Works installed on a real Android phone and iPhone | - | none | Not met | Manual check never done | Unverified | S |
 | F14-AC5 | Push carries no personal data | - | none | Not built | No push | Not built yet | S |
 
+## Requirements added after the audit (2026-11-29, PRD 1.6)
+
+Not part of the summary counts above. Checked by reading the code on `main`; nothing new was run.
+
+| F-id / AC | Requirement | Board(s) | What exists today | Status | Roadmap | Size |
+| --- | --- | --- | --- | --- | --- | --- |
+| F2-AC5 | Demand queue: domain and count only, small counts suppressed | none | Placeholder companies for unknown domains; no counting or queue | Not built | 3A.1 | M |
+| F6-AC8 | No send without a source URL and verified date, whatever the status | Approve | `request-guards.ts` requires `verified`, source, date and destination; the new statuses and `stale` do not exist | Partly | 3A.4 | M |
+| F6-AC9 | No contact is not a dead end | none | The request is blocked with a reason and only an audit entry is written | Not met | 3A.7 | M |
+| F6-AC10 | User-added contact unusable until reviewed | none | No way to add one | Not built | 3A.7 | M |
+| F6-AC11 | Report a wrong contact | none | No control | Not built | 3A.8 | S |
+| F6 contacts | Discovery on the company's domain with source and snippet | none | None | Not built | 3A.2 | L |
+| F6 contacts | Feedback from replies, reports and bounces | Admin | None | Not built | 3A.5, 8.1 | M |
+| F11-AC4 | Review queue: approve, edit, reject, logged | none | No admin | Not built | 3A.3 | L |
+| F11-AC5 | Coverage without personal data | none | None | Not built | 3A.6 | M |
+| PRD 4.5 | Screens match their boards or the difference is an ADR | all built screens | Differences listed below under "Design boards", as found at `7b04bac`; no ADR records them | Not met | D.1 to D.5 | L |
+
 ## PRD requirements outside the F-numbers
 
 | Ref | Requirement | Status | Note | Class | Size |
@@ -145,6 +162,8 @@ Sources of truth: `docs/product/PRD.md`, `docs/architecture/TRD.md`, `docs/desig
 **TRD text now out of date:** §6.3 (follow-up, outcome, submitted and deletion routes are missing; `/v1/inboxes/connect/callback` does not exist); §6.4 (`request_followups`, `job_runs`, deletion columns, `kept_at`, new event types); §6.5 (BullMQ, daily follow-up); §8.4 ("deletion job"); §12 (e2e runs on every push and daily).
 
 ## Design boards
+
+*Stage D (roadmap) retakes this comparison on current `main` and adds a severity to each difference.*
 
 | Board | Side by side (`side-by-side/`) | Built | Main differences |
 | --- | --- | --- | --- |
@@ -216,7 +235,7 @@ Only the names below were given, so nothing here is specified yet.
 | --- | --- | --- | --- | --- |
 | 1 | ~~Outgoing drafts say "you likely holds"~~ **Fixed in Stage 0** | Goes to companies under the person's name | F6 | - |
 | 2 | No AI service: no RAG, agent loop or MCP | A stated purpose of the portfolio | §1.2, F6 | L |
-| 3 | No real company can be contacted and there is no way to manage contacts | Blocks every real-world goal | §4.1, F6-AC4 | M |
+| 3 | No real company can be contacted and the only way to add contacts is a hand-edited file (planned: contacts intelligence) | Blocks every real-world goal and test users | §4.1, F6-AC4, F6-AC8 to AC11, roadmap 1.9 and 3A | L |
 | 4 | No privacy policy, terms or grievance contact for Erase.me | Required before any external user | §13 | M |
 | 5 | Never run on real services: Google sign-in and send, installed app on phones, a large inbox, no deployment | The claim to prove is untested | §1.1, F1-AC1, F2-AC1, F14-AC4 | M |
 | 6 | Product site not built | The Phase 3 gate and where evidence goes | F13, §4.1.3 | L |
