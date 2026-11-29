@@ -12,9 +12,9 @@ or ID numbers.
 | Status | Meaning | Source |
 | --- | --- | --- |
 | likely | Inferred; the company may hold it | Headers |
-| you-said | The user says they gave it to this company | User |
-| confirmed | The user has checked and confirms it **[OPEN: exact difference from you-said]** | User |
-| company-confirmed | The user reports that the company confirmed it | User's report. Never read from reply text |
+| you-said | The user's memory that they gave it to this company | User |
+| confirmed | The user checked it themselves, in the account, a form or a document | User |
+| company-confirmed | The user reports that the company's reply confirmed it | User's report. Never read from reply text |
 
 - No Aadhaar number, part of a number, document or image is stored.
 - No status is ever derived from a message body or a reply.
@@ -27,4 +27,4 @@ requirements before any work starts. It would change PRD F2-AC4 and section 8, a
 ## Consequences
 - Coverage is limited and must say so: "likely" is a hint, and a company absent from the map is not shown to be clear.
 - "Company-confirmed" is displayed as "Reported by you" and is not publishable as a fact about the company.
-- Open: which phase the map belongs to (see docs/ROADMAP.md).
+- The map is part of F5 and is built in the value-features stage (docs/ROADMAP.md).

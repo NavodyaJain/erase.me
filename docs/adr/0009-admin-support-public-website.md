@@ -9,8 +9,8 @@ These were agreed in discussion but only partly written down.
   that records **views** of user data as well as changes.
 - **Support**: a help centre (support.erase.me), "Report a problem", and a support inbox inside admin. Staff tools stay out of
   the public site (ADR 0005).
-- **Public product website** (product.erase.me, ADR 0004: static) **[OPEN: confirm this is the website meant, and that the
-  landing page, PRD F10, is separate]**.
+- Two public websites, separate: the **portfolio site** (product.erase.me, PRD F13, static, ADR 0004: case study, roadmap,
+  research, build log) and the **consumer landing page** (erase.me, PRD F10).
 
 ## Open
 - What "performance" measures, what "operations" covers beyond requests and bounces, and the role list (PRD has Owner,
@@ -18,5 +18,6 @@ These were agreed in discussion but only partly written down.
 - Whether "Report a problem" in the app creates a ticket or sends an email at first.
 
 ## Consequences
-- Nothing here changes the build order: admin and support tooling still return on their trigger (PRD section 9).
+- All of this is in launch scope and has its place in the build order (ADR 0010, docs/ROADMAP.md). It replaces the earlier
+  idea that admin and support tooling wait for a trigger.
 - Admin never sends a request or a follow-up: only the user approves and sends (PRD 4.3.1).

@@ -1,6 +1,6 @@
 # Erase.me — Product Requirements Document (PRD)
 
-Version 1.1 · 2026-11-29 · Owner: Navodya
+Version 1.2 · 2026-11-29 · Owner: Navodya
 Audience: product, design, engineering and AI coding agents. Read this with `docs/architecture/TRD.md`.
 Anything marked **[ASSUMPTION]** is a proposal to confirm. Anything marked **[OPEN]** is an unresolved question. Anything marked **(planned)** is agreed but not built. Build order is in `docs/ROADMAP.md`; decisions are in `docs/adr/`.
 
@@ -8,12 +8,12 @@ Anything marked **[ASSUMPTION]** is a proposal to confirm. Anything marked **[OP
 
 ## 1. Summary
 
-Erase.me is a D2C, India-first, AI-native "digital life audit". The user connects one or more Gmail inboxes. Erase.me finds the companies that hold their data, shows what those companies cost them (Money) and what they may still hold (Risk), and sends erasure requests under the Digital Personal Data Protection Act, 2023 (DPDP Act) from the user's own Gmail after they approve (Control). It tracks replies, follows up, and builds a public record of which companies actually delete data.
+Erase.me is a D2C, India-first, AI-native "digital life audit". The user connects one or more Gmail inboxes. Erase.me finds the companies that hold their data, shows what those companies cost them (Money) and what they may still hold (Risk), and sends erasure requests under the Digital Personal Data Protection Act, 2023 (DPDP Act) from the user's own Gmail after they approve (Control). It tracks replies, follows up, and builds a public record of how companies respond to deletion requests.
 
 One-line pitch: *Find who holds your data, see what it costs and exposes, and make them delete it.*
 
 ### 1.1 The claim this product must prove
-People will connect Gmail, send an erasure request, and companies will respond. Everything in this PRD serves that claim. Features that do not serve it are deferred (section 9).
+People will connect Gmail, send an erasure request, and companies will respond. Everything in this PRD serves that claim, and all of it is in launch scope (section 9, ADR 0010). The claim decides what is made real and tested first.
 
 ### 1.2 Purpose of the project
 This is a portfolio product built to demonstrate product management, plus hands-on use of RAG, an agent loop and MCP connectors. It must do real work for real users (a test cohort), not be a demo or a chatbot. Domains of the owner's employer (CRM, EHR, RCM) are out of scope.
@@ -26,7 +26,7 @@ This is a portfolio product built to demonstrate product management, plus hands-
 - Some of those companies hold sensitive documents (Aadhaar, PAN, selfie, bank statements), often from loan, wallet or broker onboarding. Many accounts are abandoned.
 - Subscriptions and autopays quietly continue, and renewals are missed.
 - The DPDP Act gives data principals a right to correction and erasure (Section 12) and a right of grievance redressal (Section 13), but exercising it means finding the company, finding the contact, writing the request, tracking it and chasing it. Almost nobody does this.
-- There is no public signal of which companies actually honour deletion.
+- There is no public signal of how companies respond when asked to delete.
 
 ## 3. Users
 
@@ -42,7 +42,7 @@ This is a portfolio product built to demonstrate product management, plus hands-
 ### 4.1 Goals (first 12 weeks)
 1. 15 test users complete the flow: connect Gmail, see companies, approve and send at least one request.
 2. 50+ real requests sent; every reply recorded and classified.
-3. Publish real results on product.erase.me (reply rate, deletion rate, time to reply), including failures.
+3. Publish real results on product.erase.me (reply rate, share reported erased, time to reply), including failures.
 4. Ship a clean, tested, documented codebase that shows RAG, an agent loop and MCP in real use.
 
 ### 4.2 Non-goals (v1)
@@ -63,8 +63,8 @@ This is a portfolio product built to demonstrate product management, plus hands-
 6. **Fair public data.** Registry rates only show for companies with 10 or more requests. No user is identifiable.
 
 ### 4.4 Wording rules (mandatory in all UI, emails, docs)
-- Use: "likely holds", "may have", "looks unused", "may have to keep records", "Honored means the company confirmed deletion in writing".
-- Never use: "will delete", "guaranteed", "your data is safe", "leaked" as a fact (use "may have shared"). 
+- Use: "likely holds", "may have", "looks unused", "may have to keep records", "reported by users".
+- Never use: "will delete", "guaranteed", "your data is safe", "leaked" as a fact (use "may have shared"), "honored" for a company (ADR 0011).
 - An answer from a company is the user's own report. Show it as "Reported by you"; in lists use "Reported erased", "Reported refused" and "Reported: needs information". Never show a bare "Deleted" as a fact.
 - A late request is offered a "Follow up", politely. Never "chase", and never a claim that a deadline was missed.
 - Confidence is "Likely" or "Possible"; activity is "Looks in use" or "Looks unused", and is a hint from message dates.
@@ -83,7 +83,9 @@ This is a portfolio product built to demonstrate product management, plus hands-
 | 2 Test users | 6–8 | 15 test users, observe, fix blockers | Most users send at least one request |
 | 3 Decide | 9–12 | Day-30 follow-ups, reply sorting, results published | Results published on product.erase.me |
 
-Features beyond the thin slice (Money, KYC ranking, Aliases, public leaderboard, admin/support tooling in production) return when their trigger happens (section 9).
+The phases are **validation gates**, not a limit on what is built. Every feature is in launch scope (section 9, ADR 0010). Erase.me launches only when everything is built and every gate is met.
+
+The week numbers were estimated for a narrower scope and are not a schedule any more. **[OPEN]** new dates, and the 12-week frame in 4.1.
 
 Where the build stands (2026-11-29): most of Phase 1 is built, but its gate is not met (nothing has been sent for real). Reply tracking and the answer the user reports (completing the tracker), the day-30 follow-up (listed in Phase 3, built early) and account deletion are also built. Phases 0 and 2 have no record yet. `docs/ROADMAP.md` places every feature.
 
@@ -93,11 +95,11 @@ Where the build stands (2026-11-29): most of Phase 1 is built, but its gate is n
 
 | Surface | URL | Audience | Backend |
 | --- | --- | --- | --- |
-| Marketing landing | erase.me (apps/web, public routes) | Visitors | Core API (leaderboard data) |
+| Consumer landing page **(planned)** | erase.me (apps/web, public routes) | Visitors | Core API (leaderboard data) |
 | User app | app.erase.me (apps/web) | Signed-in users: overview, requests, inboxes, "Your data" | Core API |
 | Admin **(planned)** | admin.erase.me (apps/admin) | Owner/operators: performance, users, directory and content CMS, operations, support inbox, roles, audit log (F11) | Core API (admin routes) |
 | Help center **(planned)** | support.erase.me (apps/support) | Users. Docs, guides, report a problem, follow tickets (F12) | Static Markdown + Core API (tickets) |
-| Public product website **(planned)** | product.erase.me (apps/product) | Public readers. Roadmap, research, case studies, build log, decisions (F13) | None. Static Markdown |
+| Portfolio site **(planned)** | product.erase.me (apps/product) | Public readers. Roadmap, research, case studies, build log, decisions (F13) | None. Static Markdown |
 
 Design reference: the Claude design canvas, 34 boards (landing, 8 phone screens, 7 desktop app screens, 8 admin, 5 support, 5 product). Screen file names are listed in `docs/agents/design-agent.md`.
 
@@ -163,7 +165,7 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - F3-AC1: Every number links to its detail screen.
 - F3-AC2: Empty states exist for every card (no inbox, scan running, nothing found).
 
-### F4 — Money (Cost) — **Deferred to after Phase 3**
+### F4 — Money (Cost) **(planned)**
 **Stories**
 - As a user I see subscriptions and autopays with yearly total, renewal date and a "looks unused" hint, and a link to cancel.
 
@@ -184,15 +186,15 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - Sources are message headers (category and signals) and the user's word. Message bodies and reply text are never read for this (ADR 0006).
 - Aadhaar map statuses, each shown with its source:
   - **likely**: inferred from headers.
-  - **you-said**: the user says they gave it to this company.
-  - **confirmed**: the user has checked and confirms it. **[OPEN]** the exact difference from you-said.
-  - **company-confirmed**: the user reports that the company confirmed it. Shown as "Reported by you"; never read from reply text.
+  - **you-said**: the user's memory that they gave it to this company.
+  - **confirmed**: the user checked it themselves, in the account, a form or a document.
+  - **company-confirmed**: the user reports that the company's reply confirmed it. Shown as "Reported by you"; never read from reply text.
 - No Aadhaar number, part of a number, document or image is stored.
 - Other holdings are inferred from category and signals and labelled "likely".
 - Risk levels: High (sensitive document and inactive 6+ months), Medium, Low.
 - Two flags sit beside the level (ADR 0007): **Needed for your account** (no request is offered) and **May have to keep records** (a request is allowed; the screen says "May have to keep records" and promises no deletion).
 - Not in launch scope: an opt-in body scan. It is a possible future experiment, analysed on the user's own device only, and needs its own privacy review.
-- **[OPEN]** which phase the Aadhaar map ships in.
+- The Aadhaar map is built with the rest of F5, in the value-features stage (`docs/ROADMAP.md`).
 
 **AC**
 - F5-AC1: No screen states that a company "has" a document as fact; every status shows its source.
@@ -251,26 +253,34 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - F7-AC2: Day-30 follow-up job is idempotent and runs at least daily.
 - F7-AC3: Proof pack can be generated for any request that has been sent.
 
-### F8 — Aliases and leak trace (Trace) — **Deferred; later bet**
+### F8 — Aliases and leak trace (Trace) **(planned)**
 **Stories**
 - As a user I create a unique alias per sign-up. If spam arrives on an alias, I see which company may have shared it.
 
 **Rules**
-- Needs inbound email infrastructure on `alias.erase.me`. Not part of v1. Wording: "may have shared", never "leaked" as fact.
+- Needs inbound email infrastructure on `alias.erase.me`. Wording: "may have shared", never "leaked" as fact.
+- **[OPEN]** what is kept from mail that reaches an alias (proposed: sender domain, time and a spam flag; no text).
 
-### F9 — Registry and public leaderboard
+### F9 — Registry and public leaderboard **(planned)**
 **Stories**
-- As a visitor or user I see which companies reply, how fast, and how often they confirm deletion.
+- As a visitor or user I see which companies reply, how fast, and what people reported about the answer.
 
 **Rules**
-- Aggregated from requests. A company's rate is shown only when it has 10 or more requests. Below that: "Not enough requests yet".
-- Definitions: *Replies in* = median days to first reply. *Honored* = share of requests where the company confirmed deletion in writing. *Never replies* = share with no reply by day 30.
+- Aggregated from requests. A company's rates are shown only when it has 10 or more requests. Below that: "Not enough requests yet", and no percentage anywhere.
+- **Evidence for an answer (ADR 0011):** a user's reported answer counts publicly only if a reply from the company's own domain was detected on that request's thread (headers only). Reply text is never read for this.
+- Such answers are labelled **"reported by users"**. The word "honored" is never used.
+- Definitions: *Replies in* = median days to the first detected reply. *Reported erased* = share of counted requests where the user reported erasure and the evidence rule is met. *No reply detected* = share with no detected reply by day 30.
+- A request sent through a web form has no thread, so neither an answer nor silence can be detected: it is not counted in any rate.
+- **[OPEN]** whether an automatic reply from the company's domain is enough evidence (proposed: no).
+- Every rate is shown with its sample size and date range.
 - No individual user or request is identifiable. No names in the aggregate.
 - Landing page and in-app Registry read the same data. Until real data exists, the landing page shows clearly labelled sample data.
 
 **AC**
 - F9-AC1: A company with 9 requests shows no percentage anywhere (UI and API).
 - F9-AC2: The API never returns per-request data to the public endpoint.
+- F9-AC3: A reported answer with no detected reply from the company's domain on the thread changes no public number.
+- F9-AC4: Every reported answer is labelled "reported by users"; "honored" appears in no UI string or API field.
 
 ### F9b — Public response record and compliance methodology (landing page and Registry)
 
@@ -279,21 +289,23 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 **What it measures, and what it does not.** Erase.me measures how companies *respond to requests sent through Erase.me*. It does **not** certify, audit or rate legal compliance. A company is never labelled "compliant" or "non-compliant". Compliance is a legal conclusion that only the Data Protection Board or a court can reach.
 
 **Public labels (use these, not "compliant"):**
-- "Confirmed deletion in writing" (Honored)
-- "Replied, did not confirm deletion"
-- "Asked for more information"
-- "Refused, citing legal retention"
-- "No reply after 30 days"
-Page title wording: "How companies respond to deletion requests". Avoid "violating", "non-compliant", "illegal".
+- "Reported erased · reported by users"
+- "Reported refused · reported by users"
+- "Reported: asked for more information · reported by users"
+- "Replied, no answer reported"
+- "No reply detected after 30 days"
+**[OPEN]** a separate "Refused, citing legal retention" needs the user to be able to report that reason; add the choice or drop the label.
+Page title wording: "How companies respond to deletion requests". Avoid "honored", "violating", "non-compliant", "illegal".
 
 **Methodology rules (all mandatory):**
+0. Evidence: a reported answer counts only with a detected reply from the company's own domain on the thread (F9, ADR 0011).
 1. Minimum sample: a company is shown only with 10 or more requests from at least 5 distinct users **[ASSUMPTION]**. Below that: "Not enough requests yet".
 2. Show the count behind every rate ("based on 23 requests") and the date range. Round percentages to whole numbers.
 3. Time window: rolling 12 months, plus all-time on the methodology page.
 4. Count a request only if it was approved and sent by a real user, and the company had the full 30 days (or replied earlier). Requests younger than 30 days with no reply are "In progress", not "No reply".
 5. Exclude requests where the grievance contact bounced or was wrong (that is our failure, not the company's) and requests the user cancelled. Show the exclusion counts on the methodology page.
-6. Treat "May have to keep records" companies separately: a refusal citing legal retention is shown as "Refused, citing legal retention", not as a failure.
-   **[OPEN]** Outcomes today are the user's own reports and must not be published as facts about a company. Before any public rate, decide what evidence "Confirmed deletion in writing" needs.
+6. Treat "May have to keep records" companies separately: they are not ranked as failing when they refuse.
+   Outcomes are users' reports, never published as facts about a company: always with "reported by users", the sample size and the dates.
 7. Label as "self-selected sample": results reflect Erase.me users, not all customers.
 8. A visible methodology page is linked from every leaderboard view: definitions, thresholds, exclusions, limitations, version, last updated.
 9. Before the DPDP provisions on data principal rights are in force, say so on the page; do not imply a legal deadline has been missed. **[OPEN]** verify the current status of the Act's commencement and the Rules from official sources before launch.
@@ -309,7 +321,7 @@ Page title wording: "How companies respond to deletion requests". Avoid "violati
 - Legal review of the methodology, the disclaimer text and the takedown/correction process before the leaderboard is public. This is a defamation and unfair-trade-practice risk if wrong.
 - Disclaimer on every view: "Based on requests sent through Erase.me. This is not a legal finding or a compliance rating."
 
-**Government and compliance angle (optional, later):** the aggregated, anonymised record could be shared with the Data Protection Board or researchers as a report. Only share with a documented data-sharing basis and legal review. Not part of v1.
+**Government and compliance angle (not a product feature, not in launch scope):** the aggregated, anonymised record could be shared with the Data Protection Board or researchers as a report. Only share with a documented data-sharing basis and legal review.
 
 **AC**
 - F9b-AC1: No UI string or API field uses "compliant", "non-compliant", "violating" or "illegal".
@@ -317,7 +329,9 @@ Page title wording: "How companies respond to deletion requests". Avoid "violati
 - F9b-AC3: The methodology page is reachable from the landing leaderboard, the in-app Registry and each company page, and shows the methodology version.
 - F9b-AC4: A company statement and a correction request are visible to admins; an accepted correction recomputes the stats.
 
-### F10 — Marketing landing page
+### F10 — Marketing landing page **(planned)**
+The consumer landing page (erase.me). It is separate from the portfolio site (F13).
+
 Sections: sticky nav, hero with animated product card, results band with scroll counters, interactive "See it work" demo (4 steps), stacked feature cards (Find, Cost, Risk, Control, Trace), leaderboard with tabs (Best, Slowest, Never replies), privacy section, FAQ, final CTA, footer.
 Rules: content visible by default; animations are progressive enhancements; respects `prefers-reduced-motion`; no layout shift; sample data is labelled.
 AC: Lighthouse accessibility and best-practices at 95+ **[ASSUMPTION target]**; the page works with JavaScript animations disabled.
@@ -330,7 +344,7 @@ Capabilities:
 - Requests: filter, review low-confidence labels, mark bounced, see follow-ups due, fix contacts. **Admin never sends a request or follow-up**: only the user approves and sends (4.3.1).
 - Operations: queues and background jobs, bounces, stuck or unknown-outcome sends. **[OPEN]** full scope.
 - Support inbox and tickets: queue, assign, reply, solve, saved replies, including reports raised from the app. Support agents work inside admin.
-- Directory CMS: companies with grievance contact or web form, source, verification date, own deletion page, the two retention flags, request count, honored rate (hidden under 10).
+- Directory CMS: companies with grievance contact or web form, source, verification date, own deletion page, the two retention flags, request count, share reported erased (hidden under 10).
 - Content CMS: request templates and legal wording, versioned; unverified wording cannot be published for sending.
 - Users: masked IDs and emails; **reveal** requires a reason and is logged; reveal expires after 10 minutes.
 - Roles: who can do what. **[OPEN]** final list (start: Owner, Operator, Support agent).
@@ -351,8 +365,8 @@ Screens: Help home, Docs article, Guides/blog listing, Report a problem (raise a
 - Ticket handling happens only in admin.
 AC: a ticket is visible to its author and to authorised admin roles only.
 
-### F13 — Public product website (product.erase.me) **(planned)**
-**[OPEN]** confirm this is the public website meant in ADR 0009; the marketing landing page stays F10.
+### F13 — Portfolio site (product.erase.me) **(planned)**
+The public product website about how Erase.me is built: case study, roadmap, research and build log. It is separate from the consumer landing page (F10).
 
 Pages: Home, Roadmap, Research, Case study, Build log (with decisions).
 - Static, no login, no tracking.
@@ -421,17 +435,25 @@ Pages: Home, Roadmap, Research, Case study, Build log (with decisions).
 
 Retention: "Delete my data" (F15) can be undone for 7 days (`ACCOUNT_PURGE_AFTER_DAYS`), or the person can choose "Delete now". After that all personal data is deleted; only a tombstone row with no personal data (no email and no hash of it) remains. Detected companies are deleted 30 days after an inbox is disconnected (`INBOX_RETENTION_DAYS`), except those a request was made about, which stay with the inbox address removed. Closed requests are kept unless `REQUEST_RETENTION_DAYS` is set. If aggregated registry counts are built, they must be anonymised and may outlive an account.
 
-## 9. Deferred features and triggers
+## 9. Launch scope
 
-| Deferred | Trigger to build |
+Every feature in this PRD is in launch scope, including the admin platform, the content and directory CMS, support, the Aadhaar map and the public websites (ADR 0010). Nothing waits for a trigger. Launch happens only when everything is built and the gates in section 5 are met. Build order and dependencies are in `docs/ROADMAP.md`.
+
+| In scope | Needs first |
 | --- | --- |
-| Admin and support tooling in production beyond minimum | Manual handling becomes painful (more than a few hours a week) |
-| Money (subscription cost) | Interviews show people want it |
-| KYC exposure ranking | Reply data exists to ground it |
-| Aliases and leak trace | Core flow proven |
-| Public leaderboard | 10+ requests per company |
-| Hindi and other languages | Test users ask |
-| Opt-in, on-device body scan for the Aadhaar map (experiment) | Its own privacy review is done and the header-based map proves too thin |
+| Money (F4) | Scan |
+| Risk, KYC and the Aadhaar map (F5), "May have to keep records" | Scan; reviewed wording |
+| Aliases and leak trace (F8) | Inbound mail on its own domain |
+| Admin platform and CMS (F11) | Thin slice |
+| Support (F12) | Admin |
+| Landing page (F10), portfolio site (F13) | Legal pages; real numbers for results |
+| Registry and methodology (F9, F9b) | Reply detection, admin, legal review; 10+ requests before any rate |
+| Hindi | Final English wording |
+
+Not in launch scope:
+- Opt-in, on-device body scan for the Aadhaar map: a future experiment needing its own privacy review (ADR 0006).
+- The non-goals in 4.2.
+- Sharing the public record with government or researchers (F9b).
 
 ## 10. Success metrics (proposals to adjust after Phase 0)
 
@@ -441,7 +463,7 @@ Retention: "Delete my data" (F15) can be undone for 7 days (`ACCOUNT_PURGE_AFTER
 | Time to first request | Connect → first request sent | ≤ 15 min median |
 | Requests per user | Sent requests per active user | ≥ 3 |
 | Reply rate | Companies replying within 30 days | Track, no target |
-| Deletion confirmation rate | Replies confirming deletion | Track, no target |
+| Reported erasure rate | Replies the user reported as confirming erasure | Track, no target |
 | Approval-before-send | Requests with a recorded approval | 100% (hard requirement) |
 | Draft edit rate | Drafts edited by user before sending | Track |
 
@@ -451,7 +473,7 @@ Report real numbers, including bad ones.
 
 | Risk | Mitigation |
 | --- | --- |
-| Gmail restricted scope needs Google verification and a security assessment | Stay in test mode for the portfolio build; apply only if continuing |
+| Gmail restricted scope needs Google verification and a security assessment | Test users run in test mode; launching beyond 100 users needs verification, planned in the hardening stage |
 | Companies ignore requests | Still a finding; the follow-up and registry are the product |
 | Users do not trust inbox access | Read-only, explicit panel, no email text kept, easy disconnect |
 | DPDP enforcement dates unconfirmed **[OPEN]** | Verify against official sources before any date appears in copy |
@@ -459,22 +481,24 @@ Report real numbers, including bad ones.
 | Leaderboard read as a legal compliance finding; defamation or unfair-practice claims | Measure responses, not compliance; neutral labels; methodology, right of reply, corrections, legal review before going public |
 | Misclassification of replies | Confidence threshold, human review, user can see the original in Gmail |
 | Wrong grievance contact | Verification date, bounce detection, admin fix queue |
-| Scope creep | Deferred table and gates |
+| A large launch scope delays all evidence | Make the thin slice real first; keep the gates; publish what each gate shows |
 
 ## 12. Open questions
 
-1. Whether exposure profile (documents) is visible to the user in Phase 1 or only after Phase 3.
-2. Whether Aliases ship in the first public MVP (current answer: no).
+1. ~~When the exposure profile is visible.~~ Decided: with F5, in the value-features stage.
+2. ~~Whether Aliases ship at first launch.~~ Decided: yes (ADR 0010).
 3. ~~Retention after inbox disconnect.~~ Decided: 30 days (section 8).
 4. Own RAG over a curated legal corpus versus a small fixed legal context (current plan: curated corpus in `services/ai/data`).
 5. Cancellation help scope (links only versus guided steps).
 6. Exact DPDP rule dates and the Data Protection Board process; verify with official sources.
 7. Whether companies should be able to see their own (private) dashboard before the public listing goes live.
 8. Reply handling: today reply text is not fetched at all. A Phase 3 classifier would have to read it: decide whether to, given ADR 0006.
-9. Aadhaar map: which phase it ships in, and the difference between "you-said" and "confirmed".
-10. Registry: what evidence lets a user-reported outcome count publicly (F9b rule 6).
-11. Is the "public product website" F13, and is the landing page (F10) separate?
+9. ~~Aadhaar map stage and statuses.~~ Decided: F5, ADR 0006.
+10. ~~Registry evidence.~~ Decided: ADR 0011. Still open: whether an automatic reply counts, and the legal-retention label.
+11. ~~Which website.~~ Decided: F13 is the portfolio site, F10 the consumer landing page.
 12. Admin: measures for "Performance", scope of "Operations", the role list; and whether "Report a problem" starts as email.
+13. Must Gate 0 pass before value features are built?
+14. Hindi is in launch scope because it was in the old deferred table: confirm.
 
 ## 13. Legal and compliance notes (not legal advice)
 

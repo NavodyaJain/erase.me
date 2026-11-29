@@ -1,7 +1,7 @@
 # Erase.me — Technical Requirements Document (TRD)
 
-Version 1.1 · 2026-11-29 · Owner: Navodya
-Read with `docs/product/PRD.md`. Feature IDs (F1…F15) refer to the PRD. Decisions are in `docs/adr/`.
+Version 1.2 · 2026-11-29 · Owner: Navodya
+Read with `docs/product/PRD.md`. Feature IDs (F1…F15) refer to the PRD. All planned parts are in launch scope (ADR 0010). Decisions are in `docs/adr/`.
 **[ASSUMPTION]** marks a proposal to confirm. **[OPEN]** marks an unresolved question. **(planned)** marks a design that is not built.
 
 ---
@@ -225,12 +225,12 @@ exposure_status(user_company_id, document[aadhaar], status[you_said|confirmed|co
 content_items(id, kind[request_template|followup_template|legal_wording], version, body,
               verified, published_by, published_at)                           -- ADR 0008
 subscriptions(id, user_company_id, billing_period, amount_minor, currency, next_renewal, looks_unused, evidence)
-aliases(...), alias_messages(...)                                             -- later bet (F8)
+aliases(...), alias_messages(...)                                             -- F8
 tickets(id, user_id, topic, subject, status[open|waiting_user|solved], assignee_id, request_id NULL, created_at, solved_at)
 ticket_messages(id, ticket_id, author_type[user|admin], author_id, body, created_at)
 admin_users(id, email, role, totp_secret_ciphertext, active)
 registry_stats(company_id, methodology_version, window_start, window_end, total_requests, distinct_users,
-               in_progress_count, excluded_bounced, excluded_cancelled, replied_count, honored_count,
+               in_progress_count, excluded_bounced, excluded_cancelled, replied_count, reported_erased_count,
                info_requested_count, refused_retention_count, median_reply_days, no_reply_count, refreshed_at)
 company_statements(id, company_id, body, verified_email_domain, status[pending|published|removed], created_at, published_at)
 registry_corrections(id, company_id, reported_by_type, detail, status[open|accepted|rejected], resolution, created_at, resolved_at)
@@ -242,7 +242,7 @@ Constraints and rules
 - `request_events` and `audit_log` are append-only. The application role (`erase_app`) has no DELETE on any table; deletion happens only through the `SECURITY DEFINER` purge functions (6.5, 8.4).
 - A `requests.status` transition is validated in the service layer against the state machine (PRD F7) and recorded as an event.
 - Sending requires an approval whose draft hash equals the current draft's, for requests and follow-ups. Database triggers refuse an unapproved send as well as the service.
-- (planned) Registry views read `registry_stats` only. Public output requires the methodology's minimum requests and distinct users, rounded percentages, sample size and date range. Words like compliant/non-compliant/violating/illegal are forbidden in API fields and enums. Outcomes the user reported are not facts about a company (PRD open question 10).
+- (planned) Registry views read `registry_stats` only. Public output requires the methodology's minimum requests and distinct users, rounded percentages, sample size and date range. Words like compliant/non-compliant/violating/illegal are forbidden in API fields and enums. A reported answer counts only if `request_replies` has a reply with `sender_match = 'company'` for that request (ADR 0011); web-form requests are not counted; outputs say "reported by users" and never "honored".
 - (planned) `refresh-registry` recomputes from events so corrections flow through, recording the methodology version.
 - Indexes: `(user_id)` on user-owned tables; `(status, due_at)` on `requests`; `(company_id)`; GIN on `companies.domains`.
 - Ownership is enforced in services and repositories. Row-level security **[ASSUMPTION, not built]** would add defence in depth.
@@ -406,7 +406,7 @@ Per app
   - Runtime strategy: network-only for `/v1/*` and any authenticated route. No caching of API responses, HTML of authenticated pages, or anything containing personal data.
   - Versioned cache names; old caches deleted on activate; `skipWaiting` only with a visible "Update available" prompt.
   - On logout: clear caches and the IndexedDB/localStorage keys the app created, **keeping only the public offline page and its files**, so the offline screen still works after sign-out.
-- **Web push** **[ASSUMPTION, later]**: VAPID keys per environment; subscription stored in `push_subscriptions(id, user_id, endpoint, keys_ciphertext, created_at, last_used_at)`; payloads are generic (no personal content); a `notify` job sends push after email; unsubscribe on logout and on 404/410 responses. Opt-in prompt only after the first sent request.
+- **Web push** **(planned)**: VAPID keys per environment; subscription stored in `push_subscriptions(id, user_id, endpoint, keys_ciphertext, created_at, last_used_at)`; payloads are generic (no personal content); a `notify` job sends push after email; unsubscribe on logout and on 404/410 responses. Opt-in prompt only after the first sent request.
 - **iPhone:** in-app install hint (Share → Add to Home Screen) shown once and re-shown at most every 30 days; push requires the installed app.
 - **Auth in standalone mode:** use the standard redirect flow; detect standalone (`display-mode: standalone`) and, if the OAuth redirect cannot complete in-app, open the system browser and return via a deep link or a polling "waiting for sign-in" screen. Test on real devices.
 - **Headers:** `Service-Worker-Allowed`, correct `Content-Type` for the manifest, CSP that allows the worker script from the same origin.
