@@ -1,6 +1,6 @@
 # Erase.me — Technical Requirements Document (TRD)
 
-Version 1.7 · 2026-11-29 · Owner: Navodya
+Version 1.8 · 2026-11-29 · Owner: Navodya
 Read with `docs/product/PRD.md`. Feature IDs (F1…F15) refer to the PRD. All planned parts are in launch scope (ADR 0010). Decisions are in `docs/adr/`.
 **[ASSUMPTION]** marks a proposal to confirm. **[OPEN]** marks an unresolved question. **(planned)** marks a design that is not built.
 
@@ -85,7 +85,7 @@ infra/{docker,terraform}  scripts/  docs/  .github/
 | LLM | Provider-agnostic wrapper; default Anthropic Claude **[ASSUMPTION]** | Tool use, structured output |
 | RAG store | Postgres + pgvector, separate database owned by the AI service | One less moving part |
 | Embeddings | Provider embedding model behind an interface **[OPEN]** which model | Swappable |
-| MCP | Python MCP SDK; Gmail MCP server and a Calendar/Drive stub in `services/ai/app/mcp` | Demonstrates MCP connectors |
+| MCP | Python MCP SDK; a read-only Gmail MCP server in `services/ai/app/mcp`. No Calendar or Drive connector (ADR 0015) | Demonstrates MCP connectors |
 | Auth (users) | Google OIDC sign-in; server sessions in secure cookies | Simple, safe |
 | Auth (admin) | Google Workspace/SSO + TOTP 2FA + IP allowlist; separate session cookie | Stronger boundary |
 | Observability | OpenTelemetry, structured JSON logs (no PII), Sentry | Standard |
@@ -272,7 +272,7 @@ Jobs run **inside the API process**. Scans use an in-process queue behind a `Job
 | `bounce-detect` **(planned)** | With reply checks | Mark `bounced`, flag the company contact |
 | `enrich-company` **(planned)** | New company found | Canonical company, category, contact (AI and directory) |
 | `notify` **(planned)** | Events | Email to the user, no personal content |
-| `contact-demand` **(planned)** | Daily | Count directory-lacking domains across users into `contact_demand`, skipping personal-looking domains (mailbox providers and the scan exclude list); no user reference kept. Readers see counts under 5 as "fewer than 5" with the domain hidden |
+| `contact-demand` **(planned)** | Daily | Count directory-lacking domains across users into `contact_demand`, skipping personal-looking domains (mailbox providers and the scan exclude list); no user reference kept. In the demand and coverage views, counts under 5 show as "fewer than 5" with the domain hidden; the contact review queue shows such a domain with no count and no user |
 | `contact-discovery` **(planned)** | For every queued domain, rate limited | Fetch the company's own public privacy, grievance and rights pages, extract by rules, store `auto_found` with source URL and snippet for review (8.5) |
 | `contact-recheck` **(planned)** | Daily | Mark a contact due for a check at `CONTACT_CHECK_DUE_DAYS` (180) and `stale` at `CONTACT_STALE_DAYS` (365) after its verified date; `stale` blocks approval and sending |
 | `gmail-push` **(planned, roadmap 12.6)** | Gmail Pub/Sub notification | Trigger a header-only reply check for the thread; polling stays as the fallback |
@@ -295,7 +295,7 @@ A user whose account is pending deletion is skipped by every task except `purge`
 1. **Extraction**: turn email metadata signals into a canonical company, category and a "likely holds" hint set.
 2. **RAG**: retrieve grounded legal context for drafts (DPDP Act text and rules, summaries) and company-specific context (grievance policies where known).
 3. **Agent loop**: plan and execute multi-step tasks with tools: draft a request, find a grievance contact, classify a reply, propose a follow-up.
-4. **MCP connectors**: expose Gmail (read metadata and thread headers; read-only, with no send tool) as an MCP server consumed by the agent, with the core API as the auth broker. Calendar and Drive connectors are stubs for later.
+4. **MCP connectors**: expose Gmail (read metadata and thread headers; read-only, with no send tool) as an MCP server consumed by the agent, with the core API as the auth broker. Calendar and Drive connectors are **not in launch scope** (ADR 0015): every extra Google permission makes verification harder, and Gmail is enough to show MCP.
 5. **Evals**: automated evaluation of extraction, drafting and classification quality.
 
 ### 7.2 Service interface (called by core API only)

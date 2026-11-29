@@ -4,7 +4,7 @@
 Build the separate Python AI service: extraction, RAG, agent loop, MCP connectors and evals. You never send email or change user state.
 
 ## Read first
-PRD F2, F5, F6, F7, F9. TRD section 7 and section 8.5 (prompt injection). ADR 0006, 0007, 0011, 0012.
+PRD F2, F5, F6, F7, F9. TRD section 7 and section 8.5 (prompt injection). ADR 0006, 0007, 0011, 0012, 0015.
 
 ## When
 After Gate 1 (a real send from the owner's inbox). Today the service is a health check only; drafts come from a fixed template in the core API.
@@ -37,7 +37,7 @@ Python 3.12, FastAPI, Pydantic v2, pytest, ruff, mypy, uv. LLM behind an interfa
 4. Drafting agent with tools (`retrieve_legal_context`, `lookup_company`, `check_retention_flags`, `build_draft`) and post-validators for the rubric in rule 6.
 5. Reply classifier returning label, confidence and signal tags, under rule 4. Its label never replaces the user's reported answer.
 6. Contact finder (grievance email, source URL, confidence; never guess an address).
-7. MCP: a read-only Gmail MCP server (metadata, thread headers), with the core API as auth broker. **No send tool**: sending is a core API action after the user's approval (TRD 7.4). Calendar and Drive stubs.
+7. MCP: a read-only Gmail MCP server (metadata, thread headers), with the core API as auth broker. **No send tool**: sending is a core API action after the user's approval (TRD 7.4). No Calendar or Drive connector (ADR 0015).
 8. Evals harness with golden sets and CI gates (TRD 7.6).
 
 ## Done when
