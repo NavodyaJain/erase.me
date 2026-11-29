@@ -16,7 +16,7 @@ Each file here is a self-contained brief for one AI coding agent. Paste the rele
 ## Build order
 `docs/ROADMAP.md` is the build order, with each stage's dependencies. Every PRD feature is in launch scope (ADR 0010). The PRD phases (0 Validate, 1 Thin slice, 2 Test users, 3 Decide) are validation gates; use only those names for phases, and the roadmap's stage numbers for build work.
 
-0. Audit of the existing screens (D.1) comes before any new screen, in any app. API work with no screen may start.
+0. Audit of the existing screens (D.1) comes before any new screen in the user app. The portfolio site does not wait for it. API work with no screen may start.
 1. Portfolio site (F13): its own track.
 2. Make the thin slice real (Gate 1: a real send from the owner's inbox).
 3. Side by side: design alignment of the built screens (stage D), value features (stage 2), and contacts intelligence (3A)

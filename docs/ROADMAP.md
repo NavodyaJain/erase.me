@@ -1,13 +1,14 @@
 # Roadmap
 
-2026-11-29 · PRD 1.8. **Everything is in launch scope** (ADR 0010). **Launch requires every stage built and every PRD gate
+2026-11-29 · PRD 1.9. **Everything is in launch scope** (ADR 0010). **Launch requires every stage built and every PRD gate
 met.** **The order is proposed**, not approved.
 
 - **Phases** (PRD section 5) are validation gates: 0 Validate, 1 Thin slice, 2 Test users, 3 Decide.
 - **Tracks** run on their own clock: the portfolio site (the project's main deliverable) and Phase 0.
 - **Stages** are the build order. Existing numbers are **not renumbered**; new work has new labels (**D** design alignment,
   **3A** contacts intelligence), so labels do not always read in order. The order line and the overview table give the order.
-- **D.1 comes first:** the audit of the existing screens is done before any new screen is built, in any app. Work with no
+- **D.1 comes first:** the audit of the existing screens is done before any new screen is built in the **user app**. The portfolio site
+  (PF.1) does not wait for it. Work with no
   screen (for example the "Not mine" API) may start before it.
 - **D and 3A run alongside stage 2.** Test users (2B) need D, 2A, item 2.2, admin items 3.1, 3.3, 3.5, 3.6 and 3.8, 3A, the
   legal pages (5.1) and Gate 0. They do **not** need the rest of stage 2: Money, Risk and the Aadhaar map continue while they
@@ -21,11 +22,11 @@ Status: **Done** built and tested with fakes · **Partly** · **To do** · **Own
 
 ## Order (proposed)
 
-**D.1 first** (audit of the existing screens, before any new screen is built) → rest of the **1** build items (API work with
+**D.1 first** (audit of the existing screens, before any new user-app screen is built) → rest of the **1** build items (API work with
 no screen, such as the "Not mine" API, may start now) → **Gate 1** → **rest of D, 2 and 3A side by side** (3A with 2.2 and
 admin 3.1, 3.3, 3.5, 3.6, 3.8; 5.1 built early) → **2A** → **2B test users, Gate 2** → rest of 2, 2C, rest of 3, 4 to 11 →
 **12** → **14: Gate 3, then launch**.
-The F13 track and Phase 0 run alongside from the start; the track's first screen (PF.1) also waits for D.1.
+The F13 track and Phase 0 run alongside from the start; PF.1 does not wait for D.1.
 
 ## Overview
 
@@ -33,10 +34,10 @@ In proposed build order.
 
 | Stage | What | Depends on | Gate it serves |
 | --- | --- | --- | --- |
-| **F13 track** | Portfolio site: the main deliverable | PF.1 after D.1; interview themes need P0.1; results need 14 | Gate 3 (where results are published) |
+| **F13 track** | Portfolio site: the main deliverable | nothing to start; interview themes need P0.1; results need 14 | Gate 3 (where results are published) |
 | **P0** | Phase 0 validate (owner) | nothing | **Gate 0**: blocks test users and any claim that the need is confirmed, not the build |
 | **1** | Thin slice, made real | nothing | **Gate 1** |
-| **D** | Design alignment; boards for planned screens (D.6) | D.1: screens already built (1.1 to 1.7), **before any new screen**. Rest alongside 2 | needed for **Gate 2** |
+| **D** | Design alignment; boards for planned screens (D.6) | D.1: screens already built (1.1 to 1.7), **before any new user-app screen**. Rest alongside 2 | needed for **Gate 2** |
 | **2** | Value features: Money, Risk/KYC, Aadhaar map; data download | 1. Alongside D and 3A | only 2.2 is needed before test users (through 3.3) |
 | 3 | Admin platform and CMS (3.1, 3.3, 3.5, 3.6, 3.8 before test users) | 1; 2.2 for 3.3 | needed for **Gate 2** (those items) |
 | **3A** | Contacts intelligence. Alongside 2 | 3.3; 3.6 for coverage | needed for **Gate 2** |
@@ -61,7 +62,7 @@ sign-in, no tracking. **It does not depend on admin, support or the app's stagin
 
 | # | Item | Needs | Status |
 | --- | --- | --- | --- |
-| PF.1 | Static site: home, navigation, "sample data" labels, its own static hosting **[board]** | D.1 | To do |
+| PF.1 | Static site: home, navigation, "sample data" labels, its own static hosting **[board]**. Does not wait for D.1 | - | To do |
 | PF.2 | Pre-publish check of every document and image: no personal data, secrets, real company contacts or local paths | - | To do |
 | PF.3 | Publish what exists: PRD, TRD, ADRs | PF.1, PF.2 | To do |
 | PF.4 | Publish the roadmap and the traceability audit | PF.1, PF.2 | To do |
@@ -139,7 +140,7 @@ Depends on: nothing. **Boards first (D.6):** 1.8 and the contact states of 1.9 h
 
 ## Stage D: design alignment
 
-Depends on: the screens already built (1.1 to 1.7). **D.1 goes first, before any new screen is built.** The rest runs
+Depends on: the screens already built (1.1 to 1.7). **D.1 goes first, before any new user-app screen is built.** The rest runs
 alongside stage 2 and 3A. Does not block Gate 1. **Test users need it.** D.6 batches come before their stages.
 Board source: `docs/design/source/*.dc.html`, which wins over `docs/design/screens` and any Figma file (`design/BOARDS.md`).
 Screens: sign-in and Connect; Overview; Requests list and Review; request detail and tracking; Your data and deletion; app
@@ -147,10 +148,10 @@ shell and PWA screens.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
-| D.1 | **First.** Audit the existing screens against `docs/design/source`: side-by-side screenshots, list of differences, **severity** (blocks use / looks wrong / minor), **reason** (not built yet / built differently on purpose / board outdated per `design/BOARD-UPDATES.md`). Retaken on current `main` | ADR 0014 | 1.1 to 1.7. No new screen starts before it is done | To do |
+| D.1 | **First.** Audit the existing screens against `docs/design/source`: side-by-side screenshots, list of differences, **severity** (blocks use / looks wrong / minor), **reason** (not built yet / built differently on purpose / board outdated per `design/BOARD-UPDATES.md`). Retaken on current `main` | ADR 0014 | 1.1 to 1.7. No new user-app screen starts before it is done | Done (`audit/DESIGN-ALIGNMENT.md`) |
 | D.5 | Fix boards that are wrong or outdated, and draw boards for **built** screens that have none, **before** the screens (`design/BOARD-UPDATES.md`, P1 and P2; shared with PF.5) | ADR 0014 | D.1 | To do |
 | D.2 | One pull request per screen group to fix the differences, with board and built screenshots **[board]** | PRD 4.5 | D.1, D.5 | To do |
-| D.3 | Standing rule in the PRD and the agents README (written); add it to the pull request template | ADR 0014 | - | Partly |
+| D.3 | Standing rule in the PRD, the agents README and the pull request template | ADR 0014 | - | Done |
 | D.4 | Screenshots attached to the pull request, never committed; working screenshots git-ignored | ADR 0014 | - | Partly (audit folders ignored) |
 | D.6 | Draw boards for **planned** screens that have none, **before the stage that builds them starts** (list in `design/BOARDS.md`). Existing boards, including admin, are not redrawn | ADR 0014 | per stage | To do |
 
@@ -378,4 +379,3 @@ Design rule (PRD 4.5): D.1 to D.6 and every **[board]** item · Privacy and secu
 1. Test users start without in-app support (stage 4) or bounce detection (stage 8): problems and bounced mail are handled by
    hand.
 2. The registry follows the AI service in order, but its evidence rule needs no classifier.
-3. D.1 now holds back every new screen, the portfolio site's first one included, although it starts "now".
