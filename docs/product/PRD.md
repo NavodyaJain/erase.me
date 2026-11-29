@@ -1,6 +1,6 @@
 # Erase.me — Product Requirements Document (PRD)
 
-Version 1.8 · 2026-11-29 · Owner: Navodya
+Version 1.9 · 2026-11-29 · Owner: Navodya
 Audience: product, design, engineering and AI coding agents. Read this with `docs/architecture/TRD.md`.
 Anything marked **[ASSUMPTION]** is a proposal to confirm. Anything marked **[OPEN]** is an unresolved question. Anything marked **(planned)** is agreed but not built. Build order is in `docs/ROADMAP.md`; decisions are in `docs/adr/`.
 
@@ -91,7 +91,7 @@ This is a portfolio product built to demonstrate product management, plus hands-
 | 2 Test users | 6–8 | 15 test users, observe, fix blockers | Most users send at least one request |
 | 3 Decide | 9–12 | Day-30 follow-ups, reply sorting, results published | Results published on product.erase.me |
 
-The audit of the existing screens (roadmap D.1) comes before any new screen. A staging deployment and test users (Gate 2) follow Gate 1, design alignment, contacts intelligence with the admin items it needs, "May have to keep records", and the legal pages; the value features continue while test users run, and aliases come after them; building continues while test users run (ADR 0010). Gate 0 does not block the build: it blocks test users, and any claim that the need is confirmed. The portfolio site (F13) starts now.
+The audit of the existing screens (roadmap D.1) comes before any new screen in the user app; the portfolio site does not wait for it. A staging deployment and test users (Gate 2) follow Gate 1, design alignment, contacts intelligence with the admin items it needs, "May have to keep records", and the legal pages; the value features continue while test users run, and aliases come after them; building continues while test users run (ADR 0010). Gate 0 does not block the build: it blocks test users, and any claim that the need is confirmed. The portfolio site (F13) starts now.
 
 The phases are **validation gates**, not a limit on what is built. Every feature is in launch scope (section 9, ADR 0010). Erase.me launches only when everything is built and every gate is met.
 
