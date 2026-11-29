@@ -1,7 +1,7 @@
 # Frontend agent
 
 ## Role
-Build the five web surfaces in Next.js exactly to the design, consuming only the core API.
+Build the five web surfaces in Next.js exactly to the design, consuming only the core API. Every screen task starts from its board, and the pull request shows board against built (ADR 0014).
 
 ## Read first
 PRD sections 6, 7 (F1–F3, F6, F7, F9–F13). TRD sections 3, 4, 9. `docs/agents/design-agent.md` for tokens.

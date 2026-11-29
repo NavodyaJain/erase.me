@@ -1,11 +1,13 @@
 # Board updates needed
 
-2026-11-29. The boards in `source/` were **not edited**. This lists what to change so they match PRD 1.3, TRD 1.3 and ADRs
-0006–0012. "Old" text is quoted from the boards. Replacement text marked "app" is what the built app already says; check the
+2026-11-29. The boards in `source/` were **not edited**. This lists what to change so they match PRD 1.6, TRD 1.6 and ADRs
+0006–0014. "Old" text is quoted from the boards. Replacement text marked "app" is what the built app already says; check the
 exact strings in `apps/web` when drawing. All names and figures on boards stay sample data.
 
 Priority: **P1** wording that breaks PRD 4.4 or promises something untrue · **P2** screens and states already built that boards
 do not show · **P3** boards for features not built yet. All of them are in launch scope (ADR 0010).
+A board is fixed **before** its screen is built or aligned (ADR 0014). **[OPEN]** this list covers `source/` only; `Erase.me_Screens.html`
+and the Figma boards are not in the repository.
 
 ## 1. Rules for every board
 
@@ -102,3 +104,6 @@ Draw each at phone (390) and desktop (1440). Reference captures: `docs/audit/app
 4. **Admin**: Performance; Operations; Content CMS (list, edit, version history, unverified and published states); Company edit (directory CMS); Roles.
 5. **Support**: in-app "Report a problem" entry and confirmation.
 6. **Proof pack** preview, **bounce** state, **notification** settings, **privacy policy, terms and grievance contact** pages.
+7. **Contacts, app** (ADR 0013): contact verified (status, source, checked date); no verified contact ("being looked for", what happens next, own deletion page, "Add a contact you found"); add-contact form with source page and a warning not to add a person's private address; added and waiting for review; "Report a wrong contact" and confirmation; stale.
+8. **Contacts, admin**: review queue (source URL, snippet, approve, edit, reject); demand queue; coverage in Performance; AdminCompanies gains the contact statuses and re-check date.
+9. **"Not mine"**: control, confirmation, "Not mine" list with undo.
