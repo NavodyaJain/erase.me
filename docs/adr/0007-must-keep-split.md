@@ -16,5 +16,5 @@ Neither ever shows a promise of deletion. The words "Must keep" are no longer us
 ## Consequences
 - A second attribute is needed beside `must_keep`; until it exists, such companies are treated like any other, so no real
   lender or broker should be added to the directory without it.
-- Registry rule: a refusal that cites legal retention is reported as such, not as a failure.
+- Registry rule: a user's report that the company cited a legal record-keeping reason is shown as such, not as a failure (ADR 0011).
 - The wording for "May have to keep records" needs the owner's review before it can be sent.

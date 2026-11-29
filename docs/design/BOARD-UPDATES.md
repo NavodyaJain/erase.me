@@ -1,7 +1,7 @@
 # Board updates needed
 
-2026-11-29. The boards in `source/` were **not edited**. This lists what to change so they match PRD 1.2, TRD 1.2 and ADRs
-0006–0011. "Old" text is quoted from the boards. Replacement text marked "app" is what the built app already says; check the
+2026-11-29. The boards in `source/` were **not edited**. This lists what to change so they match PRD 1.3, TRD 1.3 and ADRs
+0006–0012. "Old" text is quoted from the boards. Replacement text marked "app" is what the built app already says; check the
 exact strings in `apps/web` when drawing. All names and figures on boards stay sample data.
 
 Priority: **P1** wording that breaks PRD 4.4 or promises something untrue · **P2** screens and states already built that boards
@@ -85,7 +85,7 @@ Draw each at phone (390) and desktop (1440). Reference captures: `docs/audit/app
 4. **Review and send**: draft; edited (needs approval again); approved; sending; sent with "Sent." confirmation; test send; real sending refused; open legal item; send outcome unknown; closed.
 5. **Web-form request**: copy, form link, "Mark as submitted", submitted.
 6. **Request states**: sent and waiting; automatic reply (separate label); reply received (metadata only, open in Gmail); no reply (day 30).
-7. **Report an answer**: Confirmed erased / Refused / Needs more info / No answer yet; shown "Reported by you" with date; change it.
+7. **Report an answer**: Confirmed erased / Refused / Needs more info / Company cited a legal record-keeping reason (planned) / No answer yet; shown "Reported by you" with date; change it.
 8. **Follow-up**: not due; due ("Follow up"); draft; approved; sent; web-form follow-up; blocked with reason; already used.
 9. **Requests list**: filters "Reported erased", "Reported refused", "Reported: needs information"; link to Review and back.
 10. **Your data**: what is held; what is not touched (Gmail copies, requests already sent); "Delete my data" confirmation.
@@ -97,7 +97,8 @@ Draw each at phone (390) and desktop (1440). Reference captures: `docs/audit/app
 ## 4. New boards: planned features (P3)
 
 1. **Aadhaar map** (phone and desktop): companies grouped or filtered by status **likely** (from headers), **you-said** (your memory), **confirmed** (you checked the account, a form or a document), **company-confirmed** ("Reported by you": the company's reply confirmed it); each chip with text, not colour alone, and its source and date; actions "I gave it to them", "I confirm", "They confirmed it", "Remove"; both retention flags; empty state; a limits note ("Built from message headers and what you tell us. A company not listed is not shown to be clear."). No number field anywhere. **No body-scan control.**
-2. **"May have to keep records" request**: row, draft with the extra line, no promise.
-3. **Admin**: Performance; Operations; Content CMS (list, edit, version history, unverified and published states); Company edit (directory CMS); Roles.
-4. **Support**: in-app "Report a problem" entry and confirmation.
-5. **Proof pack** preview, **bounce** state, **notification** settings, **privacy policy, terms and grievance contact** pages.
+2. **Reply reading consent** (separate from Connect): what is read (replies on requests you sent), that it stays in memory and is never stored, off by default, turn off any time; the suggested label beside, never replacing, your own answer. The consent panel line "We do not open message bodies" must say the exception.
+3. **"May have to keep records" request**: row, draft with the extra line, no promise.
+4. **Admin**: Performance; Operations; Content CMS (list, edit, version history, unverified and published states); Company edit (directory CMS); Roles.
+5. **Support**: in-app "Report a problem" entry and confirmation.
+6. **Proof pack** preview, **bounce** state, **notification** settings, **privacy policy, terms and grievance contact** pages.

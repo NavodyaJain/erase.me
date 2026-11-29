@@ -1,6 +1,6 @@
 # Erase.me — Technical Requirements Document (TRD)
 
-Version 1.2 · 2026-11-29 · Owner: Navodya
+Version 1.3 · 2026-11-29 · Owner: Navodya
 Read with `docs/product/PRD.md`. Feature IDs (F1…F15) refer to the PRD. All planned parts are in launch scope (ADR 0010). Decisions are in `docs/adr/`.
 **[ASSUMPTION]** marks a proposal to confirm. **[OPEN]** marks an unresolved question. **(planned)** marks a design that is not built.
 
@@ -149,12 +149,13 @@ Requests and tracker (F6, F7)
 - `POST /v1/requests/drafts`, `GET /v1/requests`, `GET /v1/requests/{id}` (list items carry `followup {state, canCreate}` and `replies {count, automaticCount}`)
 - `PATCH /v1/requests/{id}/draft`, `POST /v1/requests/{id}/approve`, `POST /v1/requests/{id}/send`, `POST /v1/requests/{id}/close`
 - `POST /v1/requests/{id}/submitted` (web form sent by the person)
-- `PUT /v1/requests/{id}/outcome` (the person's report)
+- `PUT /v1/requests/{id}/outcome` (the person's report; a "cited a legal record-keeping reason" value is planned)
 - `POST /v1/requests/{id}/followup`, `PATCH /v1/requests/{id}/followup/draft`, `POST /v1/requests/{id}/followup/approve`, `POST /v1/requests/{id}/followup/send`, `POST /v1/requests/{id}/followup/submitted`
 
 **Planned**
 - Companies: `GET /v1/companies/{id}`, `PATCH /v1/companies/{id}` (not mine, merge, category)
 - Proof pack: `GET /v1/requests/{id}/proof-pack`
+- Reply reading consent (ADR 0012): `PUT /v1/me/reply-reading`, `DELETE /v1/me/reply-reading`
 - Exposure and Aadhaar map (F5): `GET /v1/exposure/summary`, `GET /v1/exposure/companies`, `PUT /v1/exposure/companies/{id}/status` (you-said, confirmed, company-confirmed; "likely" is computed). No field accepts a document number
 - Money (F4): `GET /v1/money/summary`, `GET /v1/money/subscriptions`
 - Overview (F3): `GET /v1/overview` (today the web app composes it from the lists)
@@ -220,6 +221,8 @@ Request status: `drafted | approved | sent | reply_received | replied_deleted | 
 **Planned**
 ```
 companies.may_keep_records                     -- ADR 0007, separate from must_keep
+request status replied_cited_retention         -- user-reported outcome [ASSUMPTION: name]
+reply_reading_consents(user_id, granted_at, withdrawn_at)            -- ADR 0012
 exposure_status(user_company_id, document[aadhaar], status[you_said|confirmed|company_confirmed],
                 set_by=user, set_at)           -- ADR 0006: "likely" is computed from headers; no numbers, no images
 content_items(id, kind[request_template|followup_template|legal_wording], version, body,
@@ -231,7 +234,7 @@ ticket_messages(id, ticket_id, author_type[user|admin], author_id, body, created
 admin_users(id, email, role, totp_secret_ciphertext, active)
 registry_stats(company_id, methodology_version, window_start, window_end, total_requests, distinct_users,
                in_progress_count, excluded_bounced, excluded_cancelled, replied_count, reported_erased_count,
-               info_requested_count, refused_retention_count, median_reply_days, no_reply_count, refreshed_at)
+               info_requested_count, cited_retention_count, refused_count, median_reply_days, no_reply_count, refreshed_at)
 company_statements(id, company_id, body, verified_email_domain, status[pending|published|removed], created_at, published_at)
 registry_corrections(id, company_id, reported_by_type, detail, status[open|accepted|rejected], resolution, created_at, resolved_at)
 registry_methodology(version, effective_from, min_requests, min_distinct_users, window_months, exclusions, notes)
@@ -242,7 +245,7 @@ Constraints and rules
 - `request_events` and `audit_log` are append-only. The application role (`erase_app`) has no DELETE on any table; deletion happens only through the `SECURITY DEFINER` purge functions (6.5, 8.4).
 - A `requests.status` transition is validated in the service layer against the state machine (PRD F7) and recorded as an event.
 - Sending requires an approval whose draft hash equals the current draft's, for requests and follow-ups. Database triggers refuse an unapproved send as well as the service.
-- (planned) Registry views read `registry_stats` only. Public output requires the methodology's minimum requests and distinct users, rounded percentages, sample size and date range. Words like compliant/non-compliant/violating/illegal are forbidden in API fields and enums. A reported answer counts only if `request_replies` has a reply with `sender_match = 'company'` for that request (ADR 0011); web-form requests are not counted; outputs say "reported by users" and never "honored".
+- (planned) Registry views read `registry_stats` only. Public output requires the methodology's minimum requests and distinct users, rounded percentages, sample size and date range. Words like compliant/non-compliant/violating/illegal are forbidden in API fields and enums. A reported answer counts only if `request_replies` has a reply with `sender_match = 'company'` and `automatic = false` for that request (ADR 0011); "cited a legal record-keeping reason" is shown only at 10 or more requests; web-form requests are not counted; outputs say "reported by users" and never "honored".
 - (planned) `refresh-registry` recomputes from events so corrections flow through, recording the methodology version.
 - Indexes: `(user_id)` on user-owned tables; `(status, due_at)` on `requests`; `(company_id)`; GIN on `companies.domains`.
 - Ownership is enforced in services and repositories. Row-level security **[ASSUMPTION, not built]** would add defence in depth.
@@ -270,7 +273,7 @@ A user whose account is pending deletion is skipped by every task except `purge`
 - Respect per-user and per-project quotas; exponential backoff on 429/5xx; cap concurrent requests.
 - Sending: Gmail `messages.send`; the returned thread id is stored and used to find replies. **No Gmail label** is applied (it needs a label or modify scope). A follow-up goes into the same thread.
 - Real sends are gated (7.5); otherwise the sender is a labelled fake and nothing leaves the machine.
-- Reply polling: `threads.get` with `format=metadata`, a fixed list of `metadataHeaders` and a partial-response `fields` filter, for stored thread ids. **Decision (Phase 2): message text is never fetched at all**, which is stricter than "read in memory and discard". It needs no scope beyond `gmail.readonly` (Google lists `gmail.readonly` among the scopes for `users.threads.get`). The AI classifier (Phase 3) will need the reply text and so will need a new decision, because it contradicts this one.
+- Reply polling: `threads.get` with `format=metadata`, a fixed list of `metadataHeaders` and a partial-response `fields` filter, for stored thread ids. **Message text is never fetched today.** It needs no scope beyond `gmail.readonly` (Google lists `gmail.readonly` among the scopes for `users.threads.get`). **(planned, ADR 0012)** One exception, for the classifier: only with the user's separate opt-in, only for replies on requests that user sent, fetched by the core API, passed to the AI service in memory, never stored or logged. It needs a privacy review before it ships.
 - Scopes **[ASSUMPTION]**: `openid email profile` for sign-in; `https://www.googleapis.com/auth/gmail.readonly` and `https://www.googleapis.com/auth/gmail.send` for inboxes. The Gmail read scope is a *restricted* scope: public production use needs Google OAuth verification and an annual third-party security assessment. In test mode, up to 100 named test users. Confirm current requirements in Google's documentation before launch.
 
 ## 7. AI service (services/ai)
@@ -279,7 +282,7 @@ A user whose account is pending deletion is skipped by every task except `purge`
 1. **Extraction**: turn email metadata signals into a canonical company, category and a "likely holds" hint set.
 2. **RAG**: retrieve grounded legal context for drafts (DPDP Act text and rules, summaries) and company-specific context (grievance policies where known).
 3. **Agent loop**: plan and execute multi-step tasks with tools: draft a request, find a grievance contact, classify a reply, propose a follow-up.
-4. **MCP connectors**: expose Gmail (read metadata, read thread, send) as an MCP server consumed by the agent, with the core API as the auth broker. Calendar and Drive connectors are stubs for later.
+4. **MCP connectors**: expose Gmail (read metadata and thread headers; read-only, with no send tool) as an MCP server consumed by the agent, with the core API as the auth broker. Calendar and Drive connectors are stubs for later.
 5. **Evals**: automated evaluation of extraction, drafting and classification quality.
 
 ### 7.2 Service interface (called by core API only)
@@ -291,7 +294,7 @@ POST /v1/extract/companies      in: [{sender_domain, display_name, subject_hash,
 POST /v1/draft/erasure          in: {user:{name, email}, company:{name, grievance_email, category,
                                      may_keep_records}, holds_hint[], locale}
                                 out: {to, subject, body, citations[{source, section}], model, prompt_version}
-POST /v1/classify/reply         in: {reply_text, request_context:{company, sent_at}}   (text in memory only)
+POST /v1/classify/reply         in: {reply_text, request_context:{company, sent_at}}   (only with the opt-in of 6.6; text in memory only)
                                 out: {label, confidence, signals[]}
 POST /v1/contact/find           in: {company_name, domains[]}
                                 out: {email|null, source_url|null, confidence}
@@ -332,7 +335,7 @@ These bind the current fixed template (`services/api`, no AI) and any later AI d
 - **Real-send gates:** `ALLOW_REAL_SEND` (off by default, refused in tests), a daily cap (`REAL_SEND_DAILY_CAP`, 5), a company that is not fictional and has a verified contact, and the two wording gates.
 - A company "Needed for your account" (`must_keep`) is never drafted, approved or sent. **(planned)** A company that "May have to keep records" gets a line acknowledging that it may be required to retain some records and asking which, why and for how long.
 - **(planned)** Templates and legal wording come from the content CMS (ADR 0008); a draft records the version it used.
-- Classification labels (Phase 3, planned): `deleted`, `info_requested`, `refused`, `other`, with `signals`.
+- Reply text reaches the classifier only under 6.6's opt-in. Classification labels (planned): `deleted`, `info_requested`, `refused`, `other`, with `signals`.
 
 ### 7.6 Evals (run in CI)
 - Datasets in `services/ai/tests/evals/`: ≥ 50 labelled sender samples (extraction), ≥ 30 synthetic and consented real replies (classification), ≥ 20 draft prompts with rubric checks.
@@ -367,7 +370,7 @@ These bind the current fixed template (`services/api`, no AI) and any later AI d
 - Rate limiting and bot protection on auth, scan start, send and ticket creation.
 
 ### 8.4 Privacy by design
-- Data minimisation: store only fields listed in PRD section 8. No message bodies, reply text or Aadhaar numbers.
+- Data minimisation: store only fields listed in PRD section 8. No message bodies, reply text or Aadhaar numbers are stored. Reply text is fetched only under the opt-in of 6.6 (ADR 0012); consent and withdrawal are recorded.
 - Purpose limitation: data is used only for the user's own audit and requests, and for anonymised registry counts if those are built.
 - Account deletion (PRD F15): `DELETE /v1/me` marks the account and revokes each inbox at Google (a failure is recorded as a count and shown to the person). For `ACCOUNT_PURGE_AFTER_DAYS` (7) the session is limited to the deletion routes, nothing is polled, drafted or sent, and undo is possible. `POST /v1/me/deletion/now` or the hourly `purge` task then removes all personal data through the `SECURITY DEFINER` functions, leaving a tombstone row.
 - Export of the user's data **[ASSUMPTION, not built]**.
@@ -502,5 +505,5 @@ cd services/ai && uv sync && uv run fastapi dev app/main.py
 4. Embedding model and LLM provider terms (retention).
 5. Gmail push notifications (Pub/Sub) vs polling.
 6. ~~Persist reply subject lines~~ Decided: no.
-7. Reply-text-in-memory decision (Phase 2: reply text is not fetched at all; revisit for the Phase 3 classifier).
+7. ~~Reply text~~ Decided: opt-in, memory only (ADR 0012).
 8. Backups and retention periods.

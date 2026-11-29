@@ -1,6 +1,6 @@
 # Erase.me — Product Requirements Document (PRD)
 
-Version 1.2 · 2026-11-29 · Owner: Navodya
+Version 1.3 · 2026-11-29 · Owner: Navodya
 Audience: product, design, engineering and AI coding agents. Read this with `docs/architecture/TRD.md`.
 Anything marked **[ASSUMPTION]** is a proposal to confirm. Anything marked **[OPEN]** is an unresolved question. Anything marked **(planned)** is agreed but not built. Build order is in `docs/ROADMAP.md`; decisions are in `docs/adr/`.
 
@@ -51,7 +51,7 @@ This is a portfolio product built to demonstrate product management, plus hands-
 - No legal advice, no promise of deletion, no guarantee of compliance by companies.
 - No selling or sharing of user data. No ads.
 - No automatic sending without user approval.
-- No reading of message bodies or replies at launch. An opt-in, on-device body scan is only a possible future experiment with its own privacy review (ADR 0006).
+- No reading of message bodies, with one opt-in exception: with separate consent, the reply classifier may read replies on requests the user sent, in memory only (F7, ADR 0012). An opt-in, on-device body scan is only a possible future experiment with its own privacy review (ADR 0006).
 - No monetisation in v1.
 
 ### 4.3 Product principles
@@ -82,6 +82,8 @@ This is a portfolio product built to demonstrate product management, plus hands-
 | 1 Thin slice | 3–5 | Connect Gmail, company list, approve and send, request tracker | Full flow works on own inbox |
 | 2 Test users | 6–8 | 15 test users, observe, fix blockers | Most users send at least one request |
 | 3 Decide | 9–12 | Day-30 follow-ups, reply sorting, results published | Results published on product.erase.me |
+
+A staging deployment and test users (Gate 2) follow Gate 1 and the value features; building continues while test users run (ADR 0010). Gate 0 does not block the build: it blocks test users, and any claim that the need is confirmed. The portfolio site (F13) starts now.
 
 The phases are **validation gates**, not a limit on what is built. Every feature is in launch scope (section 9, ADR 0010). Erase.me launches only when everything is built and every gate is met.
 
@@ -240,9 +242,9 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - As a user I get a proof pack I can download.
 
 **Rules**
-- Status machine: `drafted → approved → sent → reply_received → (replied_deleted | replied_info_requested | replied_refused) → closed`, with `no_reply` when nothing has arrived by the follow-up day; plus `bounced`. `reply_received` means a message from someone else arrived on the sent thread (found from headers only). The outcome (`replied_*`) is **set by the user**: Confirmed erased, Refused, Needs more info, or No answer yet. Erase.me never infers it, and it is shown as "Reported by you". An automatic reply (out-of-office and similar) is recorded with its own "Automatic reply" label; it does not change the status and does not stop the follow-up clock.
-- Reply classification (**Phase 3**; Phase 2 has none, and the user sets the outcome): the AI service labels a reply as Deleted, Asked for more information, Refused, or Other. Only the label, a confidence score and short signal tags are stored. **[ASSUMPTION / DECISION PROPOSED]** The reply text is processed in memory and never persisted. The user can always open the actual reply in their own Gmail.
-- Low-confidence labels (confidence below 0.7 **[ASSUMPTION]**) go to the admin review queue and show as "Replied" to the user until confirmed.
+- Status machine: `drafted → approved → sent → reply_received → (replied_deleted | replied_info_requested | replied_refused) → closed`, with `no_reply` when nothing has arrived by the follow-up day; plus `bounced`. `reply_received` means a message from someone else arrived on the sent thread (found from headers only). The outcome (`replied_*`) is **set by the user**: Confirmed erased, Refused, Needs more info, **Company cited a legal record-keeping reason** **(planned)**, or No answer yet. Erase.me never infers it, and it is shown as "Reported by you". An automatic reply (out-of-office and similar) is recorded with its own "Automatic reply" label; it does not change the status and does not stop the follow-up clock.
+- Reply classification **(planned, ADR 0012)**: **off unless the user opts in**, with a consent separate from connecting Gmail, which can be withdrawn at any time. Only then may the AI service read the text of replies **on requests the user sent**: in memory only, never stored or logged. It labels a reply as Deleted, Asked for more information, Refused, or Other; only the label, a confidence score and short signal tags are stored. The label is a suggestion and never replaces the user's reported answer. Without consent, nothing changes: headers only. A privacy review is required before it ships. The user can always open the reply in their own Gmail.
+- Low-confidence labels (confidence below 0.7 **[ASSUMPTION]**) go to the admin review queue, which sees signals and never text, and show as "Replied" to the user until confirmed.
 - `no_reply` is set on the follow-up day for every sent request with no reply, whether or not a follow-up can be prepared. The list shows reported answers as "Reported erased", "Reported refused" or "Reported: needs information".
 - A web-form request is `sent` once the user marks it submitted; its replies are not checked, and its follow-up is copy-only.
 - Day-30 rule (`FOLLOWUP_AFTER_DAYS`): if there is no reply at day 30, "Follow up?" is shown with a hedged draft prepared for the user. The user approves the exact draft, with the same hash approval, idempotency and Keep-this and must-keep checks as the first request. One follow-up per request (`FOLLOWUP_MAX`), shown in the app only, no day-14 nudge.
@@ -252,6 +254,7 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - F7-AC1: Status changes are append-only events with actor and timestamp.
 - F7-AC2: Day-30 follow-up job is idempotent and runs at least daily.
 - F7-AC3: Proof pack can be generated for any request that has been sent.
+- F7-AC4: Without the separate consent, no reply text is ever fetched; with it, none is stored or logged, and only replies on the user's sent requests are read.
 
 ### F8 — Aliases and leak trace (Trace) **(planned)**
 **Stories**
@@ -267,11 +270,11 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 
 **Rules**
 - Aggregated from requests. A company's rates are shown only when it has 10 or more requests. Below that: "Not enough requests yet", and no percentage anywhere.
-- **Evidence for an answer (ADR 0011):** a user's reported answer counts publicly only if a reply from the company's own domain was detected on that request's thread (headers only). Reply text is never read for this.
+- **Evidence for an answer (ADR 0011):** a user's reported answer counts publicly only if a reply from the company's own domain was detected on that request's thread (headers only). Reply text is never used as evidence.
 - Such answers are labelled **"reported by users"**. The word "honored" is never used.
 - Definitions: *Replies in* = median days to the first detected reply. *Reported erased* = share of counted requests where the user reported erasure and the evidence rule is met. *No reply detected* = share with no detected reply by day 30.
 - A request sent through a web form has no thread, so neither an answer nor silence can be detected: it is not counted in any rate.
-- **[OPEN]** whether an automatic reply from the company's domain is enough evidence (proposed: no).
+- An **automatic reply is not evidence**.
 - Every rate is shown with its sample size and date range.
 - No individual user or request is identifiable. No names in the aggregate.
 - Landing page and in-app Registry read the same data. Until real data exists, the landing page shows clearly labelled sample data.
@@ -294,7 +297,7 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - "Reported: asked for more information · reported by users"
 - "Replied, no answer reported"
 - "No reply detected after 30 days"
-**[OPEN]** a separate "Refused, citing legal retention" needs the user to be able to report that reason; add the choice or drop the label.
+- "Company cited a legal record-keeping reason · reported by users" (the user's own outcome; shown only for companies with 10 or more requests, under the same evidence rule)
 Page title wording: "How companies respond to deletion requests". Avoid "honored", "violating", "non-compliant", "illegal".
 
 **Methodology rules (all mandatory):**
@@ -304,7 +307,7 @@ Page title wording: "How companies respond to deletion requests". Avoid "honored
 3. Time window: rolling 12 months, plus all-time on the methodology page.
 4. Count a request only if it was approved and sent by a real user, and the company had the full 30 days (or replied earlier). Requests younger than 30 days with no reply are "In progress", not "No reply".
 5. Exclude requests where the grievance contact bounced or was wrong (that is our failure, not the company's) and requests the user cancelled. Show the exclusion counts on the methodology page.
-6. Treat "May have to keep records" companies separately: they are not ranked as failing when they refuse.
+6. A user's report that the company cited a legal record-keeping reason is shown under its own label, never counted as a failure. "May have to keep records" companies are not ranked as failing when they refuse.
    Outcomes are users' reports, never published as facts about a company: always with "reported by users", the sample size and the dates.
 7. Label as "self-selected sample": results reflect Erase.me users, not all customers.
 8. A visible methodology page is linked from every leaderboard view: definitions, thresholds, exclusions, limitations, version, last updated.
@@ -426,9 +429,11 @@ Pages: Home, Roadmap, Research, Case study, Build log (with decisions).
 | Sender domain, company, category, first/last seen, signal types | Yes | Per user |
 | Email bodies, attachments, full subject lines | No | Processed transiently only |
 | Request drafts and approved text | Yes | User-approved content |
-| Reply metadata: message id, time, sender domain, whether automatic | Yes | Reply text, subject and address not stored or fetched |
+| Reply metadata: message id, time, sender domain, whether automatic | Yes | Subject and address not stored |
+| Reply text | No | Fetched only with the opt-in of F7, held in memory, never stored |
+| Consent to read replies: when given and withdrawn | Planned | |
 | The user's reported answer; follow-up drafts | Yes | Their own report and approved text |
-| Reply label, confidence, signal tags, timestamp | Planned (Phase 3) | Needs a new decision: classifying means reading reply text |
+| Reply label, confidence, signal tags, timestamp | Planned | Only with the opt-in (ADR 0012) |
 | Aadhaar map status, source and date per company | Planned | No number, document or image |
 | Support ticket text | Yes | User-provided |
 | Audit log | Yes | No personal content, only references |
@@ -448,7 +453,7 @@ Every feature in this PRD is in launch scope, including the admin platform, the 
 | Support (F12) | Admin |
 | Landing page (F10), portfolio site (F13) | Legal pages; real numbers for results |
 | Registry and methodology (F9, F9b) | Reply detection, admin, legal review; 10+ requests before any rate |
-| Hindi | Final English wording |
+| Hindi | Final English wording (after it, not before) |
 
 Not in launch scope:
 - Opt-in, on-device body scan for the Aadhaar map: a future experiment needing its own privacy review (ADR 0006).
@@ -492,13 +497,13 @@ Report real numbers, including bad ones.
 5. Cancellation help scope (links only versus guided steps).
 6. Exact DPDP rule dates and the Data Protection Board process; verify with official sources.
 7. Whether companies should be able to see their own (private) dashboard before the public listing goes live.
-8. Reply handling: today reply text is not fetched at all. A Phase 3 classifier would have to read it: decide whether to, given ADR 0006.
+8. ~~Reply handling.~~ Decided: opt-in, memory only (ADR 0012).
 9. ~~Aadhaar map stage and statuses.~~ Decided: F5, ADR 0006.
-10. ~~Registry evidence.~~ Decided: ADR 0011. Still open: whether an automatic reply counts, and the legal-retention label.
+10. ~~Registry evidence.~~ Decided: ADR 0011; automatic replies are not evidence.
 11. ~~Which website.~~ Decided: F13 is the portfolio site, F10 the consumer landing page.
 12. Admin: measures for "Performance", scope of "Operations", the role list; and whether "Report a problem" starts as email.
-13. Must Gate 0 pass before value features are built?
-14. Hindi is in launch scope because it was in the old deferred table: confirm.
+13. ~~Gate 0 and the build.~~ Decided: it blocks test users and claims, not the build.
+14. ~~Hindi.~~ Decided: in scope, after the English wording is final.
 
 ## 13. Legal and compliance notes (not legal advice)
 
