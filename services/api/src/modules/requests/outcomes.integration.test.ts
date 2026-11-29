@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createTestDb, type TestDb } from '../../../test/db-helper.js';
+import { createTestDb, pgError, type TestDb } from '../../../test/db-helper.js';
 import { actorFactory, type Actor, type SeedOptions } from '../../../test/actors.js';
 import { authed, buildHarness, type Harness, type Session } from '../../../test/harness.js';
 import { createDb } from '../../db/client.js';
@@ -141,7 +141,8 @@ describe('PUT /v1/requests/:id/outcome: report what the company answered', () =>
     const a = await actor(h, 'out-overdue');
     const r = await sentRequest(a);
     await A.outcome(a.s, r.id, { outcome: 'refused' });
-    await t.owner.query(`UPDATE requests SET sent_at = now() - interval '40 days' WHERE id = $1`, [r.id]);
+    // 40 days before the app's clock, which decides what is overdue. The database's now() is a different clock here.
+    await t.owner.query('UPDATE requests SET sent_at = $2 WHERE id = $1', [r.id, new Date(h.clock.now.getTime() - 40 * 24 * 60 * 60 * 1000)]);
     expect((await A.outcome(a.s, r.id, { outcome: 'no_answer_yet' })).json<View>().request.status).toBe('no_reply');
   });
 
@@ -353,12 +354,18 @@ describe('POST /v1/requests/:id/submitted: the draft was pasted into the web for
   it('then lets the person report the outcome, and is never checked for replies (it has no thread)', async () => {
     const a = await actor(h, 'sub-outcome');
     const r = await formRequest(a);
-    await A.submitted(a.s, r.id, { draftHash: r.hash });
-    // Other requests in this database are checked, but a web-form request has no thread and is never listed.
+    expect((await A.submitted(a.s, r.id, { draftHash: r.hash })).statusCode).toBe(200);
+    const byEmail = await sentRequest(a);
+    // Listed with the app's clock, the one both requests were dated by, so both are inside the age window whatever today is.
+    // The email request being listed shows that: only being a web form can keep the other one out.
     const handle = createDb(t.appUrl, () => undefined);
     try {
-      const listed = await createTrackerRepository(handle.db).listPollable(new Date(), 120, 1000);
-      expect(listed.map((x) => x.requestId)).not.toContain(r.id);
+      const listed = (await createTrackerRepository(handle.db).listPollable(h.clock.now, 120, 1000)).map((x) => x.requestId);
+      expect(listed).toContain(byEmail.id);
+      expect(listed).not.toContain(r.id);
+      // And it cannot be given a thread to be checked by: the database refuses one on a web-form request.
+      const refused = await pgError(t.owner.query(`UPDATE requests SET thread_id = 'thread-on-a-form' WHERE id = $1`, [r.id]));
+      expect(refused).toMatchObject({ code: '23514', constraint: 'requests_form_has_no_thread' });
     } finally {
       await handle.close();
     }
