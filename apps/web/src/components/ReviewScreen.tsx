@@ -11,6 +11,7 @@ import { ErrorNotice } from './ErrorNotice';
 import { Blockers, DraftText, FakeNotice, StatusChip, UseFormPanel } from './RequestParts';
 import { type StepResult, useApproveAndSend, useRequests } from '@/lib/hooks';
 import { useApi } from '@/lib/providers';
+import { PageHead } from './PageHead';
 
 /**
  * `canSend` from the API is true only once a draft is approved, so it cannot decide who may be chosen here. A draft
@@ -110,10 +111,7 @@ export function ReviewScreen() {
 
   return (
     <div className="page">
-      <div className="page-head">
-        <h1>{copy.requests.reviewTitle}</h1>
-        <p className="page-sub">{copy.requests.reviewSub}</p>
-      </div>
+      <PageHead title={copy.requests.reviewTitle} sub={copy.requests.reviewSub} />
 
       {list.isError ? <ErrorNotice error={list.error} onRetry={() => void list.refetch()} /> : null}
       {loading && !list.isError ? (

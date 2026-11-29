@@ -3,11 +3,14 @@
 import type { AccountDeletion } from '@erase/contracts';
 import { Alert, Button, buttonClass, Card, Checkbox, Skeleton, VisuallyHidden } from '@erase/ui';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { copy } from '@/copy/en';
 import { useDeleteNow, useDeletion, useRequestDeletion, useUndoDeletion } from '@/lib/deletion';
 import { formatDay } from '@/lib/format';
+import { useSignOut } from '@/lib/session';
 import { ErrorNotice } from './ErrorNotice';
+import { PageHead } from './PageHead';
 
 export const GOOGLE_PERMISSIONS_URL = 'https://myaccount.google.com/permissions';
 
@@ -41,10 +44,8 @@ export function YourDataScreen() {
 
   return (
     <div className="page">
-      <div className="page-head">
-        <h1>{copy.yourData.title}</h1>
-        <p className="page-sub">{copy.yourData.sub}</p>
-      </div>
+      {/* In the header, whatever state the rest of the screen is in, so signing out never depends on it loading. */}
+      <PageHead title={copy.yourData.title} sub={copy.yourData.sub} actions={<SignOutButton />} />
       {query.isPending ? (
         <div role="status" className="stack">
           <VisuallyHidden>{copy.common.loading}</VisuallyHidden>
@@ -58,6 +59,16 @@ export function YourDataScreen() {
         <Paused deletion={query.data} onUndone={() => setUndone(true)} />
       )}
     </div>
+  );
+}
+
+function SignOutButton() {
+  const router = useRouter();
+  const signOut = useSignOut();
+  return (
+    <Button variant="secondary" loading={signOut.isPending} onClick={() => signOut.mutate(undefined, { onSettled: () => router.replace('/') })}>
+      {copy.common.signOut}
+    </Button>
   );
 }
 

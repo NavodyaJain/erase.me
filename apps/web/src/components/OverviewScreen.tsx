@@ -10,6 +10,8 @@ import { DraftOutcomes } from './DraftOutcomes';
 import { ErrorNotice } from './ErrorNotice';
 import { type NextAction, nextActions, summarise } from '@/lib/tracking';
 import { isScanActive, useCompanies, useCreateDrafts, useInboxes, useKeep, useLatestScan, useRequests } from '@/lib/hooks';
+import { Brand } from './Brand';
+import { PageHead } from './PageHead';
 
 type Filter = 'all' | 'likely' | 'possible' | 'kept';
 
@@ -108,13 +110,15 @@ export function OverviewScreen() {
 
   return (
     <div className="page">
-      <div className="page-head">
-        <h1>{copy.overview.title}</h1>
-        <p className="page-sub">
-          {live.length ? `${copy.overview.foundAcross(live.length)} · ` : ''}
-          {copy.overview.sub}
-        </p>
+      <div className="phone-brand-row">
+        <Brand />
+        {live.length ? (
+          <Link href="/connect" className="inbox-pill" data-attention={live.some((i) => i.status === 'error')}>
+            {plural(live.length, 'inbox', 'inboxes')}
+          </Link>
+        ) : null}
       </div>
+      <PageHead title={copy.overview.title} sub={`${live.length ? `${copy.overview.foundAcross(live.length)} · ` : ''}${copy.overview.sub}`} />
 
       <div className="cards" aria-label={copy.overview.title}>
         <Card padded aria-label={copy.overview.cards.companies}>

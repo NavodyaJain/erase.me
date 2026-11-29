@@ -157,10 +157,11 @@ test('signing out leaves no personal data on the device, and the offline page st
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     localStorage.setItem('erase.test', 'x');
-    for (const name of ['erase-test-private', 'erase-shell-v1']) await (await caches.open(name)).put('/overview', new Response('E2E Bank e2e.user@example.com'));
+    for (const name of ['erase-test-private', 'erase-shell-v2']) await (await caches.open(name)).put('/overview', new Response('E2E Bank e2e.user@example.com'));
   });
-  await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(expect.arrayContaining(['erase-shell-v1', 'erase-test-private']));
+  await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(expect.arrayContaining(['erase-shell-v2', 'erase-test-private']));
 
+  await page.getByRole('navigation', { name: copy.nav.main }).getByRole('link', { name: copy.nav.yourData }).click();
   await page.getByRole('button', { name: copy.common.signOut }).click();
   await page.waitForURL(`${WEB}/`);
   // The sign-in page may load a public script after the clear, and the worker caches it again. That is allowed (F14-AC3 is

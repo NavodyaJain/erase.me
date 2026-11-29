@@ -126,8 +126,8 @@ describe('install', () => {
   it('precaches the offline page, the icons and the offline page’s own scripts and styles, and does not skip waiting', async () => {
     const w = boot(staticOk);
     await w.lifecycle('install');
-    expect([...(w.c.stores.get('erase-shell-v1')?.keys() ?? [])].sort()).toEqual(['/brand/favicon.svg', '/brand/icon-192.png', '/brand/icon-512.png', '/brand/logo-wordmark-light.svg', '/manifest.webmanifest', '/offline']);
-    expect([...(w.c.stores.get('erase-static-v1')?.keys() ?? [])].sort()).toEqual(['/_next/static/chunks/app.js', '/_next/static/css/app.css']);
+    expect([...(w.c.stores.get('erase-shell-v2')?.keys() ?? [])].sort()).toEqual(['/brand/favicon.svg', '/brand/icon-192.png', '/brand/icon-512.png', '/brand/logo-wordmark-light.svg', '/manifest.webmanifest', '/offline']);
+    expect([...(w.c.stores.get('erase-static-v2')?.keys() ?? [])].sort()).toEqual(['/_next/static/chunks/app.js', '/_next/static/css/app.css']);
     expect(w.self.skipWaiting).not.toHaveBeenCalled(); // an update waits for the person to accept the prompt
   });
 
@@ -189,7 +189,7 @@ describe('fetch', () => {
     await w.lifecycle('activate');
     const res = await w.request('/_next/static/chunks/missing.js');
     expect(res?.status).toBe(500);
-    expect([...(w.c.stores.get('erase-static-v1')?.keys() ?? [])]).toEqual([]);
+    expect([...(w.c.stores.get('erase-static-v2')?.keys() ?? [])]).toEqual([]);
   });
 
   it('after a whole session of requests, the caches still hold only static files', async () => {
@@ -275,7 +275,7 @@ describe('activate and messages', () => {
     await w.c.api.open('some-other-cache');
     await w.lifecycle('install');
     await w.lifecycle('activate');
-    expect([...w.c.stores.keys()].sort()).toEqual(['erase-shell-v1', 'erase-static-v1']);
+    expect([...w.c.stores.keys()].sort()).toEqual(['erase-shell-v2', 'erase-static-v2']);
     expect(w.self.clients.claim).toHaveBeenCalled();
   });
 
@@ -292,8 +292,8 @@ describe('activate and messages', () => {
     await w.lifecycle('install');
     await w.c.api.open('some-other-cache');
     await w.message({ type: 'CLEAR_CACHES' });
-    expect([...w.c.stores.keys()].sort()).toEqual(['erase-shell-v1', 'erase-static-v1']);
-    expect([...(w.c.stores.get('erase-shell-v1')?.keys() ?? [])]).toEqual(['/offline']); // no icons or manifest
+    expect([...w.c.stores.keys()].sort()).toEqual(['erase-shell-v2', 'erase-static-v2']);
+    expect([...(w.c.stores.get('erase-shell-v2')?.keys() ?? [])]).toEqual(['/offline']); // no icons or manifest
   });
 });
 
@@ -309,7 +309,7 @@ describe('after sign-out: the offline page stays (F14-AC2) and nothing personal 
   const used = async () => {
     const w = boot(staticOk);
     await w.lifecycle('install');
-    for (const name of ['erase-shell-v1', 'erase-static-v1', 'something-else']) await (await w.c.api.open(name)).put('/overview', new Response('PERSONAL: a name'));
+    for (const name of ['erase-shell-v2', 'erase-static-v2', 'something-else']) await (await w.c.api.open(name)).put('/overview', new Response('PERSONAL: a name'));
     return w;
   };
 
