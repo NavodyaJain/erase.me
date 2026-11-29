@@ -97,6 +97,8 @@ process. The suite never reuses a running server, because the database is recrea
 
 ## Keeping it deterministic
 - No fixed sleeps: tests wait for what the user would see (web-first assertions) or poll a condition.
+- Where the screen shows a change before the server has it (the Keep this switch), wait for the response before reloading or leaving: a reload cancels the request.
+- After sign-out the service worker may cache public static files again. Assert that nothing personal is left, not that there are no caches.
 - One worker, one database, wiped before every test, and no retries, so a flaky test fails and gets fixed.
 - The auth rate limit (30 a minute per address) is raised for this stack only, because every test signs in again.
 - The one thing staged at the network is `real_send_blocked`: the e2e stack always has the test sender, so the refusal
@@ -110,6 +112,15 @@ pnpm --filter @erase/web e2e:build
 $env:NEXT_PUBLIC_API_URL = 'http://localhost:4100'; $env:NEXT_DIST_DIR = '.next-e2e'
 1..5 | ForEach-Object { pnpm --filter @erase/web exec playwright test; if (-not $?) { "run $_ failed" } }
 ```
+
+A CI runner has 2 CPUs. To imitate it on Windows, limit the PowerShell session before running (the browser and both
+servers inherit it), with one spec repeated:
+```powershell
+(Get-Process -Id $PID).ProcessorAffinity = 3                                  # CPUs 0 and 1
+pnpm --filter @erase/web exec playwright test e2e/edge-cases.spec.ts --repeat-each=10 --output=$env:TEMP\pw-run1
+```
+Give each run its own `--output`, or the next run deletes the failed test's trace. Do not raise `--workers`: all tests
+share one database that each test wipes.
 
 ## CI
 The `e2e` job in `.github/workflows/ci.yml` runs on every push to `main` and every `phase-*` branch, and on pull requests.
