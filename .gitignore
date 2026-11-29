@@ -27,3 +27,8 @@ apps/web/next-env.d.ts
 apps/web/.next-e2e/
 apps/web/test-results/
 apps/web/playwright-report/
+
+# Audit screenshots stay local; docs/audit/TRACEABILITY.md is tracked
+docs/audit/app/
+docs/audit/boards/
+docs/audit/side-by-side/
