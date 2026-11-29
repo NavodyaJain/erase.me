@@ -9,7 +9,11 @@ import { authed, buildHarness, connectInbox, signIn, type Harness, type Session 
 import { PURGE_EVERY_MS, purgeTask } from '../purge/purge.service.js';
 
 const DAY = 24 * 60 * 60 * 1000;
-const BASE = new Date('2026-11-22T10:00:00Z');
+/**
+ * The app clock starts at the real time, not at a fixed date: the purge functions and sign-in compare the end of the undo
+ * period with the database's clock, so a fixed date makes these tests fail for good once it is seven days in the past.
+ */
+const BASE = new Date(Math.floor(Date.now() / 1000) * 1000);
 
 let t: TestDb;
 let h: Harness;
