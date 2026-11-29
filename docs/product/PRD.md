@@ -1,8 +1,8 @@
 # Erase.me — Product Requirements Document (PRD)
 
-Version 1.0 · 2026-11-17 · Owner: Navodya
+Version 1.1 · 2026-11-29 · Owner: Navodya
 Audience: product, design, engineering and AI coding agents. Read this with `docs/architecture/TRD.md`.
-Anything marked **[ASSUMPTION]** is a proposal to confirm. Anything marked **[OPEN]** is an unresolved question.
+Anything marked **[ASSUMPTION]** is a proposal to confirm. Anything marked **[OPEN]** is an unresolved question. Anything marked **(planned)** is agreed but not built. Build order is in `docs/ROADMAP.md`; decisions are in `docs/adr/`.
 
 ---
 
@@ -51,19 +51,24 @@ This is a portfolio product built to demonstrate product management, plus hands-
 - No legal advice, no promise of deletion, no guarantee of compliance by companies.
 - No selling or sharing of user data. No ads.
 - No automatic sending without user approval.
+- No reading of message bodies or replies at launch. An opt-in, on-device body scan is only a possible future experiment with its own privacy review (ADR 0006).
 - No monetisation in v1.
 
 ### 4.3 Product principles
 1. **User approves every outbound request.** Nothing is sent without an explicit action.
 2. **Read-only by default.** Gmail access is the minimum needed. Company names and dates are kept, not email text.
 3. **Honest wording.** We say "likely holds", "may have", "looks unused". We never state as fact what we infer.
-4. **Be honest about limits.** For lenders/brokers who may have to keep records by law, we say "Must keep" and never promise deletion.
+4. **Be honest about limits.** Two cases, never merged (ADR 0007): **"Needed for your account"** (an account the person needs; no request is offered) and **"May have to keep records"** (lenders, brokers and others that may be required to retain data; a request is allowed with hedged wording **(planned)**). Neither ever carries a promise of deletion.
 5. **Evidence before features.** Each phase ends in a gate.
 6. **Fair public data.** Registry rates only show for companies with 10 or more requests. No user is identifiable.
 
 ### 4.4 Wording rules (mandatory in all UI, emails, docs)
 - Use: "likely holds", "may have", "looks unused", "may have to keep records", "Honored means the company confirmed deletion in writing".
 - Never use: "will delete", "guaranteed", "your data is safe", "leaked" as a fact (use "may have shared"). 
+- An answer from a company is the user's own report. Show it as "Reported by you"; in lists use "Reported erased", "Reported refused" and "Reported: needs information". Never show a bare "Deleted" as a fact.
+- A late request is offered a "Follow up", politely. Never "chase", and never a claim that a deadline was missed.
+- Confidence is "Likely" or "Possible"; activity is "Looks in use" or "Looks unused", and is a hint from message dates.
+- Consent copy says that sending permission is asked for too; never describe the connection as read-only without saying that.
 - Sentence case. No exclamation marks, no emoji, no hype words.
 - Anything that is sample data is labelled "sample data".
 
@@ -80,6 +85,8 @@ This is a portfolio product built to demonstrate product management, plus hands-
 
 Features beyond the thin slice (Money, KYC ranking, Aliases, public leaderboard, admin/support tooling in production) return when their trigger happens (section 9).
 
+Where the build stands (2026-11-29): most of Phase 1 is built, but its gate is not met (nothing has been sent for real). Reply tracking and the answer the user reports (completing the tracker), the day-30 follow-up (listed in Phase 3, built early) and account deletion are also built. Phases 0 and 2 have no record yet. `docs/ROADMAP.md` places every feature.
+
 ---
 
 ## 6. Surfaces
@@ -87,10 +94,10 @@ Features beyond the thin slice (Money, KYC ranking, Aliases, public leaderboard,
 | Surface | URL | Audience | Backend |
 | --- | --- | --- | --- |
 | Marketing landing | erase.me (apps/web, public routes) | Visitors | Core API (leaderboard data) |
-| User app | app.erase.me (apps/web) | Signed-in users | Core API |
-| Admin | admin.erase.me (apps/admin) | Owner/operators. Includes ticket handling | Core API (admin routes) |
-| Help center | support.erase.me (apps/support) | Users. Docs, guides, raise and follow tickets | Static content + Core API (tickets) |
-| Product site | product.erase.me (apps/product) | Public readers. Roadmap, research, case studies, build log, decisions | None. Static |
+| User app | app.erase.me (apps/web) | Signed-in users: overview, requests, inboxes, "Your data" | Core API |
+| Admin **(planned)** | admin.erase.me (apps/admin) | Owner/operators: performance, users, directory and content CMS, operations, support inbox, roles, audit log (F11) | Core API (admin routes) |
+| Help center **(planned)** | support.erase.me (apps/support) | Users. Docs, guides, report a problem, follow tickets (F12) | Static Markdown + Core API (tickets) |
+| Public product website **(planned)** | product.erase.me (apps/product) | Public readers. Roadmap, research, case studies, build log, decisions (F13) | None. Static Markdown |
 
 Design reference: the Claude design canvas, 34 boards (landing, 8 phone screens, 7 desktop app screens, 8 admin, 5 support, 5 product). Screen file names are listed in `docs/agents/design-agent.md`.
 
@@ -108,7 +115,7 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 **Rules**
 - Sign-in identifies the user. Inbox connection is a separate, explicit consent step per inbox (incremental authorization).
 - Gmail access is read-only plus send (send is used only when the user approves a request). **[ASSUMPTION]** scopes: `gmail.readonly` and `gmail.send`. See TRD section 7 for verification impact.
-- Show a plain-language panel: "What we read / What we keep / What we never do".
+- Show a plain-language panel: "What we read / What we keep / What we use later / What we never do". It says that permission to send is asked for now and used only after an approval.
 - Disconnect revokes the token immediately and stops scans for that inbox.
 - While the app is in Google test mode, only allow-listed test users can connect (up to 100).
 
@@ -127,7 +134,13 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - Detect sign-up, welcome, receipt, invoice, OTP-free account emails by sender domain, subject and headers (including `List-Unsubscribe`). Only metadata and minimal signals are persisted: company, category, first seen, last seen, signal types. Email bodies are not stored.
 - A company has a canonical record (name, domains, category, grievance contact, source of contact).
 - Scan is resumable and idempotent. Progress is shown (percent and count found).
-- Category set: loan app, wallet/payments, broker/investing, credit, e-commerce, travel, streaming, education, social, SaaS, other.
+- Category set: loan app, wallet/payments, broker/investing, credit, e-commerce, travel, streaming, education, social, SaaS, account provider, games, other.
+- Confidence: **Likely** with a welcome, receipt or transactional signal, or two kinds of signal; **Possible** with only bulk-mail headers or only a verification message.
+- Activity hint, for any company: **Looks in use** with a receipt or transactional message in the last 90 days (`ACTIVITY_RECENT_DAYS`); **Looks unused** when nothing has arrived for over 365 days (`ACTIVITY_OLD_DAYS`); otherwise none. It changes nothing the user can do.
+- **Keep this:** the user can mark a company to keep. No request is offered for it, and one in progress cannot be approved or sent until it is cleared.
+- A sender not in the directory is listed with a placeholder name and no contact. Email delivery services are never listed as companies.
+- The company list updates as a scan progresses.
+- **(planned)** "Not mine", correcting and merging companies.
 
 **AC**
 - F2-AC1: Scan of a 10-year inbox completes in the background and streams progress; the UI never blocks.
@@ -141,6 +154,9 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 
 **Rules**
 - Actions are ranked: renewals soon, high-risk inactive companies, drafts awaiting approval, replies needing the user, possible leak.
+- Today only the actions whose features exist are shown, in this order: reconnect an inbox that lost access, drafts and follow-up drafts to approve, replies to read and requests reported as needing information, follow-ups due, then connect an inbox or choose companies.
+- Until F4 and F5 exist, Money and Risk show "Not available yet" and link nowhere. Control counts every request ever sent, and notes how many the user reported erased.
+- Navigation holds only what exists: Overview, Requests, Inboxes, Your data.
 - Phone and desktop layouts both supported (see design).
 
 **AC**
@@ -152,43 +168,69 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - As a user I see subscriptions and autopays with yearly total, renewal date and a "looks unused" hint, and a link to cancel.
 
 **Rules**
-- "Looks unused" is a hint: no recent product emails from that company in the last N days **[ASSUMPTION]** N = 90 and only for subscriptions.
+- "Looks unused" for a subscription is a hint: no recent product emails from that company in the last N days **[ASSUMPTION]** N = 90. It is separate from the company activity hint in F2.
 - Never claim certainty. Cancel links come from the company catalog or unsubscribe headers; Erase.me does not cancel for the user in v1. **[OPEN]** scope of cancellation help.
 
 **AC**
 - F4-AC1: Total per year is the sum of annualised costs; the calculation method is shown on tap.
 - F4-AC2: Each "looks unused" chip carries a text label and an explanation sentence.
 
-### F5 — Exposure / KYC (Risk) — **Deferred to after Phase 3 (basic version in Phase 1 list)**
+### F5 — Exposure / KYC (Risk) and the Aadhaar map **(planned)**
 **Stories**
 - As a user I see which companies likely hold Aadhaar, PAN, selfie or bank statements, ranked by risk.
+- As a user I see an Aadhaar map, and I can say where I gave it, confirm an entry, and record that a company confirmed it.
 
 **Rules**
-- Holdings are inferred from category and signals (for example loan app onboarding emails). They are labelled "likely".
-- Risk levels: High (sensitive document and inactive 6+ months), Medium, Low, **Must keep** (broker/lender that may have to keep records).
-- Must keep: the request is still allowed, but UI says "May have to keep records" and no deletion is promised.
+- Sources are message headers (category and signals) and the user's word. Message bodies and reply text are never read for this (ADR 0006).
+- Aadhaar map statuses, each shown with its source:
+  - **likely**: inferred from headers.
+  - **you-said**: the user says they gave it to this company.
+  - **confirmed**: the user has checked and confirms it. **[OPEN]** the exact difference from you-said.
+  - **company-confirmed**: the user reports that the company confirmed it. Shown as "Reported by you"; never read from reply text.
+- No Aadhaar number, part of a number, document or image is stored.
+- Other holdings are inferred from category and signals and labelled "likely".
+- Risk levels: High (sensitive document and inactive 6+ months), Medium, Low.
+- Two flags sit beside the level (ADR 0007): **Needed for your account** (no request is offered) and **May have to keep records** (a request is allowed; the screen says "May have to keep records" and promises no deletion).
+- Not in launch scope: an opt-in body scan. It is a possible future experiment, analysed on the user's own device only, and needs its own privacy review.
+- **[OPEN]** which phase the Aadhaar map ships in.
 
 **AC**
-- F5-AC1: No screen states that a company "has" a document as fact.
-- F5-AC2: Must keep companies never show a "will delete" message.
+- F5-AC1: No screen states that a company "has" a document as fact; every status shows its source.
+- F5-AC2: A company flagged "Needed for your account" or "May have to keep records" never shows a "will delete" message.
+- F5-AC3: No Aadhaar number or part of one is stored or accepted in any field.
+- F5-AC4: No status is derived from a message body or a reply's text.
+- F5-AC5: "company-confirmed" can only be set by the user and is labelled as their report.
 
 ### F6 — Approve requests (Control)
 **Stories**
 - As a user I review a drafted request, edit it, and approve it for sending from my Gmail.
 - As a user I can approve a batch, but I see each draft.
+- As a user, when a company only takes requests through a web form, I copy the draft there and say that I submitted it.
 
 **Rules**
-- Draft is generated by the AI service from a template grounded in the DPDP Act (Section 12 erasure), the user's identity details, the company's grievance contact, and the data we think they hold. The draft cites the section and asks for written confirmation within 30 days.
+- The draft is a **polite request, not a demand**, because the rights provisions are notified to commence later. It names the user and the inbox email, says what the company likely or may hold, asks for erasure and optionally a short summary of the data held, hopes for a written reply within 30 days (never a deadline), and says it is also made under any erasure process in the company's privacy policy.
+- The section numbers and the commencement date sit in one paragraph behind a verification flag. While unverified, the draft shows an `[OPEN]` line that approval and sending refuse.
+- Today the draft comes from a fixed template. **(planned)** Drafting by the AI service, grounded in retrieved legal text with citations (TRD 7), under the same wording rules and gate.
+- Templates, legal wording and the company directory are to be managed in a CMS **(planned, ADR 0008)**.
 - The user must see To, Subject, Body before sending. The send is a deliberate action.
-- Identity details used: name and the inbox email only. No ID numbers are put into requests by default.
-- Send via Gmail API from the user's inbox, into a labelled thread so replies can be tracked.
-- Bounces are detected and surfaced; the company contact is flagged in admin.
+- Identity details used: name and the inbox email only. No ID numbers are put into requests, and text containing one is refused.
+- **Web-form companies:** the draft is copy-only. "Mark as submitted" records it; nothing is sent.
+- **Company's own deletion page:** when the directory has one, it is shown before a request by email.
+- **Needed for your account:** no request is offered. **May have to keep records (planned):** a request is allowed; the draft acknowledges that records may have to be kept and asks which, why and for how long.
+- **Keep this** (F2) blocks approval and sending.
+- Send via Gmail API from the user's inbox; replies are followed by the stored thread id. No Gmail label is applied (it would need a scope not requested).
+- **Real sending is off by default.** It needs all of: switched on for the environment, verified legal wording, a per-user daily cap, and a directory entry that is not fictional. Real follow-ups also need the follow-up wording signed off. Anything else is a clearly labelled test send or is refused.
+- A request can be closed before sending.
+- **(planned)** Bounces are detected and surfaced; the company contact is flagged in admin.
 
 **AC**
 - F6-AC1: No request is ever sent without a recorded user approval event (timestamp, draft hash).
 - F6-AC2: A draft edit changes the draft hash and requires approval again.
 - F6-AC3: A request sent shows as Sent within 10 seconds, with Gmail thread id stored.
-- F6-AC4: If the company's grievance contact is unknown, the draft is blocked and the user is told why; admin gets a task to find the contact.
+- F6-AC4: If the company's grievance contact is unknown, the draft is blocked and the user is told why; admin gets a task to find the contact **(task planned)**.
+- F6-AC5: "Needed for your account" companies cannot be drafted, approved or sent. "May have to keep records" companies can, and the screen and draft promise no deletion **(planned)**.
+- F6-AC6: A real send is refused unless every real-send condition holds; a test send says that nothing left the computer.
+- F6-AC7: A web-form request is never emailed.
 
 ### F7 — Tracker, replies, follow-ups, proof pack (Control)
 **Stories**
@@ -199,8 +241,10 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - Status machine: `drafted → approved → sent → reply_received → (replied_deleted | replied_info_requested | replied_refused) → closed`, with `no_reply` when nothing has arrived by the follow-up day; plus `bounced`. `reply_received` means a message from someone else arrived on the sent thread (found from headers only). The outcome (`replied_*`) is **set by the user**: Confirmed erased, Refused, Needs more info, or No answer yet. Erase.me never infers it, and it is shown as "Reported by you". An automatic reply (out-of-office and similar) is recorded with its own "Automatic reply" label; it does not change the status and does not stop the follow-up clock.
 - Reply classification (**Phase 3**; Phase 2 has none, and the user sets the outcome): the AI service labels a reply as Deleted, Asked for more information, Refused, or Other. Only the label, a confidence score and short signal tags are stored. **[ASSUMPTION / DECISION PROPOSED]** The reply text is processed in memory and never persisted. The user can always open the actual reply in their own Gmail.
 - Low-confidence labels (confidence below 0.7 **[ASSUMPTION]**) go to the admin review queue and show as "Replied" to the user until confirmed.
+- `no_reply` is set on the follow-up day for every sent request with no reply, whether or not a follow-up can be prepared. The list shows reported answers as "Reported erased", "Reported refused" or "Reported: needs information".
+- A web-form request is `sent` once the user marks it submitted; its replies are not checked, and its follow-up is copy-only.
 - Day-30 rule (`FOLLOWUP_AFTER_DAYS`): if there is no reply at day 30, "Follow up?" is shown with a hedged draft prepared for the user. The user approves the exact draft, with the same hash approval, idempotency and Keep-this and must-keep checks as the first request. One follow-up per request (`FOLLOWUP_MAX`), shown in the app only, no day-14 nudge.
-- Proof pack: a PDF with request text, send time, company contact, replies' labels and timestamps, and a hash of each draft. It contains no email text beyond what the user already approved.
+- **(planned)** Proof pack: a PDF with request text, send time, company contact, replies' labels and timestamps, and a hash of each draft. It contains no email text beyond what the user already approved.
 
 **AC**
 - F7-AC1: Status changes are append-only events with actor and timestamp.
@@ -248,7 +292,8 @@ Page title wording: "How companies respond to deletion requests". Avoid "violati
 3. Time window: rolling 12 months, plus all-time on the methodology page.
 4. Count a request only if it was approved and sent by a real user, and the company had the full 30 days (or replied earlier). Requests younger than 30 days with no reply are "In progress", not "No reply".
 5. Exclude requests where the grievance contact bounced or was wrong (that is our failure, not the company's) and requests the user cancelled. Show the exclusion counts on the methodology page.
-6. Treat "Must keep" categories separately: a refusal citing legal retention is shown as "Refused, citing legal retention", not as a failure.
+6. Treat "May have to keep records" companies separately: a refusal citing legal retention is shown as "Refused, citing legal retention", not as a failure.
+   **[OPEN]** Outcomes today are the user's own reports and must not be published as facts about a company. Before any public rate, decide what evidence "Confirmed deletion in writing" needs.
 7. Label as "self-selected sample": results reflect Erase.me users, not all customers.
 8. A visible methodology page is linked from every leaderboard view: definitions, thresholds, exclusions, limitations, version, last updated.
 9. Before the DPDP provisions on data principal rights are in force, say so on the page; do not imply a legal deadline has been missed. **[OPEN]** verify the current status of the Act's commencement and the Rules from official sources before launch.
@@ -277,26 +322,38 @@ Sections: sticky nav, hero with animated product card, results band with scroll 
 Rules: content visible by default; animations are progressive enhancements; respects `prefers-reduced-motion`; no layout shift; sample data is labelled.
 AC: Lighthouse accessibility and best-practices at 95+ **[ASSUMPTION target]**; the page works with JavaScript animations disabled.
 
-### F11 — Admin (admin.erase.me)
-Screens: Overview, Requests, Tickets, Ticket detail, Companies, Users, Look up a user, Audit log.
+### F11 — Admin (admin.erase.me) **(planned)**
+Screens: Overview, Performance, Requests, Operations, Support inbox, Ticket detail, Companies (directory CMS), Content (CMS), Users, Look up a user, Roles, Audit log.
 Capabilities:
 - Overview: test cohort stats, needs-attention queue, request status distribution, system health.
-- Requests: filter, review low-confidence labels, mark bounced, send day-30 follow-ups, fix contacts.
-- Tickets: queue, assign, reply, solve, saved replies. Support agents work inside admin.
-- Companies: directory with grievance contact, verification date, request count, honored rate (hidden under 10).
+- Performance: how the product and its jobs are doing (section 10 measures and system health). **[OPEN]** exact measures.
+- Requests: filter, review low-confidence labels, mark bounced, see follow-ups due, fix contacts. **Admin never sends a request or follow-up**: only the user approves and sends (4.3.1).
+- Operations: queues and background jobs, bounces, stuck or unknown-outcome sends. **[OPEN]** full scope.
+- Support inbox and tickets: queue, assign, reply, solve, saved replies, including reports raised from the app. Support agents work inside admin.
+- Directory CMS: companies with grievance contact or web form, source, verification date, own deletion page, the two retention flags, request count, honored rate (hidden under 10).
+- Content CMS: request templates and legal wording, versioned; unverified wording cannot be published for sending.
 - Users: masked IDs and emails; **reveal** requires a reason and is logged; reveal expires after 10 minutes.
-- Audit log: every view and change of user data by people and jobs. Append-only. Exportable.
-Rules: SSO with 2FA and IP allowlist; roles (Owner, Operator, Support agent) enforced in the API; masked by default; admins can never read email content because it is not stored.
+- Roles: who can do what. **[OPEN]** final list (start: Owner, Operator, Support agent).
+- Audit log: every **view** and change of user data by people and jobs. Append-only. Exportable.
+Rules: SSO with 2FA and IP allowlist; roles enforced in the API; masked by default; admins can never read email content because it is not stored.
 
-### F12 — Help center and tickets (support.erase.me)
-Screens: Help home, Docs article, Guides/blog listing, Raise a ticket, My tickets.
+**AC**
+- F11-AC1: Every admin view of a user's data writes an audit entry before the data is returned.
+- F11-AC2: No admin route can send a request or a follow-up.
+- F11-AC3: Publishing legal wording is an owner action, logged, with a version.
+
+### F12 — Support: help center, report a problem, tickets **(planned)**
+Screens: Help home, Docs article, Guides/blog listing, Report a problem (raise a ticket), My tickets; the support inbox is in admin (F11).
 - Docs and guides are static content (Markdown/MDX) with search.
+- "Report a problem" is reachable from the app and the help centre. **[OPEN]** whether it opens a ticket or sends email at first.
 - Raising a ticket requires sign-in. Ticket has topic, subject, details, optional request id. A warning says never to include passwords, OTPs or ID numbers.
 - My tickets shows only the user's own tickets and the thread. Replies also go by email.
 - Ticket handling happens only in admin.
 AC: a ticket is visible to its author and to authorised admin roles only.
 
-### F13 — Product site (product.erase.me)
+### F13 — Public product website (product.erase.me) **(planned)**
+**[OPEN]** confirm this is the public website meant in ADR 0009; the marketing landing page stays F10.
+
 Pages: Home, Roadmap, Research, Case study, Build log (with decisions).
 - Static, no login, no tracking.
 - Interviews are published only with written consent, anonymised, as themes and short quotes; no raw transcripts.
@@ -311,7 +368,7 @@ Pages: Home, Roadmap, Research, Case study, Build log (with decisions).
 **Rules**
 - The user app (app.erase.me) is installable. Admin and the product site are not required to be installable. support.erase.me may be, as a later option.
 - App name "Erase.me", short name "Erase", standalone display, theme colour `#2F55F4`, background `#F5F6F8`, start URL `/`, icons 192, 512 and maskable.
-- The service worker caches only the static app shell (pages' structure, fonts, icons) and an offline page. It never caches API responses or any personal data, and the cache is cleared on logout.
+- The service worker caches only the static app shell (pages' structure, fonts, icons) and an offline page. It never caches API responses or any personal data. On logout everything is cleared except the public offline page and its files, so the offline screen still works.
 - An offline screen explains that connection is needed and shows no stale personal data.
 - iPhone has no automatic install prompt: show a short in-app hint ("Tap Share, then Add to Home Screen") once, dismissible, not repeated more than once every 30 days.
 - Notifications: email is the primary channel and always sent. Web push is optional, opt-in only after the user has sent a request, and contains no personal content (for example "A company replied. Open Erase.me."). On iPhone, push works only for the installed app on supported iOS versions.
@@ -324,6 +381,26 @@ Pages: Home, Roadmap, Research, Case study, Build log (with decisions).
 - F14-AC4: Sign-in and inbox connection succeed in the installed app on a real Android phone and a real iPhone.
 - F14-AC5: A push notification never contains company names, email addresses or request text.
 
+### F15 — Your data and account deletion
+**Stories**
+- As a user I see what Erase.me holds about me and can delete it.
+- As a user who changes my mind I can undo within a set time, or delete at once.
+
+**Rules**
+- A "Your data" screen says what is held, what deleting does, and what is not touched: copies of sent requests in the user's own Gmail, and requests already sent to companies.
+- "Delete my data" starts an undo period (`ACCOUNT_PURGE_AFTER_DAYS`, 7). At once Google is asked to remove access to each inbox; reply checks, follow-ups and sending stop; only "Your data" works.
+- If Google does not confirm removal, the user is told to remove access in their Google account settings.
+- Undo restores the account and its data; inboxes must be connected again. "Delete now" skips the wait.
+- After the period only a record with no personal data remains.
+
+**AC**
+- F15-AC1: During the undo period nothing is checked, drafted or sent for the user.
+- F15-AC2: Undo works inside the period and not after it.
+- F15-AC3: After deletion no email address, name or Google id, nor a hash of one, remains.
+- F15-AC4: Deleting one user's data changes no other user's data.
+- F15-AC5: The screen says that Gmail copies are not touched, before and after deletion.
+- F15-AC6: A revoke that Google did not confirm is shown to the user.
+
 ---
 
 ## 8. Data the product handles
@@ -335,11 +412,14 @@ Pages: Home, Roadmap, Research, Case study, Build log (with decisions).
 | Sender domain, company, category, first/last seen, signal types | Yes | Per user |
 | Email bodies, attachments, full subject lines | No | Processed transiently only |
 | Request drafts and approved text | Yes | User-approved content |
-| Reply label, confidence, signal tags, timestamp | Yes | Reply text not stored |
+| Reply metadata: message id, time, sender domain, whether automatic | Yes | Reply text, subject and address not stored or fetched |
+| The user's reported answer; follow-up drafts | Yes | Their own report and approved text |
+| Reply label, confidence, signal tags, timestamp | Planned (Phase 3) | Needs a new decision: classifying means reading reply text |
+| Aadhaar map status, source and date per company | Planned | No number, document or image |
 | Support ticket text | Yes | User-provided |
 | Audit log | Yes | No personal content, only references |
 
-Retention: "Delete my data" (the existing delete-account flow) can be undone for 7 days (`ACCOUNT_PURGE_AFTER_DAYS`), with polling, follow-ups and sending paused for that user meanwhile, or the person can choose "Delete now". After that all personal data is deleted; only a tombstone row with no personal data (no email and no hash of it) remains. Detected companies are deleted 30 days after an inbox is disconnected (`INBOX_RETENTION_DAYS`). Earlier assumption, now met: on user account deletion, personal data is deleted within 30 days; aggregated registry counts are kept in anonymised form. **[OPEN]** retention after inbox disconnect without account deletion (default: keep detected companies for 30 days, then delete).
+Retention: "Delete my data" (F15) can be undone for 7 days (`ACCOUNT_PURGE_AFTER_DAYS`), or the person can choose "Delete now". After that all personal data is deleted; only a tombstone row with no personal data (no email and no hash of it) remains. Detected companies are deleted 30 days after an inbox is disconnected (`INBOX_RETENTION_DAYS`), except those a request was made about, which stay with the inbox address removed. Closed requests are kept unless `REQUEST_RETENTION_DAYS` is set. If aggregated registry counts are built, they must be anonymised and may outlive an account.
 
 ## 9. Deferred features and triggers
 
@@ -351,6 +431,7 @@ Retention: "Delete my data" (the existing delete-account flow) can be undone for
 | Aliases and leak trace | Core flow proven |
 | Public leaderboard | 10+ requests per company |
 | Hindi and other languages | Test users ask |
+| Opt-in, on-device body scan for the Aadhaar map (experiment) | Its own privacy review is done and the header-based map proves too thin |
 
 ## 10. Success metrics (proposals to adjust after Phase 0)
 
@@ -384,12 +465,16 @@ Report real numbers, including bad ones.
 
 1. Whether exposure profile (documents) is visible to the user in Phase 1 or only after Phase 3.
 2. Whether Aliases ship in the first public MVP (current answer: no).
-3. Retention after inbox disconnect.
+3. ~~Retention after inbox disconnect.~~ Decided: 30 days (section 8).
 4. Own RAG over a curated legal corpus versus a small fixed legal context (current plan: curated corpus in `services/ai/data`).
 5. Cancellation help scope (links only versus guided steps).
 6. Exact DPDP rule dates and the Data Protection Board process; verify with official sources.
 7. Whether companies should be able to see their own (private) dashboard before the public listing goes live.
-8. Reply handling: confirm that reply text is processed in memory only (proposed decision in F7).
+8. Reply handling: today reply text is not fetched at all. A Phase 3 classifier would have to read it: decide whether to, given ADR 0006.
+9. Aadhaar map: which phase it ships in, and the difference between "you-said" and "confirmed".
+10. Registry: what evidence lets a user-reported outcome count publicly (F9b rule 6).
+11. Is the "public product website" F13, and is the landing page (F10) separate?
+12. Admin: measures for "Performance", scope of "Operations", the role list; and whether "Report a problem" starts as email.
 
 ## 13. Legal and compliance notes (not legal advice)
 
