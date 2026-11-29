@@ -32,6 +32,6 @@ No forbidden phrases; every claim traceable to a source or labelled as sample; r
 
 ## Leaderboard and compliance wording
 - The leaderboard measures how companies respond to requests sent through Erase.me. It is not a legal compliance rating. Never write "compliant", "non-compliant", "violating", "illegal" or "breaking the law" about a company.
-- Use the neutral labels: "Confirmed deletion in writing", "Replied, did not confirm deletion", "Asked for more information", "Refused, citing legal retention", "No reply after 30 days".
+- Use the neutral labels of PRD F9b, each with "reported by users" where it is a user's report, with sample size and date range. Never "honored".
 - Every leaderboard view carries: sample size, date range, "self-selected sample", the disclaimer "Based on requests sent through Erase.me. This is not a legal finding or a compliance rating." and a link to the methodology page.
 - Write the methodology page (definitions, thresholds, exclusions, limitations, version) and the company right-of-reply and corrections page. Send both to legal review before publishing.

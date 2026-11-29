@@ -14,13 +14,15 @@ Each file here is a self-contained brief for one AI coding agent. Paste the rele
 | Content | `content-agent.md` | `apps/product` and `apps/support` content, landing copy, wording |
 
 ## Build order
-1. **Infra** sets up local stack, CI skeleton, env schema. **Design** exports tokens.
-2. **Backend** scaffolds the core API: config, DB, migrations for core tables, auth, audit, OpenAPI. **Frontend** builds `packages/ui` from tokens.
-3. **AI** builds the service skeleton with `/healthz`, extraction and draft endpoints behind fixtures. **QA** builds the fake Gmail server.
-4. **Phase 1 vertical slice**: connect inbox, scan, company list, draft, approve, send, tracker (PRD F1, F2, F6, F7, F3 minimal).
-5. **Phase 2**: admin (F11) minimum, help center (F12), landing (F10), registry (F9) with sample data.
-6. **Phase 3**: reply classification, day-30 follow-ups, proof pack, results on product site.
-7. Deferred features only when their trigger in PRD section 9 happens.
+`docs/ROADMAP.md` is the build order, with each stage's dependencies. Every PRD feature is in launch scope (ADR 0010). The PRD phases (0 Validate, 1 Thin slice, 2 Test users, 3 Decide) are validation gates; use only those names for phases, and the roadmap's stage numbers for build work.
+
+1. Portfolio site (F13): its own track, starting now.
+2. Make the thin slice real (Gate 1: a real send from the owner's inbox).
+3. Value features: Money, Risk and KYC, Aadhaar map. Build the legal pages early.
+4. Staging deployment, then test users (Gate 2; needs Gate 0 and the legal pages).
+5. While test users run: aliases and leak trace, admin and CMS, support, landing page, notifications, proof pack, bounce detection, AI service
+   (may start at Gate 1), registry and methodology.
+6. Success metrics, hardening and production deployment, results published (Gate 3), then launch.
 
 ## Shared rules for every agent
 1. Read `docs/product/PRD.md` and `docs/architecture/TRD.md` first. If a brief and those documents disagree, stop and report the conflict.

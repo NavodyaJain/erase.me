@@ -31,7 +31,7 @@ Next.js App Router, React, TypeScript strict, Tailwind with tokens, Radix primit
 4. `apps/admin`: sign-in (SSO), Overview, Requests (review labels), Tickets, Companies, Users (masked + reveal), Audit log.
 5. `apps/support`: Help home, Docs article, Guides listing, Raise a ticket, My tickets.
 6. `apps/product`: Home, Roadmap, Research, Case study, Build log.
-7. Deferred screens: Money, Exposure, Aliases, Registry in app after their triggers.
+7. Money, Exposure and the Aadhaar map, Aliases and Registry screens, in the order of `docs/ROADMAP.md`. All are in launch scope.
 
 ## Done when
 Matches the design at 390, 768 and 1440 widths; axe has zero serious issues; Lighthouse accessibility ≥ 95; Playwright flows pass against the fake Gmail stack; no console errors; no hard-coded colours.

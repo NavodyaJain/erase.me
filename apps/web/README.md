@@ -1,6 +1,6 @@
 # app.erase.me (web)
 The user product (PWA): sign in, connect inboxes, see which companies may hold your data, and draft, approve and send requests.
-Talks only to `services/api` through `@erase/api-client` (no hand-written fetch). No direct calls to `services/ai`. The app has Connect, Overview, Requests (with replies, the answer the person reports, web-form submission and the follow-up) and Your data (delete with an undo period); Money, KYC exposure, Aliases and Registry are deferred.
+Talks only to `services/api` through `@erase/api-client` (no hand-written fetch). No direct calls to `services/ai`. The app has Connect, Overview, Requests (with replies, the answer the person reports, web-form submission and the follow-up) and Your data (delete with an undo period); Money, KYC exposure, Aliases and Registry are not built yet (`docs/ROADMAP.md`).
 
 ## Run it
 ```
