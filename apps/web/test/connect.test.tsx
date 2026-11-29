@@ -139,7 +139,8 @@ describe('Connect: inboxes and scan progress', () => {
   it('starts a scan from the button, and shows the right message when the inbox is not connected', async () => {
     const { api } = renderApp(<ConnectScreen />, { 'GET /v1/inboxes': { body: { inboxes: [INBOX] } }, [scanKey]: { body: SCAN() }, [`POST /v1/inboxes/${INBOX.id}/scan`]: problem(409, 'inbox_not_connected') });
     await userEvent.click(await screen.findByRole('button', { name: copy.connect.scanAgain }));
-    expect((await screen.findByRole('alert')).textContent).toBe(ERROR_MESSAGES.inbox_not_connected);
+    const alert = await screen.findByRole('alert');
+    for (const words of [copy.connect.scanStartFailed, ERROR_MESSAGES.inbox_not_connected, copy.connect.scanRetry]) expect(alert.textContent).toContain(words);
     expect(api.calls(`POST /v1/inboxes/${INBOX.id}/scan`)).toHaveLength(1);
   });
 
@@ -199,6 +200,81 @@ describe('Connect: after Google sends the person back', () => {
       [`POST /v1/inboxes/${INBOX.id}/scan`]: problem(409, 'inbox_not_connected'),
     });
     expect(await screen.findByText(ERROR_MESSAGES.inbox_not_connected)).toBeTruthy();
+  });
+
+  const scanPost = (id: string) => `POST /v1/inboxes/${id}/scan`;
+  const queued = { status: 202, body: SCAN({ status: 'queued', progressPct: 0, foundCount: 0 }) };
+  const rowOf = (email: string) => screen.getByText(email).closest('li') as HTMLElement;
+
+  it('when the first scan fails to start, says so beside that inbox, and the retry starts it', async () => {
+    resetNav('/connect', '?inbox=connected');
+    let started = false;
+    const { api, container } = renderApp(<ConnectScreen />, {
+      'GET /v1/inboxes': { body: { inboxes: [{ ...INBOX, lastScanAt: null }] } },
+      [scanKey]: () => (started ? { body: SCAN({ foundCount: 4 }) } : problem(404, 'not_found')),
+      [scanPost(INBOX.id)]: (_r, n) => {
+        if (n === 1) return problem(503, 'not_ready'); // fails once
+        started = true;
+        return queued;
+      },
+    });
+    expect(await screen.findByText(copy.connect.scanStartFailed)).toBeTruthy();
+    const row = within(rowOf(INBOX.email));
+    expect(row.getByText(copy.connect.scanStartFailed)).toBeTruthy();
+    expect(row.getByText(ERROR_MESSAGES.not_ready)).toBeTruthy();
+    expect(screen.getAllByText(ERROR_MESSAGES.not_ready)).toHaveLength(1); // said once, where it happened
+    expect(findViolations(container.textContent ?? '')).toEqual([]);
+    expect((await axe(container)).violations).toEqual([]);
+    expect(api.calls(scanPost(INBOX.id))).toHaveLength(1); // not retried by itself
+
+    await userEvent.click(row.getByRole('button', { name: copy.connect.scanRetry }));
+    expect(await screen.findByText('Scan finished · 4 companies')).toBeTruthy();
+    expect(screen.queryByText(copy.connect.scanStartFailed)).toBeNull();
+    expect(api.calls(scanPost(INBOX.id))).toHaveLength(2);
+    expect(api.calls(scanPost(INBOX.id))[1]?.headers.get('x-csrf-token')).toBe(ME.csrfToken);
+  });
+
+  it('shows the failure only on the inbox it happened to', async () => {
+    resetNav('/connect', '?inbox=connected');
+    const other = { ...INBOX, id: 'inb_01J8Z3K9M2Q7R6T5V4W3X2Y1ZB', email: 'second.mail@example.com', lastScanAt: null };
+    renderApp(<ConnectScreen />, {
+      'GET /v1/inboxes': { body: { inboxes: [{ ...INBOX, lastScanAt: null }, other] } },
+      [scanKey]: problem(404, 'not_found'),
+      [`GET /v1/inboxes/${other.id}/scan`]: problem(404, 'not_found'),
+      [scanPost(INBOX.id)]: problem(503, 'not_ready'),
+      [scanPost(other.id)]: queued, // the later start succeeds, which must not hide the earlier failure
+    });
+    expect(await screen.findByText(copy.connect.scanStartFailed)).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(within(rowOf(INBOX.email)).getByText(copy.connect.scanStartFailed)).toBeTruthy();
+    expect(within(rowOf(other.email)).queryByText(copy.connect.scanStartFailed)).toBeNull();
+  });
+
+  it('shows the scan, not the failure, when the scan did start although the answer was lost', async () => {
+    resetNav('/connect', '?inbox=connected');
+    let tried = false;
+    renderApp(<ConnectScreen />, {
+      'GET /v1/inboxes': { body: { inboxes: [{ ...INBOX, lastScanAt: null }] } },
+      [scanKey]: () => (tried ? { body: SCAN({ foundCount: 4 }) } : problem(404, 'not_found')),
+      [scanPost(INBOX.id)]: () => {
+        tried = true;
+        return problem(503, 'not_ready');
+      },
+    });
+    expect(await screen.findByText('Scan finished · 4 companies')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(copy.connect.scanStartFailed)).toBeNull());
+  });
+
+  it('a scan started with the button that fails offers the same retry', async () => {
+    const { api } = renderApp(<ConnectScreen />, {
+      'GET /v1/inboxes': { body: { inboxes: [INBOX] } },
+      [scanKey]: { body: SCAN() },
+      [scanPost(INBOX.id)]: (_r, n) => (n === 1 ? problem(429, 'rate_limited') : queued),
+    });
+    await userEvent.click(await screen.findByRole('button', { name: copy.connect.scanAgain }));
+    await userEvent.click(await screen.findByRole('button', { name: copy.connect.scanRetry }));
+    await waitFor(() => expect(api.calls(scanPost(INBOX.id))).toHaveLength(2));
+    await waitFor(() => expect(screen.queryByText(copy.connect.scanStartFailed)).toBeNull());
   });
 
   it('does not scan an inbox that already has a scan', async () => {

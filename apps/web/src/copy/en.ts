@@ -75,6 +75,8 @@ export const copy = {
     scanAgain: 'Scan again',
     scanProgress: 'Scanning',
     scanFailed: 'The scan did not finish. Try again.',
+    scanStartFailed: 'The scan may not have started',
+    scanRetry: 'Try the scan again',
     needsReconnect: 'Google no longer allows access to this inbox. Disconnect it and connect it again.',
     seeWhatWeFound: 'See what we found',
     disconnect: 'Disconnect',

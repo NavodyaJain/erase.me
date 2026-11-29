@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { API, chooseAndOpen, copy, draftFor, expect, firstRequestId, resolveOpenLine, test, toOverview } from './helpers';
+import { API, chooseAndOpen, copy, draftFor, expect, firstRequestId, resolveOpenLine, signIn, test, toOverview } from './helpers';
 import { ERROR_MESSAGES } from '../src/copy/errors';
 
 const WEB = 'http://localhost:3100';
@@ -39,6 +39,26 @@ test.describe('companies that are not offered', () => {
     await expect(page.getByText(ERROR_MESSAGES.no_contact)).toBeVisible();
     await expect(page.getByRole('link', { name: copy.overview.draft.review })).toHaveCount(0);
   });
+});
+
+test('a first scan that fails to start says so beside the inbox, and the retry works', async ({ page }) => {
+  await signIn(page);
+  // Fail the first start only, before it reaches the API.
+  let failures = 0;
+  await page.route('**/v1/inboxes/*/scan', async (route) => {
+    if (route.request().method() === 'POST' && failures === 0) {
+      failures += 1;
+      await route.abort('connectionfailed');
+    } else await route.continue();
+  });
+  await page.goto('/connect');
+  await page.getByRole('button', { name: copy.connect.add }).click();
+  await page.waitForURL('**/connect?inbox=connected');
+  await expect(page.getByText(copy.connect.scanStartFailed)).toBeVisible();
+  await page.getByRole('button', { name: copy.connect.scanRetry }).click();
+  await expect(page.getByText('Scan finished · 4 companies')).toBeVisible();
+  await expect(page.getByText(copy.connect.scanStartFailed)).toHaveCount(0);
+  expect(failures).toBe(1);
 });
 
 async function draftFor2(page: Page, company: string): Promise<void> {
