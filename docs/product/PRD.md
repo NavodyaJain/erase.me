@@ -1,6 +1,6 @@
 # Erase.me — Product Requirements Document (PRD)
 
-Version 1.4 · 2026-11-29 · Owner: Navodya
+Version 1.5 · 2026-11-29 · Owner: Navodya
 Audience: product, design, engineering and AI coding agents. Read this with `docs/architecture/TRD.md`.
 Anything marked **[ASSUMPTION]** is a proposal to confirm. Anything marked **[OPEN]** is an unresolved question. Anything marked **(planned)** is agreed but not built. Build order is in `docs/ROADMAP.md`; decisions are in `docs/adr/`.
 
@@ -311,7 +311,7 @@ Page title wording: "How companies respond to deletion requests". Avoid "honored
    Outcomes are users' reports, never published as facts about a company: always with "reported by users", the sample size and the dates.
 7. Label as "self-selected sample": results reflect Erase.me users, not all customers.
 8. A visible methodology page is linked from every leaderboard view: definitions, thresholds, exclusions, limitations, version, last updated.
-9. Before the DPDP provisions on data principal rights are in force, say so on the page; do not imply a legal deadline has been missed. The Rules' start dates are in section 13; **[OPEN]** verify the Act's section-level start dates before launch.
+9. Before the DPDP provisions on data principal rights are in force (about 13 May 2027, section 13), say so on the page; do not imply a legal deadline has been missed.
 10. No individual user, request or email content is ever published.
 
 **Right of reply and corrections:**
@@ -481,7 +481,7 @@ Report real numbers, including bad ones.
 | Gmail restricted scope needs Google verification and a security assessment | Test users run in test mode; launching beyond 100 users needs verification, planned in the hardening stage |
 | Companies ignore requests | Still a finding; the follow-up and registry are the product |
 | Users do not trust inbox access | Read-only, explicit panel, no email text kept, easy disconnect |
-| DPDP enforcement dates unconfirmed **[OPEN]** | Verify against official sources before any date appears in copy |
+| A wrong DPDP date or section in copy | Use only the dates verified in section 13, with "about" where the notice gives no calendar date; the citation stays gated until the owner has read it |
 | Admin/support access to personal data | Least privilege, masking, reasoned reveal, audit log |
 | Leaderboard read as a legal compliance finding; defamation or unfair-practice claims | Measure responses, not compliance; neutral labels; methodology, right of reply, corrections, legal review before going public |
 | Misclassification of replies | Confidence threshold, human review, user can see the original in Gmail |
@@ -495,7 +495,7 @@ Report real numbers, including bad ones.
 3. ~~Retention after inbox disconnect.~~ Decided: 30 days (section 8).
 4. Own RAG over a curated legal corpus versus a small fixed legal context (current plan: curated corpus in `services/ai/data`).
 5. Cancellation help scope (links only versus guided steps).
-6. DPDP dates: the Rules' dates are recorded in section 13. Still open: the Act's section-level start dates (Gazette ID CG-DL-E-14112025-267647) and the Data Protection Board process.
+6. ~~DPDP commencement dates.~~ Verified from the Gazette (section 13). These dates do not describe the Data Protection Board complaint process, which is still to be checked before any copy mentions it.
 7. Whether companies should be able to see their own (private) dashboard before the public listing goes live.
 8. ~~Reply handling.~~ Decided: opt-in, memory only (ADR 0012).
 9. ~~Aadhaar map stage and statuses.~~ Decided: F5, ADR 0006.
@@ -515,7 +515,17 @@ Report real numbers, including bad ones.
 | 4 | One year after publication | - |
 | 3, 5 to 16, 22 and 23 | Eighteen months after publication | 13 May 2027 |
 
-These are dates for the **Rules** only. The start dates of the **Act's sections** are **[OPEN]**: still to be verified from Gazette ID CG-DL-E-14112025-267647. Until then `STATUTE_CITATION.verified` stays false, and no draft or page states a section's start date.
+**Rule 14** (in the eighteen-month group): companies must publish how a Data Principal can make a rights request, and the period for responding to grievances is not to exceed 90 days.
+
+**DPDP Act, 2023: commencement** (verified from the Gazette by the owner on 2026-11-29). Notification G.S.R. 843(E), dated 13 November 2025, Gazette ID CG-DL-E-14112025-267647.
+
+| Sections of the Act | Start | Date |
+| --- | --- | --- |
+| 1(2), 2, 18 to 26, 35, 38 to 43, 44(1) and 44(3) | On publication | - |
+| 6(9) and 27(1)(d) | One year after publication | - |
+| 3 to 5, 6(1) to 6(8) and 6(10), 7 to 10, 11 to 17, 27 except 27(1)(d), 28 to 34, 36, 37, 44(2) | Eighteen months after publication | About 13 May 2027 (the notice gives no calendar date) |
+
+The rights provisions (sections 11 to 14) are in the eighteen-month group: write **"about"** with that date. `STATUTE_CITATION.verified` stays false until the owner has read the citation paragraph; until then drafts carry no section number or date.
 
 - Section 12 of the DPDP Act, 2023 covers the right to correction and erasure; Section 13 the right of grievance redressal. Verify current text and rule status before publishing copy.
 - Erase.me itself processes personal data and must act as a careful data fiduciary/processor: consent, purpose limitation, data minimisation, security safeguards, breach process, grievance contact for Erase.me itself, privacy policy and terms before any external user.

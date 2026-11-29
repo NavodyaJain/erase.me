@@ -62,7 +62,7 @@ users are invited and nothing, including the portfolio site, says the need is co
 | --- | --- | --- |
 | P0.1 | Run 8 to 10 interviews; log each | Owner |
 | P0.2 | Send 5 requests by hand from your own Gmail; log every reply | Owner |
-| P0.3 | Verify DPDP wording and commencement dates. Rules dates are recorded (PRD section 13); **the Act's section start dates are still to be verified** | Owner |
+| P0.3 | Verify DPDP wording and commencement dates. **Dates done** (Act and Rules, PRD section 13). Left: read the citation paragraph and the draft wording | Owner |
 | P0.4 | Write down whether the need is confirmed, and on what evidence | Owner |
 
 **Keep filled logs outside the repository.** Use codes, never names, email addresses, phone numbers, company contacts, ID
@@ -115,7 +115,7 @@ Depends on: nothing.
 | 1.7 | Installable app and offline page | F14 | 1.1 | Partly (device checks in 2A) |
 | 1.8 | "Not mine" | F2-AC3 | 1.2 | To do |
 | 1.9 | Real contacts through the directory: local catalog file, each with source and date. **No lender or broker until 2.2** | F2, F6, ADR 0007 | - | Owner |
-| 1.10 | Verified legal wording (`STATUTE_CITATION.verified` stays false until then); request wording reviewed; follow-up wording signed off | F6, F7 | P0.3 | Owner |
+| 1.10 | Read the citation paragraph, then flip `STATUTE_CITATION.verified` (dates verified, PRD section 13); request wording reviewed; follow-up wording signed off | F6, F7 | P0.3 | Owner |
 | 1.11 | Turn on real sending for the owner only | F6 | 1.9, 1.10 | Owner |
 | 1.12 | **Gate 1:** a real send from your own inbox; full flow works, reply seen | §5 | 1.11 | To do |
 
