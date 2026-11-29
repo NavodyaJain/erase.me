@@ -48,6 +48,10 @@ export function useStartScan() {
       void queries.invalidateQueries({ queryKey: ['scan', inboxId] });
       void queries.invalidateQueries({ queryKey: ['inboxes'] });
     },
+    // An answer that did not arrive does not mean the scan did not start: look again, so a running one is shown.
+    onError: (_error, inboxId) => {
+      void queries.invalidateQueries({ queryKey: ['scan', inboxId] });
+    },
   });
 }
 

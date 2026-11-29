@@ -3,7 +3,7 @@
 import { Alert, Button, buttonClass, Card, Skeleton, VisuallyHidden } from '@erase/ui';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { copy } from '@/copy/en';
 import { ConsentPanel } from './ConsentPanel';
 import { ErrorNotice } from './ErrorNotice';
@@ -18,6 +18,8 @@ export function ConnectScreen() {
   const params = useSearchParams();
   const justConnected = params.get('inbox') === 'connected';
   const autoStarted = useRef(new Set<string>());
+  // Which automatic starts failed, per inbox: one start's failure must not be lost when another succeeds.
+  const [autoFailed, setAutoFailed] = useState<ReadonlyMap<string, unknown>>(new Map());
 
   // Right after Google sends the person back, scan any inbox that has never been scanned (once each).
   useEffect(() => {
@@ -25,10 +27,10 @@ export function ConnectScreen() {
     for (const inbox of inboxes.data) {
       if (inbox.status === 'connected' && inbox.lastScanAt === null && !autoStarted.current.has(inbox.id)) {
         autoStarted.current.add(inbox.id);
-        startScan.mutate(inbox.id);
+        startScan.mutateAsync(inbox.id).catch((error: unknown) => setAutoFailed((failed) => new Map(failed).set(inbox.id, error)));
       }
     }
-    // startScan.mutate is stable and the ref guards repeats, so only the inputs below matter.
+    // startScan.mutateAsync is stable and the ref guards repeats, so only the inputs below matter.
   }, [justConnected, inboxes.data]);
 
   const list = inboxes.data ?? [];
@@ -62,7 +64,18 @@ export function ConnectScreen() {
         ) : (
           <ul className="list">
             {live.map((inbox) => (
-              <InboxRow key={inbox.id} inbox={inbox} />
+              <InboxRow
+                key={inbox.id}
+                inbox={inbox}
+                autoStartError={autoFailed.get(inbox.id)}
+                onRetried={() =>
+                  setAutoFailed((failed) => {
+                    const rest = new Map(failed);
+                    rest.delete(inbox.id);
+                    return rest;
+                  })
+                }
+              />
             ))}
           </ul>
         )}
@@ -72,7 +85,6 @@ export function ConnectScreen() {
 
       <div className="stack">
         {startConnect.isError ? <ErrorNotice error={startConnect.error} /> : null}
-        {startScan.isError ? <ErrorNotice error={startScan.error} /> : null}
         <div className="row">
           <Button variant="primary" loading={startConnect.isPending || startConnect.isSuccess} onClick={connect}>
             {startConnect.isPending || startConnect.isSuccess ? copy.connect.redirecting : live.length ? copy.connect.addAnother : copy.connect.add}

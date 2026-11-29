@@ -17,7 +17,8 @@ Set `NEXT_PUBLIC_API_URL` (see `.env.example`). The API's `WEB_ORIGIN` must be t
 ## PWA rules (F14)
 - Installable: manifest with the brand icons (copied from `packages/ui` by `scripts/sync-brand.mjs`, not committed twice).
 - `public/sw.js` is hand-written. It caches the static shell only: the offline page, icons and hashed `_next/static` files. It never caches API responses or the HTML of any page: navigations go to the network and fall back to `/offline`; other origins (the API) are not handled at all.
-- A new worker waits until the person accepts "Update available". On sign-out the app sends `CLEAR_CACHES` and clears its own storage keys (`erase.*`), so no personal data is left on the device.
+- A new worker waits until the person accepts "Update available".
+- On sign-out (and after "Delete now") the app clears its own storage keys (`erase.*`), removes every cached entry that is not a public file, and sends `CLEAR_CACHES`. The worker deletes everything except the public offline page and its files, which it refreshes in place, so the offline screen still works and no personal data is left on the device (F14-AC2, F14-AC3).
 - iPhone has no install prompt, so a short hint shows once and at most every 30 days.
 - The worker is registered in production builds only. Sign-in inside the installed app on a real Android phone and iPhone (F14-AC4) is a manual check before release.
 

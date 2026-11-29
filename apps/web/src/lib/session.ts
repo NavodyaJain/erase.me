@@ -8,7 +8,7 @@ import { useApi } from './providers';
 export const STORAGE_PREFIX = 'erase.';
 
 /**
- * Removes everything this app stored in the browser and asks the service worker to drop its caches (F14-AC3).
+ * Removes everything personal this app stored in the browser and asks the service worker to clear its caches (F14-AC3).
  * The app stores no personal data; this keeps it that way even if a key was written for a harmless reason.
  */
 export async function clearLocalState(env: {
@@ -25,7 +25,25 @@ export async function clearLocalState(env: {
   const worker = env.worker ?? safe(() => navigator.serviceWorker?.controller) ?? null;
   worker?.postMessage({ type: 'CLEAR_CACHES' });
   const cacheStorage = env.caches ?? safe(() => window.caches);
-  if (cacheStorage) await Promise.all((await cacheStorage.keys()).map((k) => cacheStorage.delete(k)));
+  if (cacheStorage) await Promise.all((await cacheStorage.keys()).map((name) => removePersonal(cacheStorage, name)));
+}
+
+/** The public files the offline screen is made of: the same for everyone. */
+const isPublicFile = (path: string): boolean => path === '/offline' || path.startsWith('/_next/static/') || path.startsWith('/brand/');
+
+/**
+ * The page removes everything that is not a public file itself, so nothing personal stays even if no worker is running
+ * (F14-AC3). A cache that is not the worker's is deleted whole. The worker's own caches keep their public files, so the
+ * offline screen still works (F14-AC2) whichever of the two finishes first.
+ */
+async function removePersonal(storage: CacheStorage, name: string): Promise<void> {
+  if (!/^erase-(shell|static)-/.test(name)) {
+    await storage.delete(name);
+    return;
+  }
+  const cache = await storage.open(name);
+  const others = (await cache.keys()).filter((request) => !isPublicFile(new URL(request.url).pathname));
+  await Promise.all(others.map((request) => cache.delete(request)));
 }
 
 function safe<T>(fn: () => T): T | undefined {

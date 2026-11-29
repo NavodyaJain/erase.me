@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { API, chooseAndOpen, copy, draftFor, expect, firstRequestId, resolveOpenLine, test, toOverview } from './helpers';
+import { API, chooseAndOpen, copy, draftFor, expect, firstRequestId, resolveOpenLine, signIn, test, toOverview } from './helpers';
 import { ERROR_MESSAGES } from '../src/copy/errors';
 
 const WEB = 'http://localhost:3100';
@@ -39,6 +39,26 @@ test.describe('companies that are not offered', () => {
     await expect(page.getByText(ERROR_MESSAGES.no_contact)).toBeVisible();
     await expect(page.getByRole('link', { name: copy.overview.draft.review })).toHaveCount(0);
   });
+});
+
+test('a first scan that fails to start says so beside the inbox, and the retry works', async ({ page }) => {
+  await signIn(page);
+  // Fail the first start only, before it reaches the API.
+  let failures = 0;
+  await page.route('**/v1/inboxes/*/scan', async (route) => {
+    if (route.request().method() === 'POST' && failures === 0) {
+      failures += 1;
+      await route.abort('connectionfailed');
+    } else await route.continue();
+  });
+  await page.goto('/connect');
+  await page.getByRole('button', { name: copy.connect.add }).click();
+  await page.waitForURL('**/connect?inbox=connected');
+  await expect(page.getByText(copy.connect.scanStartFailed)).toBeVisible();
+  await page.getByRole('button', { name: copy.connect.scanRetry }).click();
+  await expect(page.getByText('Scan finished · 4 companies')).toBeVisible();
+  await expect(page.getByText(copy.connect.scanStartFailed)).toHaveCount(0);
+  expect(failures).toBe(1);
 });
 
 async function draftFor2(page: Page, company: string): Promise<void> {
@@ -129,7 +149,7 @@ test('when real sending is not available, send says so and the request stays uns
   await expect(page.getByRole('listitem').filter({ hasText: 'E2E Bank' }).getByText(copy.labels.requestStatus.approved, { exact: true })).toBeVisible();
 });
 
-test('signing out leaves no personal data in caches or storage on the device', async ({ page }) => {
+test('signing out leaves no personal data on the device, and the offline page still works', async ({ page, context }) => {
   await toOverview(page);
   await expect(page.getByText('E2E Bank', { exact: true })).toBeVisible();
   // Something to clear: the worker's own shell cache (waited for, so it cannot be written after the clear), a stored key,
@@ -137,7 +157,7 @@ test('signing out leaves no personal data in caches or storage on the device', a
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     localStorage.setItem('erase.test', 'x');
-    await (await caches.open('erase-test-private')).put('/overview', new Response('E2E Bank e2e.user@example.com'));
+    for (const name of ['erase-test-private', 'erase-shell-v1']) await (await caches.open(name)).put('/overview', new Response('E2E Bank e2e.user@example.com'));
   });
   await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(expect.arrayContaining(['erase-shell-v1', 'erase-test-private']));
 
@@ -158,14 +178,21 @@ test('signing out leaves no personal data in caches or storage on the device', a
         }
       }
       return {
-        cleared: (await caches.keys()).filter((n) => n === 'erase-shell-v1' || n === 'erase-test-private'),
-        notStatic: paths.filter((p) => !/^\/(_next\/static|brand)\//.test(p)),
+        planted: (await caches.keys()).filter((n) => n === 'erase-test-private'),
+        offlinePage: paths.includes('/offline'),
+        notPublic: paths.filter((p) => p !== '/offline' && !/^\/(_next\/static|brand)\//.test(p)),
         personal,
         keys: Object.keys(localStorage).filter((k) => k.startsWith('erase.')),
         session: Object.keys(sessionStorage),
       };
     });
-  await expect.poll(device).toEqual({ cleared: [], notStatic: [], personal: [], keys: [], session: [] });
+  await expect.poll(device).toEqual({ planted: [], offlinePage: true, notPublic: [], personal: [], keys: [], session: [] });
+  // F14-AC2: with the network gone, the offline screen still shows, with nothing personal on it.
+  await context.setOffline(true);
+  await page.goto('/overview').catch(() => undefined);
+  await expect(page.getByRole('heading', { name: copy.offline.title })).toBeVisible();
+  expect((await page.textContent('body')) ?? '').not.toMatch(/E2E|@example\.com/);
+  await context.setOffline(false);
   const databases = await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
   expect(databases).toEqual([]);
   // The signed-in screens are no longer reachable.

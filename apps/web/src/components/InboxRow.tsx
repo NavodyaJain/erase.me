@@ -4,11 +4,15 @@ import type { Inbox } from '@erase/contracts';
 import { Alert, Button, Chip, ProgressBar } from '@erase/ui';
 import { useState } from 'react';
 import { copy, plural } from '@/copy/en';
+import { describeError } from '@/copy/errors';
 import { ErrorNotice } from './ErrorNotice';
 import { isScanActive, useDisconnectInbox, useLatestScan, useStartScan } from '@/lib/hooks';
 
-/** One connected inbox: its scan (with progress, polled while running), scan and disconnect actions. */
-export function InboxRow({ inbox }: { inbox: Inbox }) {
+/**
+ * One connected inbox: its scan (with progress, polled while running), scan and disconnect actions. `autoStartError` is
+ * why the first scan, started by the screen, failed to start; `onRetried` tells the screen it has been dealt with.
+ */
+export function InboxRow({ inbox, autoStartError, onRetried }: { inbox: Inbox; autoStartError?: unknown; onRetried?: () => void }) {
   const scan = useLatestScan(inbox.id);
   const startScan = useStartScan();
   const disconnect = useDisconnectInbox();
@@ -16,6 +20,12 @@ export function InboxRow({ inbox }: { inbox: Inbox }) {
   const latest = scan.data;
   const active = isScanActive(latest?.status);
   const connected = inbox.status === 'connected';
+  // A failed start from the button always shows. A failed automatic one is dropped once a scan turns out to exist.
+  const startError: unknown = startScan.isPending ? null : startScan.isError ? startScan.error : latest ? null : (autoStartError ?? null);
+  const retryScan = () => {
+    onRetried?.();
+    startScan.mutate(inbox.id);
+  };
 
   return (
     <li>
@@ -57,9 +67,16 @@ export function InboxRow({ inbox }: { inbox: Inbox }) {
         </div>
       ) : null}
 
-      {startScan.isError ? (
+      {startError && connected ? (
         <div style={{ marginTop: 'var(--space-3)' }}>
-          <ErrorNotice error={startScan.error} />
+          <Alert tone="warn" title={copy.connect.scanStartFailed}>
+            <p>{describeError(startError).message}</p>
+            <div className="row" style={{ marginTop: 'var(--space-2)' }}>
+              <Button variant="secondary" onClick={retryScan}>
+                {copy.connect.scanRetry}
+              </Button>
+            </div>
+          </Alert>
         </div>
       ) : null}
 
