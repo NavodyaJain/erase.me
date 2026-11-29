@@ -153,11 +153,14 @@ describe('scan window and cap (item 6)', () => {
   it('applies SCAN_WINDOW_YEARS as an after: date, counted from the day the scan was created', async () => {
     const windowed = await buildHarness(t, { envOverrides: { SCAN_WINDOW_YEARS: '3' } });
     try {
-      await scanWith(windowed, 'win3', [msg('1', 'hi@win3.example', 'Welcome')]);
-      // The scan is stamped with the database clock when it is created, so the expected date follows today's date.
-      const today = new Date();
-      expect(windowed.gmail.queries[0]).toBe(buildScanQuery(3, today));
-      expect(windowed.gmail.queries[0]).toContain(`after:${today.getUTCFullYear() - 3}/`);
+      const { inboxId } = await scanWith(windowed, 'win3', [msg('1', 'hi@win3.example', 'Welcome')]);
+      // The scan is stamped with the database clock when it is created. Compare with that stamp, not with a time read
+      // afterwards, which can fall on the next day.
+      const { rows } = await t.owner.query<{ created_at: Date }>('SELECT created_at FROM scans WHERE inbox_id = $1', [inboxId]);
+      expect(rows).toHaveLength(1);
+      const createdAt = rows[0]?.created_at as Date;
+      expect(windowed.gmail.queries[0]).toBe(buildScanQuery(3, createdAt));
+      expect(windowed.gmail.queries[0]).toContain(`after:${createdAt.getUTCFullYear() - 3}/`);
     } finally {
       await windowed.app.close();
     }

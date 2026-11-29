@@ -3,6 +3,10 @@ on:
   pull_request:
   push:
     branches: [main, "phase-*"]
+  # Once a day on the default branch (main), the same jobs, so a test that starts failing with the date shows up as its own
+  # red run and not in the middle of someone's pull request. 02:30 UTC.
+  schedule:
+    - cron: "30 2 * * *"
 jobs:
   js:
     runs-on: ubuntu-latest

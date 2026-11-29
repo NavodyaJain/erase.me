@@ -123,6 +123,6 @@ Give each run its own `--output`, or the next run deletes the failed test's trac
 share one database that each test wipes.
 
 ## CI
-The `e2e` job in `.github/workflows/ci.yml` runs on every push to `main` and every `phase-*` branch, and on pull requests.
+The `e2e` job in `.github/workflows/ci.yml` runs on every push to `main` and every `phase-*` branch, on pull requests, and once a day on `main` (02:30 UTC, so a date-dependent failure shows up on its own).
 It installs only Chromium (cached), runs `pnpm --filter @erase/web e2e` (every file in `apps/web/e2e`, so a new spec is
 picked up by itself), and uploads the report and traces when it fails. The `js` job runs the guard and controls tests.
