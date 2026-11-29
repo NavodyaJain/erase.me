@@ -3,7 +3,7 @@
 import { createIdempotencyKey, isApiError, isStaleDraft, type Outcome } from '@erase/api-client';
 import type { CompanyItem, RequestView } from '@erase/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useApi } from './providers';
 
 export const SCAN_POLL_MS = 1500;
@@ -18,7 +18,8 @@ export function useInboxes() {
 /** The latest scan of an inbox, or null if it has none yet. Polls while a scan is running (the page never blocks). */
 export function useLatestScan(inboxId: string) {
   const api = useApi();
-  return useQuery({
+  const queries = useQueryClient();
+  const scan = useQuery({
     queryKey: ['scan', inboxId],
     queryFn: async () => {
       try {
@@ -30,6 +31,13 @@ export function useLatestScan(inboxId: string) {
     },
     refetchInterval: (query) => (isScanActive(query.state.data?.status) ? SCAN_POLL_MS : false),
   });
+  // The company list follows the scan: it is read again each time the scan's state or count is seen to change, the first time
+  // included, because the list may have been read before the scan got that far.
+  const progress = scan.data ? `${scan.data.status}:${scan.data.foundCount}` : null;
+  useEffect(() => {
+    if (progress !== null) void queries.invalidateQueries({ queryKey: ['companies'] });
+  }, [progress, queries]);
+  return scan;
 }
 
 export function useStartScan() {

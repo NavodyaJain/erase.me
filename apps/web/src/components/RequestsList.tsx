@@ -9,7 +9,7 @@ import { formatDay } from '@/lib/format';
 import { useRequests } from '@/lib/hooks';
 import { ErrorNotice } from './ErrorNotice';
 import { StatusChip } from './RequestParts';
-import { type Filter, matches, summarise } from '@/lib/tracking';
+import { type Filter, isUnsent, matches, summarise } from '@/lib/tracking';
 
 const FILTERS: readonly Filter[] = ['all', 'needs_you', 'waiting', 'erased'];
 
@@ -51,6 +51,13 @@ export function RequestsList() {
       <div className="page-head">
         <h1>{copy.requests.title}</h1>
         <p className="page-sub">{copy.requests.sub}</p>
+        {items.some((r) => isUnsent(r.status)) ? (
+          <div className="row">
+            <Link href="/requests/review" className={buttonClass('primary')}>
+              {copy.requests.reviewTitle}
+            </Link>
+          </div>
+        ) : null}
       </div>
       {items.length > 0 ? (
         <>
