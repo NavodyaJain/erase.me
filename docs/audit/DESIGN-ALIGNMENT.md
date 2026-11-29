@@ -34,6 +34,21 @@
 
 **Neither "blocks use" row is a screen fault.** One is the missing contact path (roadmap 1.9 and 3A.7), the other the statute gate waiting for the owner (1.10).
 
+## Owner decisions (2026-11-29) and fix progress
+The table below is the audit as found at `7078aef`. It is not rewritten as fixes land; this section records what changed.
+
+- The board's brand mark is the right one: **G1.6** is a fault.
+- Every **unintended** row is a fault to fix, except the kept differences in ADR 0016 (G1.1, G2.2, G2.3, G3.2, G4.4, G4.8, G4.13).
+
+| Pull request | Row | Result |
+| --- | --- | --- |
+| `fix/design-shell` | G1.1 | Fixed: no app bar; the phone overview has the brand and inbox pill; "Sign out" is on "Your data" (kept difference, ADR 0016) |
+| | G1.2 | Fixed: an icon above each tab label, from the boards' icon set (home, send, mail, lock) |
+| | G1.3 | Kept: only screens that exist are listed (PRD F3) |
+| | G1.4 | Partly: the side bar now has icons and the brand. Counts and the inbox list are not built, and **no roadmap item builds them** |
+| | G1.5 | Fixed: full-width title bar on desktop for every screen; the Requests "Review and send" action sits in it. Connect's buttons move with `fix/design-connect`; the Overview action is not built (G3.12) |
+| | G1.6 | Fixed: the mark in the app, the icons and the favicon is the boards' tile with one bar |
+
 ## Differences
 
 ### G1 App shell and navigation (every signed-in screen)
