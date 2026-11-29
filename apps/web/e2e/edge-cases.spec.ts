@@ -129,7 +129,7 @@ test('when real sending is not available, send says so and the request stays uns
   await expect(page.getByRole('listitem').filter({ hasText: 'E2E Bank' }).getByText(copy.labels.requestStatus.approved, { exact: true })).toBeVisible();
 });
 
-test('signing out leaves no personal data in caches or storage on the device', async ({ page }) => {
+test('signing out leaves no personal data on the device, and the offline page still works', async ({ page, context }) => {
   await toOverview(page);
   await expect(page.getByText('E2E Bank', { exact: true })).toBeVisible();
   // Something to clear: the worker's own shell cache (waited for, so it cannot be written after the clear), a stored key,
@@ -137,7 +137,7 @@ test('signing out leaves no personal data in caches or storage on the device', a
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     localStorage.setItem('erase.test', 'x');
-    await (await caches.open('erase-test-private')).put('/overview', new Response('E2E Bank e2e.user@example.com'));
+    for (const name of ['erase-test-private', 'erase-shell-v1']) await (await caches.open(name)).put('/overview', new Response('E2E Bank e2e.user@example.com'));
   });
   await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(expect.arrayContaining(['erase-shell-v1', 'erase-test-private']));
 
@@ -158,14 +158,21 @@ test('signing out leaves no personal data in caches or storage on the device', a
         }
       }
       return {
-        cleared: (await caches.keys()).filter((n) => n === 'erase-shell-v1' || n === 'erase-test-private'),
-        notStatic: paths.filter((p) => !/^\/(_next\/static|brand)\//.test(p)),
+        planted: (await caches.keys()).filter((n) => n === 'erase-test-private'),
+        offlinePage: paths.includes('/offline'),
+        notPublic: paths.filter((p) => p !== '/offline' && !/^\/(_next\/static|brand)\//.test(p)),
         personal,
         keys: Object.keys(localStorage).filter((k) => k.startsWith('erase.')),
         session: Object.keys(sessionStorage),
       };
     });
-  await expect.poll(device).toEqual({ cleared: [], notStatic: [], personal: [], keys: [], session: [] });
+  await expect.poll(device).toEqual({ planted: [], offlinePage: true, notPublic: [], personal: [], keys: [], session: [] });
+  // F14-AC2: with the network gone, the offline screen still shows, with nothing personal on it.
+  await context.setOffline(true);
+  await page.goto('/overview').catch(() => undefined);
+  await expect(page.getByRole('heading', { name: copy.offline.title })).toBeVisible();
+  expect((await page.textContent('body')) ?? '').not.toMatch(/E2E|@example\.com/);
+  await context.setOffline(false);
   const databases = await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name));
   expect(databases).toEqual([]);
   // The signed-in screens are no longer reachable.

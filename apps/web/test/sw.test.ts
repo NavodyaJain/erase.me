@@ -43,7 +43,8 @@ function fakeCaches() {
           store.set(pathOf(r), res);
         }
       },
-      keys: () => Promise.resolve([...store.keys()]),
+      keys: () => Promise.resolve([...store.keys()].map((k) => ({ url: `${ORIGIN}${k}` }))),
+      delete: (req: unknown) => Promise.resolve(store.delete(pathOf(req))),
     });
   };
   let network: (p: string) => Promise<Response> = () => Promise.reject(new Error('no network'));
@@ -72,8 +73,10 @@ function boot(initial: (path: string) => Response | Promise<Response> = () => ne
   let handler = initial;
   const c = fakeCaches();
   const fetched: string[] = [];
+  let whole: ((path: string) => Response | Promise<Response>) | undefined;
   const net = async (p: string): Promise<Response> => {
     fetched.push(p);
+    if (whole) return whole(p);
     if (p === '/offline') return new Response(OFFLINE_HTML, { status: 200, headers: { 'content-type': 'text/html' } });
     return handler(p);
   };
@@ -81,6 +84,10 @@ function boot(initial: (path: string) => Response | Promise<Response> = () => ne
     handler = fn;
   };
   c.setNetwork(net);
+  /** Replaces the whole network, the offline page included (setHandler leaves that one answering). */
+  const setNetworkFor = (fn: (path: string) => Response | Promise<Response>) => {
+    whole = fn;
+  };
   const listeners: Record<string, (e: Record<string, unknown>) => void> = {};
   const self = {
     location: { origin: ORIGIN },
@@ -90,7 +97,7 @@ function boot(initial: (path: string) => Response | Promise<Response> = () => ne
     skipWaiting: vi.fn(),
     clients: { claim: vi.fn(() => Promise.resolve()) },
   };
-  const fetchImpl = (req: { url: string }) => net(pathOf(req.url));
+  const fetchImpl = (req: string | { url: string }) => net(pathOf(req));
   new Function('self', 'caches', 'fetch', 'URL', code)(self, c.api, fetchImpl, URL);
 
   /** Runs a lifecycle event and waits for what the worker passed to waitUntil. */
@@ -110,7 +117,7 @@ function boot(initial: (path: string) => Response | Promise<Response> = () => ne
     listeners.message?.({ data, waitUntil: (p: Promise<unknown>) => (pending = p) });
     await pending;
   };
-  return { c, self, fetched, lifecycle, request, message, setHandler };
+  return { c, self, fetched, lifecycle, request, message, setHandler, setNetworkFor };
 }
 
 const staticOk = () => new Response('body', { status: 200 });
@@ -241,9 +248,9 @@ describe('"Your data" and deletion', () => {
     const w = boot(server);
     await w.lifecycle('install');
     await visit(w);
-    await w.message({ type: 'CLEAR_CACHES' }); // what the app sends after "Delete now"
-    expect(w.c.stores.size).toBe(0);
     w.c.writes.length = 0;
+    await w.message({ type: 'CLEAR_CACHES' }); // what the app sends after "Delete now"
+    await onlyStatic(w);
     await visit(w);
     await onlyStatic(w);
   });
@@ -280,12 +287,81 @@ describe('activate and messages', () => {
     expect(w.self.skipWaiting).toHaveBeenCalledTimes(1);
   });
 
-  it('deletes every cache on CLEAR_CACHES (sign-out)', async () => {
+  it('deletes every cache on CLEAR_CACHES (sign-out), then puts back the offline page alone', async () => {
     const w = boot(staticOk);
     await w.lifecycle('install');
-    expect(w.c.stores.size).toBe(2);
+    await w.c.api.open('some-other-cache');
     await w.message({ type: 'CLEAR_CACHES' });
-    expect(w.c.stores.size).toBe(0);
+    expect([...w.c.stores.keys()].sort()).toEqual(['erase-shell-v1', 'erase-static-v1']);
+    expect([...(w.c.stores.get('erase-shell-v1')?.keys() ?? [])]).toEqual(['/offline']); // no icons or manifest
+  });
+});
+
+describe('after sign-out: the offline page stays (F14-AC2) and nothing personal does (F14-AC3)', () => {
+  /** Only the public offline page and the files it is made of. */
+  const OFFLINE_ONLY = ['/_next/static/chunks/app.js', '/_next/static/css/app.css', '/offline'];
+  const everything = async (w: ReturnType<typeof boot>) => {
+    const out: Array<[string, string]> = [];
+    for (const store of w.c.stores.values()) for (const [key, res] of store) out.push([key, await res.clone().text()]);
+    return out;
+  };
+  /** Installs the worker, then puts personal text into its own caches and another one, as a fault might. */
+  const used = async () => {
+    const w = boot(staticOk);
+    await w.lifecycle('install');
+    for (const name of ['erase-shell-v1', 'erase-static-v1', 'something-else']) await (await w.c.api.open(name)).put('/overview', new Response('PERSONAL: a name'));
+    return w;
+  };
+
+  it('keeps only the public offline page and its files, and shows it with no network', async () => {
+    const w = await used();
+    await w.message({ type: 'CLEAR_CACHES' });
+    const cached = await everything(w);
+    expect(cached.map(([k]) => k).sort()).toEqual(OFFLINE_ONLY);
+    for (const [key, body] of cached) expect(body, key).not.toContain('PERSONAL');
+    w.setNetworkFor(() => Promise.reject(new Error('offline')));
+    expect(await (await w.request('/overview', { mode: 'navigate' }))?.text()).toBe(OFFLINE_HTML);
+  });
+
+  it('shows the offline page even when the network drops while the clearing is still under way', async () => {
+    const w = await used();
+    let release: () => void = () => undefined;
+    const slow = new Promise<void>((resolve) => (release = resolve));
+    w.setNetworkFor(async () => {
+      await slow;
+      throw new Error('offline');
+    });
+    const clearing = w.message({ type: 'CLEAR_CACHES' });
+    await new Promise((r) => setTimeout(r, 10)); // the worker is now waiting for the network
+    const during = w.request('/overview', { mode: 'navigate' });
+    release();
+    expect(await (await during)?.text()).toBe(OFFLINE_HTML);
+    await clearing;
+    expect((await everything(w)).map(([k]) => k).sort()).toEqual(OFFLINE_ONLY);
+  });
+
+  it('fetches only the offline page and its files to do it', async () => {
+    const w = await used();
+    w.fetched.length = 0;
+    await w.message({ type: 'CLEAR_CACHES' });
+    expect([...new Set(w.fetched)].sort()).toEqual(OFFLINE_ONLY);
+  });
+
+  it('signing out with no network keeps the offline page it already had, and still removes everything else', async () => {
+    const w = await used();
+    w.setNetworkFor(() => Promise.reject(new Error('offline')));
+    await w.message({ type: 'CLEAR_CACHES' });
+    const cached = await everything(w);
+    expect(cached.map(([k]) => k).sort()).toEqual(OFFLINE_ONLY);
+    for (const [key, body] of cached) expect(body, key).not.toContain('PERSONAL');
+  });
+
+  it('does not replace the offline page with an error answer', async () => {
+    const w = await used();
+    w.setNetworkFor(() => new Response('server error', { status: 500 }));
+    await w.message({ type: 'CLEAR_CACHES' });
+    w.setNetworkFor(() => Promise.reject(new Error('offline')));
+    expect(await (await w.request('/overview', { mode: 'navigate' }))?.text()).toBe(OFFLINE_HTML);
   });
 });
 

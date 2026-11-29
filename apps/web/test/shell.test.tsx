@@ -119,13 +119,32 @@ describe('clearing local state on sign-out (F14-AC3)', () => {
     // Storage keys are enumerated with Object.keys: make the fake enumerable.
     for (const k of Object.keys(store)) Object.defineProperty(storage, k, { get: () => store[k], enumerable: true, configurable: true });
     const message = vi.fn();
-    const deleted: string[] = [];
-    const caches = { keys: () => Promise.resolve(['erase-shell-v1', 'erase-static-v1']), delete: (k: string) => (deleted.push(k), Promise.resolve(true)) } as unknown as CacheStorage;
+    // Two caches of the worker's own, holding public files and (as a fault might) personal ones, and one that is not ours.
+    const origin = 'https://app.example';
+    const held: Record<string, string[]> = {
+      'erase-shell-v1': ['/offline', '/overview', '/manifest.webmanifest'],
+      'erase-static-v1': ['/_next/static/a.js', '/brand/logo.svg', '/v1/me'],
+      'something-else': ['/offline'],
+    };
+    const caches = {
+      keys: () => Promise.resolve(Object.keys(held)),
+      delete: (name: string) => Promise.resolve(delete held[name]),
+      open: (name: string) =>
+        Promise.resolve({
+          keys: () => Promise.resolve((held[name] ?? []).map((p) => ({ url: origin + p }))),
+          delete: (r: { url: string }) => {
+            held[name] = (held[name] ?? []).filter((p) => origin + p !== r.url);
+            return Promise.resolve(true);
+          },
+        }),
+    } as unknown as CacheStorage;
 
     await clearLocalState({ storage, session: { removeItem: vi.fn() } as unknown as Storage, caches, worker: { postMessage: message } });
 
     expect(Object.keys(store)).toEqual(['unrelated']);
     expect(message).toHaveBeenCalledWith({ type: 'CLEAR_CACHES' });
-    expect(deleted.sort()).toEqual(['erase-shell-v1', 'erase-static-v1']);
+    // Nothing but public files is left, the offline page among them (F14-AC2), and the foreign cache is gone (F14-AC3).
+    expect(held).toEqual({ 'erase-shell-v1': ['/offline'], 'erase-static-v1': ['/_next/static/a.js', '/brand/logo.svg'] });
   });
+
 });
