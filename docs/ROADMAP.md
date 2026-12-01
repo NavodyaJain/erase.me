@@ -150,7 +150,7 @@ shell and PWA screens.
 | --- | --- | --- | --- | --- |
 | D.1 | **First.** Audit the existing screens against `docs/design/source`: side-by-side screenshots, list of differences, **severity** (blocks use / looks wrong / minor), **reason** (not built yet / built differently on purpose / board outdated per `design/BOARD-UPDATES.md`). Retaken on current `main` | ADR 0014 | 1.1 to 1.7. No new user-app screen starts before it is done | Done (`audit/DESIGN-ALIGNMENT.md`) |
 | D.5 | Fix boards that are wrong or outdated, and draw boards for **built** screens that have none, **before** the screens (`design/BOARD-UPDATES.md`, P1 and P2; shared with PF.5) | ADR 0014 | D.1 | To do |
-| D.2 | One pull request per screen group to fix the differences, with board and built screenshots **[board]** | PRD 4.5 | D.1, D.5 | Partly: app shell and navigation done |
+| D.2 | One pull request per screen group to fix the differences, with board and built screenshots **[board]** | PRD 4.5 | D.1, D.5 | Partly: shell, tracker, review, connect and overview done; the account screens wait for their boards |
 | D.3 | Standing rule in the PRD, the agents README and the pull request template | ADR 0014 | - | Done |
 | D.4 | Screenshots attached to the pull request, never committed; working screenshots git-ignored | ADR 0014 | - | Partly (audit folders ignored) |
 | D.6 | Draw boards for **planned** screens that have none, **before the stage that builds them starts** (list in `design/BOARDS.md`). Existing boards, including admin, are not redrawn | ADR 0014 | per stage | To do |
