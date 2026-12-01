@@ -153,7 +153,8 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - A sender not in the directory is listed with a placeholder name and no contact. Email delivery services are never listed as companies.
 - **(planned)** A company the directory lacks joins the **demand queue**: its domain and a count only, with no link to any person. What people see is suppressed: a count under 5 shows as "fewer than 5" with the domain hidden. Personal-looking domains (gmail.com and similar) are skipped (ADR 0013).
 - The company list updates as a scan progresses.
-- **(planned)** "Not mine", correcting and merging companies.
+- **Not mine:** the user can say a company is not theirs, and undo it. It leaves the company list, a draft not sent yet is closed and an unsent follow-up is cancelled. Requests already sent stay in Requests, replies are still checked and no follow-up is offered. A must-keep company cannot be marked. The choice may be forgotten after a disconnected inbox is purged.
+- **(planned)** Correcting and merging companies.
 
 **AC**
 - F2-AC1: Scan of a 10-year inbox completes in the background and streams progress; the UI never blocks.
