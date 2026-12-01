@@ -29,7 +29,7 @@ a{text-decoration:none;color:inherit}
 </div>
 
 <div>
-<div style="font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.03em">6 drafts ready</div>
+<div style="font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.03em">4 drafts ready</div>
 <div style="margin-top:4px;font-size:14px;color:#5B6475">Sent from your own Gmail. Riskiest first.</div>
 </div>
 
@@ -49,7 +49,7 @@ a{text-decoration:none;color:inherit}
 <sc-if value="{{i.open}}" hint-placeholder-val="{{ false }}">
 <div style="margin:10px 0 2px 34px;padding:12px;border-radius:10px;background:#F5F6F8;border:1px solid #E6E8EC">
 <div style="font-size:12px;font-weight:600;color:#5B6475">To: grievance@quickcash.example</div>
-<div style="margin-top:6px;font-size:13px;line-height:19px">Please erase my account and KYC documents under Section 12 of the DPDP Act, 2023. Please confirm within 30 days.</div>
+<div style="margin-top:6px;font-size:13px;line-height:19px">I would like to ask you to erase personal data that QuickCash likely holds about me. I would be grateful for a reply within 30 days.</div>
 <div style="margin-top:4px;display:flex;gap:16px">
 <a href="Approve.dc.html" style="min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:600;color:#2F55F4">Edit draft</a>
 <a href="Approve.dc.html" style="min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:600;color:#5B6475">Skip</a>
@@ -60,10 +60,19 @@ a{text-decoration:none;color:inherit}
 </sc-for>
 </div>
 
+<div style="background:#FFFFFF;border:1px solid #E6E8EC;border-radius:12px;padding:12px 14px">
+<div style="font-size:12px;font-weight:600;color:#5B6475">Takes requests through a web form</div>
+<div style="margin-top:6px;font-size:14px;line-height:18px;font-weight:600">WorkNook · copy and submit it yourself</div>
+<div style="display:flex;gap:16px">
+<a href="Approve.dc.html" style="min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:600;color:#2F55F4">Open the form</a>
+<a href="Approve.dc.html" style="min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:600;color:#2F55F4">Copy draft</a>
+</div>
+</div>
+
 </div>
 
 <div style="flex:none;padding:12px 20px 28px;background:#FFFFFF;border-top:1px solid #E6E8EC;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px">
-<a href="Tracker.dc.html" style="align-self:stretch;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:10px;background:#2F55F4;color:#FFFFFF;font-size:15px;font-weight:600">Approve and send 5</a>
+<a href="Tracker.dc.html" style="align-self:stretch;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:10px;background:#2F55F4;color:#FFFFFF;font-size:15px;font-weight:600">Approve and send 3</a>
 <span style="font-size:12px;color:#5B6475">Nothing is sent until you tap this</span>
 </div>
 </div>
@@ -83,8 +92,6 @@ class Component extends DCLogic {
         { name: 'QuickCash', sub: 'Erase account and KYC', tag: 'High risk', ...hi, ...on, open: true, border: 'none' },
         { name: 'PayNest', sub: 'Erase account and KYC', tag: 'High risk', ...hi, ...on, border: line },
         { name: 'TradeLeaf', sub: 'Erase account', tag: 'Medium', ...med, ...on, border: line },
-        { name: 'WorkNook', sub: 'Erase account', tag: 'Medium', ...med, ...on, border: line },
-        { name: 'ShopHive', sub: 'Erase account', tag: 'Low', ...low, ...on, border: line },
         { name: 'Horizon Bank', sub: 'May keep records by law', tag: 'Skipped', ...nt, ...off, border: line }
       ]
     };
