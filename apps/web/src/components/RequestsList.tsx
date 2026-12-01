@@ -1,7 +1,7 @@
 'use client';
 
 import type { RequestListItem } from '@erase/contracts';
-import { Button, buttonClass, Card, Skeleton, VisuallyHidden } from '@erase/ui';
+import { buttonClass, Card, Skeleton, VisuallyHidden } from '@erase/ui';
 import Link from 'next/link';
 import { useState } from 'react';
 import { copy } from '@/copy/en';
@@ -9,7 +9,7 @@ import { formatDay } from '@/lib/format';
 import { useRequests } from '@/lib/hooks';
 import { ErrorNotice } from './ErrorNotice';
 import { StatusChip } from './RequestParts';
-import { type Filter, isUnsent, matches, summarise } from '@/lib/tracking';
+import { type Filter, isUnsent, matches, replyDueDate, summarise } from '@/lib/tracking';
 import { PageHead } from './PageHead';
 
 const FILTERS: readonly Filter[] = ['all', 'needs_you', 'waiting', 'erased'];
@@ -21,7 +21,7 @@ function Progress({ item }: { item: RequestListItem }) {
   const step = answered ? 3 : item.status === 'reply_received' ? 2 : 1;
   const label = [copy.tracker.progress.sent, copy.tracker.progress.replied, copy.tracker.progress.reported][step - 1] as string;
   return (
-    <span className="progress-steps" role="img" aria-label={copy.tracker.progressLabel(label)}>
+    <span className="progress-steps" data-step={step} role="img" aria-label={copy.tracker.progressLabel(label)}>
       {[1, 2, 3].map((n) => (
         <span key={n} className={n <= step ? 'is-done' : undefined} />
       ))}
@@ -36,8 +36,8 @@ function rowNote(r: RequestListItem): string {
   const when = r.sentAt ? (r.channel === 'web_form' ? copy.requests.submittedOn : copy.requests.sentOn)(formatDay(r.sentAt)) : formatDay(r.createdAt);
   const waiting = r.status === 'sent' || r.status === 'no_reply';
   if (waiting && r.replies.automaticCount > 0 && r.replies.count === 0) return `${when} · ${copy.tracker.rowAutomatic}`;
-  if (r.status === 'sent' && r.dueAt) return `${when} · ${copy.tracker.rowDue(formatDay(r.dueAt))}`;
-  return when;
+  const due = replyDueDate({ status: r.status, replyCount: r.replies.count, followupState: r.followup.state, dueAt: r.dueAt });
+  return due ? `${when} · ${copy.tracker.rowDue(formatDay(due))}` : when;
 }
 
 export function RequestsList() {
@@ -47,13 +47,16 @@ export function RequestsList() {
   const shown = items.filter((r) => matches(r, filter));
   const summary = summarise(items);
   const due = items.find((r) => r.followup.canCreate);
+  const unsent = items.some((r) => isUnsent(r.status));
+  // Under the title: the reminder about approval while a draft waits, otherwise what has happened so far.
+  const sub = unsent ? copy.requests.sub : items.length > 0 ? copy.tracker.counts(summary.sent, summary.reportedErased) : null;
   return (
     <div className="page">
       <PageHead
         title={copy.requests.title}
-        sub={copy.requests.sub}
+        sub={sub}
         actions={
-          items.some((x) => isUnsent(x.status)) ? (
+          unsent ? (
             <Link href="/requests/review" className={buttonClass('primary')}>
               {copy.requests.reviewTitle}
             </Link>
@@ -61,50 +64,46 @@ export function RequestsList() {
         }
       />
       {items.length > 0 ? (
-        <>
-          <dl className="summary" aria-label={copy.tracker.summaryLabel}>
-            {(
-              [
-                [copy.tracker.sent, summary.sent],
-                [copy.tracker.replied, summary.replied],
-                [copy.tracker.waiting, summary.waiting],
-                [copy.tracker.erased, summary.reportedErased],
-              ] as const
-            ).map(([label, value]) => (
-              <div key={label}>
-                <dt className="muted">{label}</dt>
-                <dd className="stat-value">{value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="muted">{copy.tracker.erasedNote}</p>
-        </>
+        <dl className="summary-strip" aria-label={copy.tracker.summaryLabel}>
+          {(
+            [
+              [copy.tracker.sent, summary.sent, 'ink'],
+              [copy.tracker.replied, summary.replied, 'accent'],
+              [copy.tracker.waiting, summary.waiting, 'warn'],
+              [copy.tracker.erased, summary.reportedErased, 'good'],
+            ] as const
+          ).map(([label, value, tone]) => (
+            <div key={label} data-tone={tone}>
+              <dt className="muted">{label}</dt>
+              <dd className="stat-value">{value}</dd>
+            </div>
+          ))}
+        </dl>
       ) : null}
 
       {due ? (
-        <Card>
-          <div className="row-between">
-            <div className="grow">
-              <div style={{ fontWeight: 600 }}>{copy.tracker.followupBanner(due.company.name)}</div>
-              <div className="muted">{copy.tracker.followupBannerBody}</div>
-            </div>
-            <Link href={`/requests/${due.id}`} className={buttonClass('primary')}>
-              {copy.tracker.followupBannerAction}
-            </Link>
+        <div className="followup-banner">
+          <div className="grow">
+            <div style={{ fontWeight: 600 }}>{copy.tracker.followupBanner(due.company.name)}</div>
+            <div className="followup-banner-body">{copy.tracker.followupBannerBody}</div>
           </div>
-        </Card>
+          <Link href={`/requests/${due.id}`} className={`${buttonClass('primary')} button-ink`}>
+            {copy.tracker.followupBannerAction}
+          </Link>
+        </div>
+      ) : null}
+
+      {items.length > 0 ? (
+        <div className="segmented" role="group" aria-label={copy.tracker.filterLabel}>
+          {FILTERS.map((f) => (
+            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              {`${copy.tracker.filters[f]} ${items.filter((r) => matches(r, f)).length}`}
+            </button>
+          ))}
+        </div>
       ) : null}
 
       <Card>
-        {items.length > 0 ? (
-          <div className="row" role="group" aria-label={copy.tracker.filterLabel} style={{ marginBottom: 'var(--space-3)' }}>
-            {FILTERS.map((f) => (
-              <Button key={f} variant={filter === f ? 'primary' : 'secondary'} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                {copy.tracker.filters[f]}
-              </Button>
-            ))}
-          </div>
-        ) : null}
         {list.isPending ? (
           <div role="status" className="stack">
             <VisuallyHidden>{copy.common.loading}</VisuallyHidden>
@@ -143,6 +142,18 @@ export function RequestsList() {
           </ul>
         )}
       </Card>
+
+      {items.length > 0 ? (
+        <>
+          {/* Each bar says its own step, so the legend is for sighted reading only. */}
+          <div className="progress-legend" aria-hidden="true">
+            <span>{copy.tracker.progress.sent}</span>
+            <span>{copy.tracker.progress.replied}</span>
+            <span>{copy.tracker.erased}</span>
+          </div>
+          <p className="muted">{copy.tracker.erasedNote}</p>
+        </>
+      ) : null}
     </div>
   );
 }

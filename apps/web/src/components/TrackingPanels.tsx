@@ -12,6 +12,8 @@ import { ErrorNotice } from './ErrorNotice';
 export function RepliesPanel({ view }: { view: RequestView }) {
   const r = view.replies;
   const webForm = view.request.channel === 'web_form';
+  // "The wait goes on" is true only while nothing but automatic replies has arrived and no answer has been recorded.
+  const stillWaiting = r.count === 0 && (view.request.status === 'sent' || view.request.status === 'no_reply');
   return (
     <Card title={copy.replies.title}>
       <div className="stack">
@@ -31,7 +33,7 @@ export function RepliesPanel({ view }: { view: RequestView }) {
             <div>
               <Chip tone="info">{copy.replies.automatic}</Chip>
             </div>
-            <p className="muted">{copy.replies.automaticNote(r.automaticCount)}</p>
+            <p className="muted">{stillWaiting ? copy.replies.automaticNote(r.automaticCount) : copy.replies.automaticAside(r.automaticCount, r.count > 0)}</p>
           </div>
         ) : null}
       </div>

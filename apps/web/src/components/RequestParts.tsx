@@ -5,6 +5,7 @@ import { Alert, Button, Chip, CopyButton } from '@erase/ui';
 import { copy } from '@/copy/en';
 import { ERROR_MESSAGES } from '@/copy/errors';
 import { formatDay } from '@/lib/format';
+import { replyDueDate } from '@/lib/tracking';
 
 type Blocker = RequestView['blockers'][number];
 
@@ -87,10 +88,11 @@ export function FakeNotice() {
 export function SentDates({ view }: { view: RequestView }) {
   const r = view.request;
   if (!r.sentAt) return null;
+  const due = replyDueDate({ status: r.status, replyCount: view.replies.count, followupState: view.followup.state, dueAt: r.dueAt });
   return (
     <p className="muted">
       {(r.channel === 'web_form' ? copy.requests.submittedOn : copy.requests.sentOn)(formatDay(r.sentAt))}
-      {r.dueAt ? ` · ${copy.requests.dueOn(formatDay(r.dueAt))}` : ''}
+      {due ? ` · ${copy.requests.dueOn(formatDay(due))}` : ''}
     </p>
   );
 }

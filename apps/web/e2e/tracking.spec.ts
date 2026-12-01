@@ -96,7 +96,23 @@ test('an automatic reply is labelled, changes no status, and does not stop the f
   await expect(page.getByText(copy.replies.automatic, { exact: true })).toBeVisible();
 });
 
-test('31 days later: "Follow up?", read the draft, approve and send it as a labelled test send', async ({ page }) => {
+test('"a reply may be due by" disappears once the date has passed, even before the sweep has run', async ({ page }) => {
+  await toOverview(page);
+  const id = await sendRequest(page);
+  await page.goto(`/requests/${id}`);
+  const due = page.getByText(/A reply may be due by /);
+  await expect(due).toBeVisible();
+  await page.clock.setFixedTime(new Date(Date.now() + 32 * 24 * 60 * 60 * 1000)); // only the browser's date moves
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1, name: 'E2E Bank' })).toBeVisible();
+  await expect(page.locator('p', { hasText: /^Sent / })).toBeVisible();
+  await expect(due).toHaveCount(0);
+  await page.goto('/requests');
+  await expect(page.getByRole('link', { name: 'E2E Bank' })).toBeVisible();
+  await expect(page.getByText(/Reply may be due/)).toHaveCount(0);
+});
+
+test('31 days later: "Follow up", read the draft, approve and send it as a labelled test send', async ({ page }) => {
   await toOverview(page);
   const id = await sendRequest(page);
   await page.goto(`/requests/${id}`);
