@@ -6,7 +6,7 @@
 `source/*.dc.html` (with `source/_runtime/`) is the board source. It **wins over** the exported images in `screens/` and over
 any Figma file. A difference between them is **recorded here**, never silently picked.
 
-## Boards (34)
+## Boards (34 original, and the proposed ones below)
 
 "Built" items are aligned in stage D (D.1 audit, D.2 fixes).
 
@@ -73,6 +73,53 @@ any Figma file. A difference between them is **recorded here**, never silently p
 | `ProductResearch.dc.html` | `product-research.png` | Research | PF.7 |
 | `ProductCaseStudy.dc.html` | `product-case-study.png` | Case study | PF.6 |
 | `ProductLog.dc.html` | `product-build-log.png` | Build log | PF.6 |
+
+## Added boards (39), **proposed: waiting for the owner's approval**
+
+Drawn for screens that had none (roadmap D.5 and D.6). Screens already built follow the app's current words; planned screens
+follow the PRD. Fictional data only. No code is built from them until they are approved.
+
+| Source | Screen image | Screen | Roadmap |
+| --- | --- | --- | --- |
+| `SignIn.dc.html` | `sign-in.png` | Sign in | Built 1.1; stage D (`fix/design-account`) |
+| `DesktopSignIn.dc.html` | `desktop-sign-in.png` | Desktop · Sign in | Built 1.1; stage D (`fix/design-account`) |
+| `YourData.dc.html` | `your-data.png` | Your data | Built 1.6; stage D; download 2.9 |
+| `DesktopYourData.dc.html` | `desktop-your-data.png` | Desktop · Your data | Built 1.6; stage D; download 2.9 |
+| `YourDataPending.dc.html` | `deletion-pending.png` | Deletion pending | Built 1.6; stage D |
+| `DesktopYourDataPending.dc.html` | `desktop-deletion-pending.png` | Desktop · Deletion pending | Built 1.6; stage D |
+| `Deleted.dc.html` | `deleted.png` | Deleted | Built 1.6; stage D |
+| `DesktopDeleted.dc.html` | `desktop-deleted.png` | Desktop · Deleted | Built 1.6; stage D |
+| `Offline.dc.html` | `offline.png` | Offline | Built 1.7; stage D |
+| `DesktopOffline.dc.html` | `desktop-offline.png` | Desktop · Offline | Built 1.7; stage D |
+| `InstallHint.dc.html` | `install-hint.png` | Install hint | Built 1.7; stage D |
+| `RequestDraft.dc.html` | `request-draft.png` | Request draft | Built 1.4; stage D |
+| `DesktopRequestDraft.dc.html` | `desktop-request-draft.png` | Desktop · Request draft | Built 1.4; stage D |
+| `RequestForm.dc.html` | `request-web-form.png` | Request web form | Built 1.4; stage D |
+| `DesktopRequestForm.dc.html` | `desktop-request-web-form.png` | Desktop · Request web form | Built 1.4; stage D |
+| `RequestSent.dc.html` | `request-sent.png` | Request sent | Built 1.5; stage D; 2.3 |
+| `DesktopRequestSent.dc.html` | `desktop-request-sent.png` | Desktop · Request sent | Built 1.5; stage D; 2.3 |
+| `RequestReply.dc.html` | `request-reply-received.png` | Request reply received | Built 1.5; stage D; 2.3 |
+| `DesktopRequestReply.dc.html` | `desktop-request-reply-received.png` | Desktop · Request reply received | Built 1.5; stage D; 2.3 |
+| `RequestReported.dc.html` | `request-answer-reported.png` | Request answer reported | Built 1.5; stage D |
+| `DesktopRequestReported.dc.html` | `desktop-request-answer-reported.png` | Desktop · Request answer reported | Built 1.5; stage D |
+| `RequestFollowup.dc.html` | `request-follow-up.png` | Request follow-up | Built 1.5; stage D |
+| `DesktopRequestFollowup.dc.html` | `desktop-request-follow-up.png` | Desktop · Request follow-up | Built 1.5; stage D |
+| `NotMine.dc.html` | `not-mine.png` | Not mine | 1.8 |
+| `DesktopNotMine.dc.html` | `desktop-not-mine.png` | Desktop · Not mine | 1.8 |
+| `NotMineList.dc.html` | `not-mine-list.png` | Not mine list | 1.8 |
+| `DesktopNotMineList.dc.html` | `desktop-not-mine-list.png` | Desktop · Not mine list | 1.8 |
+| `ContactVerified.dc.html` | `contact-verified.png` | Contact verified | 1.9; 3A.8 |
+| `DesktopContactVerified.dc.html` | `desktop-contact-verified.png` | Desktop · Contact verified | 1.9; 3A.8 |
+| `ContactNone.dc.html` | `contact-none.png` | Contact none | 1.9 |
+| `DesktopContactNone.dc.html` | `desktop-contact-none.png` | Desktop · Contact none | 1.9 |
+| `ContactSearching.dc.html` | `contact-being-looked-for-3a.png` | Contact being looked for (3A) | 3A.7 |
+| `DesktopContactSearching.dc.html` | `desktop-contact-being-looked-for-3a.png` | Desktop · Contact being looked for (3A) | 3A.7 |
+| `ContactAdd.dc.html` | `contact-add-3a.png` | Contact add (3A) | 3A.7 |
+| `DesktopContactAdd.dc.html` | `desktop-contact-add-3a.png` | Desktop · Contact add (3A) | 3A.7 |
+| `ContactStale.dc.html` | `contact-stale-and-report-3a.png` | Contact stale and report (3A) | 3A.4, 3A.8 |
+| `DesktopContactStale.dc.html` | `desktop-contact-stale-and-report-3a.png` | Desktop · Contact stale and report (3A) | 3A.4, 3A.8 |
+| `CompanyList.dc.html` | `company-list-g3-10.png` | Company list (G3.10) | Built 1.2; stage D (audit G3.10) |
+| `DesktopCompanyList.dc.html` | `desktop-company-list-g3-10.png` | Desktop · Company list (G3.10) | Built 1.2; stage D (audit G3.10) |
 
 ## Differences between source and exports
 
