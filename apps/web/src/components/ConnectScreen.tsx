@@ -43,65 +43,75 @@ export function ConnectScreen() {
   }
 
   return (
-    <div className="page">
-      <PageHead title={copy.connect.title} sub={copy.connect.sub} />
+    <div className="page connect-page">
+      <PageHead
+        title={copy.connect.title}
+        sub={copy.connect.sub}
+        // On a wide screen this sits in the title bar; on a phone the style sheet holds it above the tab bar.
+        actions={
+          canContinue ? (
+            <Link href="/overview" className={buttonClass('primary', true)}>
+              {copy.connect.seeWhatWeFound}
+            </Link>
+          ) : null
+        }
+      />
 
       {justConnected ? <Alert tone="good">{copy.connect.connected}</Alert> : null}
 
-      <Card title={copy.connect.listTitle} aria-label={copy.connect.listTitle}>
-        {inboxes.isPending ? (
-          <div role="status" className="stack">
-            <VisuallyHidden>{copy.common.loading}</VisuallyHidden>
-            <Skeleton height={20} width="60%" />
-            <Skeleton height={20} width="45%" />
-          </div>
-        ) : inboxes.isError ? (
-          <ErrorNotice error={inboxes.error} onRetry={() => void inboxes.refetch()} />
-        ) : live.length === 0 ? (
-          <p className="muted">{copy.connect.empty}</p>
-        ) : (
-          <ul className="list">
-            {live.map((inbox) => (
-              <InboxRow
-                key={inbox.id}
-                inbox={inbox}
-                autoStartError={autoFailed.get(inbox.id)}
-                onRetried={() =>
-                  setAutoFailed((failed) => {
-                    const rest = new Map(failed);
-                    rest.delete(inbox.id);
-                    return rest;
-                  })
-                }
-              />
-            ))}
-          </ul>
-        )}
-      </Card>
+      <div className="connect-grid">
+        <div className="connect-list">
+          <Card title={copy.connect.listTitle} aria-label={copy.connect.listTitle}>
+            {inboxes.isPending ? (
+              <div role="status" className="stack">
+                <VisuallyHidden>{copy.common.loading}</VisuallyHidden>
+                <Skeleton height={20} width="60%" />
+                <Skeleton height={20} width="45%" />
+              </div>
+            ) : inboxes.isError ? (
+              <ErrorNotice error={inboxes.error} onRetry={() => void inboxes.refetch()} />
+            ) : live.length === 0 ? (
+              <p className="muted">{copy.connect.empty}</p>
+            ) : (
+              <ul className="list">
+                {live.map((inbox) => (
+                  <InboxRow
+                    key={inbox.id}
+                    inbox={inbox}
+                    autoStartError={autoFailed.get(inbox.id)}
+                    onRetried={() =>
+                      setAutoFailed((failed) => {
+                        const rest = new Map(failed);
+                        rest.delete(inbox.id);
+                        return rest;
+                      })
+                    }
+                  />
+                ))}
+              </ul>
+            )}
+          </Card>
+        </div>
 
-      <ConsentPanel />
-
-      <div className="stack">
-        {startConnect.isError ? <ErrorNotice error={startConnect.error} /> : null}
-        <div className="row">
-          <Button variant="primary" loading={startConnect.isPending || startConnect.isSuccess} onClick={connect}>
+        {/* What is read and kept comes before the button that leads to Google (F1-AC2). */}
+        <div className="connect-consent">
+          <ConsentPanel />
+          {startConnect.isError ? <ErrorNotice error={startConnect.error} /> : null}
+          <Button variant={canContinue ? 'secondary' : 'primary'} block loading={startConnect.isPending || startConnect.isSuccess} onClick={connect}>
             {startConnect.isPending || startConnect.isSuccess ? copy.connect.redirecting : live.length ? copy.connect.addAnother : copy.connect.add}
           </Button>
-          {canContinue ? (
-            <Link href="/overview" className={buttonClass('secondary')}>
-              {copy.connect.seeWhatWeFound}
-            </Link>
-          ) : null}
+        </div>
+
+        <div className="connect-how">
+          <Card title={copy.connect.howTitle} headingLevel={2}>
+            <ol className="stack" style={{ margin: 0, paddingLeft: 'var(--space-5)' }}>
+              {copy.connect.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+          </Card>
         </div>
       </div>
-
-      <Card title={copy.connect.howTitle} headingLevel={2}>
-        <ol className="stack" style={{ margin: 0, paddingLeft: 'var(--space-5)' }}>
-          {copy.connect.steps.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
-      </Card>
     </div>
   );
 }

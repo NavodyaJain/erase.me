@@ -45,15 +45,15 @@ export const copy = {
     title: 'Your data stays yours',
     read: {
       heading: 'What we read',
-      body: 'Message headers: the sender, the date, the subject line, and whether a message comes from a mailing list. We use them as they pass through to spot sign-up, receipt and account emails. We do not open message bodies or attachments.',
+      body: 'Message headers only: sender, date, subject and whether it is a mailing list. We do not open message bodies or attachments.',
     },
     keep: {
       heading: 'What we keep',
-      body: 'Company names and domains, the dates of the first and last message, and the kind of email seen, such as a receipt. We do not keep email text, subject lines or sender names.',
+      body: 'Company names and domains, dates and the kind of email. Not email text, subject lines or sender names.',
     },
     later: {
       heading: 'What we use later',
-      body: 'Google also asks you to allow sending, so a request can go out from your own address. That permission is used only after you review and approve a request. Nothing is sent without your approval.',
+      body: 'Google also asks you to allow sending. It is used only after you review and approve a request. Nothing is sent without your approval.',
     },
     never: {
       heading: 'What we never do',
