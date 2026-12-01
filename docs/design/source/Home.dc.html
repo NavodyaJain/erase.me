@@ -30,15 +30,15 @@ Erase.me
 </div>
 
 <div>
-<div style="font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.03em">312 companies hold your data</div>
+<div style="font-size:28px;line-height:34px;font-weight:700;letter-spacing:-0.03em">312 companies likely hold your data</div>
 <div style="margin-top:4px;font-size:13px;color:#5B6475">Found across 3 inboxes · updated 2 min ago</div>
 </div>
 
-<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
-<sc-for list="{{tiles}}" as="t" hint-placeholder-count="3">
-<a href="{{t.href}}" style="min-width:0;box-sizing:border-box;padding:12px;border-radius:12px;background:#FFFFFF;border:1px solid #E6E8EC;display:flex;flex-direction:column;gap:6px">
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+<sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+<a href="{{t.href}}" style="min-width:0;box-sizing:border-box;padding:8px;border-radius:12px;background:#FFFFFF;border:1px solid #E6E8EC;display:flex;flex-direction:column;gap:6px">
 <span style="font-size:12px;font-weight:600;color:#5B6475">{{t.label}}</span>
-<span style="font-size:22px;line-height:26px;font-weight:700;letter-spacing:-0.03em;color:{{t.color}}">{{t.num}}</span>
+<span style="font-size:18px;line-height:24px;font-weight:700;letter-spacing:-0.03em;color:{{t.color}}">{{t.num}}</span>
 <span style="font-size:12px;line-height:15px;color:#5B6475">{{t.sub}}</span>
 <sc-if value="{{t.bar}}" hint-placeholder-val="{{ false }}">
 <div style="height:4px;border-radius:2px;background:#E6E8EC"><div style="width:17%;height:4px;border-radius:2px;background:#14733F"></div></div>
@@ -70,7 +70,7 @@ Erase.me
 <div style="display:flex;align-items:center;justify-content:space-between">
 <div>
 <div style="font-size:14px;font-weight:600">5 requests sent</div>
-<div style="margin-top:2px;font-size:12px;color:#5B6475">2 confirmed · 2 need you · 1 waiting</div>
+<div style="margin-top:2px;font-size:12px;color:#5B6475">2 reported erased · 2 need you · 1 waiting</div>
 </div>
 <span style="font-size:13px;font-weight:600;color:#2F55F4">Open</span>
 </div>
@@ -109,15 +109,16 @@ class Component extends DCLogic {
     const solid = { bg: '#2F55F4', fg: '#FFFFFF' };
     return {
       tiles: [
+        { href: 'Home.dc.html', label: 'Companies', num: '312', sub: 'likely hold your data', color: '#0B1220', bar: false },
         { href: 'Money.dc.html', label: 'Money', num: '₹11,400', sub: 'leaking per year', color: '#0B1220', bar: false },
-        { href: 'KYC.dc.html', label: 'Risk', num: '8', sub: 'hold your Aadhaar', color: '#C62828', bar: false },
-        { href: 'Tracker.dc.html', label: 'Control', num: '2', sub: 'confirmed deleted', color: '#14733F', bar: true }
+        { href: 'KYC.dc.html', label: 'Risk', num: '8', sub: 'likely hold your Aadhaar', color: '#C62828', bar: false },
+        { href: 'Tracker.dc.html', label: 'Control', num: '2', sub: 'reported erased', color: '#14733F', bar: true }
       ],
       actions: [
         { d: D.money, title: 'Cancel MindfulMe', sub: '₹3,599 renews Dec 4 · looks unused', cta: 'Cancel', href: 'Money.dc.html', ...soft },
-        { d: D.shield, title: 'Remove your Aadhaar', sub: '4 inactive companies hold it', cta: 'Review', href: 'KYC.dc.html', ...soft },
+        { d: D.shield, title: 'Remove your Aadhaar', sub: '4 inactive companies likely hold it', cta: 'Review', href: 'KYC.dc.html', ...soft },
         { d: D.send, title: 'Send 6 requests', sub: 'Drafts ready for your approval', cta: 'Approve', href: 'Approve.dc.html', ...solid },
-        { d: D.at, title: 'TicketLy may have leaked you', sub: 'Its alias got 3 spam emails', cta: 'View', href: 'Leak.dc.html', ...soft }
+        { d: D.at, title: 'TicketLy may have shared your email', sub: 'Its alias got 3 spam emails', cta: 'View', href: 'Leak.dc.html', ...soft }
       ],
       nav: items.map((i) => ({ label: i[0], href: i[1], d: i[2], color: i[0] === active ? '#2F55F4' : '#5B6475' }))
     };
