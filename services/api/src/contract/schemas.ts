@@ -250,7 +250,20 @@ export const CompanyItem = component(
     openRequest: z.object({ id: idOf('request'), status: z.enum(REQUEST_STATUSES) }).nullable().describe('The request that is not yet closed or bounced, if any'),
   }),
 );
-export const CompanyList = component('CompanyList', z.object({ companies: z.array(CompanyItem) }));
+export const ExcludedCompany = component(
+  'ExcludedCompany',
+  z.object({
+    id: idOf('userCompany'),
+    company: z.string(),
+    domain: z.string(),
+    markedAt: z.iso.datetime().describe('When the user marked it "not mine"'),
+  }),
+);
+export const CompanyList = component(
+  'CompanyList',
+  z.object({ companies: z.array(CompanyItem), excluded: z.array(ExcludedCompany).describe('Companies the user marked "not mine", most recent first, so the choice can be undone') }),
+);
+export const ExcludedCompanyResponse = component('ExcludedCompanyResponse', z.object({ company: ExcludedCompany }));
 export const CompanyResponse = component('CompanyResponse', z.object({ company: CompanyItem }));
 
 // ---------- requests ----------

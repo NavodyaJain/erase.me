@@ -1,4 +1,4 @@
-import { and, arrayOverlaps, eq, sql } from 'drizzle-orm';
+import { and, arrayOverlaps, eq, ne, sql } from 'drizzle-orm';
 import { newId } from '../../common/ids.js';
 import type { Db } from '../../db/client.js';
 import { companies, requests, userCompanies } from '../../db/schema/index.js';
@@ -28,7 +28,17 @@ export function createCompaniesRepository(db: Db) {
       await db
         .update(userCompanies)
         .set({ keptAt: kept ? sql`coalesce(${userCompanies.keptAt}, now())` : null, updatedAt: sql`now()` })
-        .where(and(eq(userCompanies.id, userCompanyId), eq(userCompanies.userId, userId)));
+        .where(and(eq(userCompanies.id, userCompanyId), eq(userCompanies.userId, userId), ne(userCompanies.status, 'not_mine')));
+    },
+
+    /** Undo of "not mine". Drafts closed when it was marked stay closed. */
+    async restoreNotMine(userId: string, userCompanyId: string): Promise<boolean> {
+      const rows = await db
+        .update(userCompanies)
+        .set({ status: 'active', updatedAt: sql`now()` })
+        .where(and(eq(userCompanies.id, userCompanyId), eq(userCompanies.userId, userId), eq(userCompanies.status, 'not_mine')))
+        .returning({ id: userCompanies.id });
+      return rows.length > 0;
     },
 
     /** The open request (not closed or bounced) of each of the user's detected companies. */

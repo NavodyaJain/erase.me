@@ -177,6 +177,14 @@ describe('responses match the document', () => {
     expect((await checked('PUT', `/v1/companies/${must.ucId}/keep`, authed(a.s))).code).toBe('must_keep');
     const gone = await a.seed({ status: 'not_mine' });
     expect((await checked('PUT', `/v1/companies/${gone.ucId}/keep`, authed(a.s))).code).toBe('company_excluded');
+
+    await checked('PUT', `/v1/companies/${c.ucId}/not-mine`, authed(a.s));
+    const listed = await checked('GET', '/v1/companies', { cookie: a.s.cookie });
+    expect(listed.res.json<{ excluded: Array<{ id: string }> }>().excluded.map((x) => x.id)).toContain(c.ucId);
+    await checked('DELETE', `/v1/companies/${c.ucId}/not-mine`, authed(a.s));
+    expect((await checked('PUT', `/v1/companies/${must.ucId}/not-mine`, authed(a.s))).code).toBe('must_keep');
+    expect((await checked('PUT', '/v1/companies/ucm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA/not-mine', authed(a.s))).code).toBe('not_found');
+    expect((await checked('DELETE', '/v1/companies/ucm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA/not-mine', authed(a.s))).code).toBe('not_found');
   });
 
   it('creating requests: every outcome, and the whole request lifecycle', async () => {
