@@ -172,8 +172,7 @@ img { max-width: 100%; }
 /* "Your data" and the request page: full-width buttons in cards, and two columns on a wide screen. */
 .board-buttons .ui-card .row > .ui-btn { width: 100%; }
 .account-grid, .request-draft { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
-.request-status { display: flex; flex-wrap: wrap; column-gap: var(--space-2); }
-.request-status span + span::before { content: '·'; margin-right: var(--space-2); }
+.request-status span + span::before { content: ' · '; white-space: pre; }
 @media (min-width: 1024px) {
   .account-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .request-draft { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
@@ -186,6 +185,8 @@ body:has(.app-nav) .pwa-chrome { bottom: calc(72px + env(safe-area-inset-bottom)
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .centered { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-6) var(--space-4); }
 .narrow { width: 100%; max-width: 480px; display: grid; gap: var(--space-5); }
+/* As on the phone boards, these screens start at the top; from 1024px they sit in the middle. */
+@media (max-width: 1023px) { .centered { place-items: start center; padding-top: max(56px, env(safe-area-inset-top)); } }
 
 /* A small set of radio choices, each a full-width target of at least 44px. */
 .choices { border: 0; margin: 0; padding: 0; display: grid; gap: var(--space-2); }

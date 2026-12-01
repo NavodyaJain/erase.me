@@ -88,13 +88,19 @@ const request = async (v: ReturnType<typeof view>) => {
 };
 
 describe('the request page, as drawn', () => {
+  it('does not say "Sent" twice, and names any other status before the dates', async () => {
+    const { container } = await request(view('no_reply'));
+    const line = container.querySelector('.request-status') as HTMLElement;
+    expect([...line.children].map((c) => c.textContent)).toEqual([copy.labels.requestStatus.no_reply, copy.requests.sentOn('20 Nov 2026')]);
+  });
+
   it('says the status in words under the title, beside the dates', async () => {
     const { container } = await request(view('sent'));
     const head = container.querySelector('.page-head') as HTMLElement;
     expect(head.querySelector('.ui-chip')).toBeNull();
     const line = head.querySelector('.request-status') as HTMLElement;
-    expect(line.textContent).toContain(copy.labels.requestStatus.sent);
-    expect(line.textContent).toContain(copy.requests.sentOn('20 Nov 2026'));
+    expect(line.textContent?.startsWith(copy.requests.sentOn('20 Nov 2026'))).toBe(true);
+    expect(line.children).toHaveLength(1);
     expect((await axe(container)).violations).toEqual([]);
     expect(findViolations(container.textContent ?? '')).toEqual([]);
   });

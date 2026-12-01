@@ -21,8 +21,14 @@ import {
 } from './helpers';
 
 const WEB = 'http://localhost:3100';
-/** The status chip beside the company's name, not the same words in the history. */
-const status = (page: Page, text: string) => page.locator('.page-head').getByText(text, { exact: true });
+/**
+ * The status in words under the company's name, not the same words in the history. A request that is simply sent has no
+ * label of its own: the line begins with when it was sent, or marked as submitted.
+ */
+const status = (page: Page, text: string) =>
+  text === copy.labels.requestStatus.sent
+    ? page.locator('.request-status', { hasText: /^(Sent \d|You marked it as submitted)/ })
+    : page.locator('.request-status').getByText(text, { exact: true });
 const followUpButton = (page: Page) => page.getByRole('button', { name: copy.followup.approveAndSend });
 
 /** A sent request, 31 days later, with the person signed in again and the follow-up drafted. */

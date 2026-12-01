@@ -147,7 +147,10 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
       >
         {/* The status in words, then the dates, as one line under the name. */}
         <p className="muted request-status">
-          <span>{(copy.labels.requestStatus as Record<string, string>)[view.request.status] ?? view.request.status}</span>
+          {/* A request that is simply sent needs no label of its own: the dates begin with "Sent". */}
+          {view.request.status === 'sent' && view.request.sentAt ? null : (
+            <span>{(copy.labels.requestStatus as Record<string, string>)[view.request.status] ?? view.request.status}</span>
+          )}
           <SentDates view={view} />
         </p>
       </PageHead>
