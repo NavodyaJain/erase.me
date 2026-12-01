@@ -108,10 +108,19 @@ export function ReviewScreen() {
   }
 
   const loading = list.isPending || (waiting.length > 0 && details.some((d) => d.isPending));
+  const ready = waiting.filter((r) => r.status === 'drafted' || r.status === 'approved').length;
 
   return (
     <div className="page">
-      <PageHead title={copy.requests.reviewTitle} sub={copy.requests.reviewSub} />
+      <PageHead
+        title={!loading && ready > 0 ? copy.requests.ready(ready) : copy.requests.reviewTitle}
+        sub={copy.requests.reviewSub}
+        before={
+          <Link className="ui-link back-link" href="/requests">
+            <span aria-hidden="true">‹</span> {copy.requests.title}
+          </Link>
+        }
+      />
 
       {list.isError ? <ErrorNotice error={list.error} onRetry={() => void list.refetch()} /> : null}
       {loading && !list.isError ? (
@@ -132,12 +141,12 @@ export function ReviewScreen() {
       ) : null}
 
       {emailItems.length > 0 ? (
-        <ul className="list" aria-label={copy.requests.reviewTitle}>
+        <ul className="review-list" aria-label={copy.requests.reviewTitle}>
           {emailItems.map((v) => {
             const id = v.request.id;
             const result = results.get(id);
             return (
-              <li key={id} data-request-id={id}>
+              <li key={id} data-request-id={id} className="review-card">
                 <Card>
                   <div className="row-between">
                     <Checkbox
@@ -152,16 +161,39 @@ export function ReviewScreen() {
                       <span className="muted">{isViewed(v) ? copy.requests.opened : copy.requests.notOpened}</span>
                     </div>
                   </div>
-                  <div className="row" style={{ margin: 'var(--space-2) 0' }}>
+                  <div className="row">
                     <Button variant="secondary" aria-expanded={open.has(id)} onClick={() => toggleOpen(v)}>
                       {open.has(id) ? copy.requests.hide : copy.requests.open}
                     </Button>
-                    <Link className="ui-link" href={`/requests/${id}`}>
-                      {copy.requests.edit}
-                    </Link>
+                    {open.has(id) ? null : (
+                      <Link className="ui-link" href={`/requests/${id}`}>
+                        {copy.requests.edit}
+                      </Link>
+                    )}
                   </div>
                   {changedAfterView(v) ? <Alert tone="warn">{copy.requests.changedSince}</Alert> : null}
-                  {open.has(id) ? <DraftText view={v} /> : null}
+                  {open.has(id) ? (
+                    <div className="draft-box">
+                      <DraftText view={v} />
+                      <div className="row">
+                        <Link className="ui-link" href={`/requests/${id}`}>
+                          {copy.requests.edit}
+                        </Link>
+                        {/* Leaves this draft out: the same as unticking it, and closing it. */}
+                        <button
+                          type="button"
+                          className="link-button"
+                          disabled={busy}
+                          onClick={() => {
+                            toggleChosen(id, false);
+                            toggleOpen(v);
+                          }}
+                        >
+                          {copy.requests.skip}
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
                   <Blockers blockers={v.blockers} />
                   {result ? <ResultNote result={result} onRetry={() => void approveAndSend([v])} /> : null}
                 </Card>
@@ -190,11 +222,11 @@ export function ReviewScreen() {
       ) : null}
 
       {emailItems.length > 0 ? (
-        <div className="action-bar" role="region" aria-label={copy.requests.reviewTitle}>
-          <span className="muted">{copy.requests.approveHelp}</span>
-          <Button variant="primary" loading={busy} disabled={!allOpened || busy} onClick={() => void approveAndSend()}>
+        <div className="send-bar" role="region" aria-label={copy.requests.reviewTitle}>
+          <Button variant="primary" block loading={busy} disabled={!allOpened || busy} onClick={() => void approveAndSend()}>
             {busy ? copy.requests.working : copy.requests.approveAndSend(chosenViews.length)}
           </Button>
+          <span className="muted">{copy.requests.approveHelp}</span>
         </div>
       ) : null}
     </div>
