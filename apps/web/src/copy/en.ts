@@ -244,6 +244,8 @@ export const copy = {
     automatic: 'Automatic reply',
     automaticNote: (n: number) =>
       `${n === 1 ? 'An automatic reply was' : `${n} automatic replies were`} found, such as an out-of-office notice. It does not count as an answer, so the wait goes on.`,
+    automaticAside: (n: number, alsoReply: boolean) =>
+      `${n === 1 ? 'An automatic reply was' : `${n} automatic replies were`} ${alsoReply ? 'also ' : ''}found, such as an out-of-office notice. It does not count as an answer.`,
     otherDomain: 'The first reply came from a domain other than the company’s. Check who sent it before you rely on it.',
     webForm: 'Replies to a web form are not checked. When you hear back, record the answer below.',
   },
@@ -267,7 +269,7 @@ export const copy = {
     notDue: (d: string) => `If no reply arrives, a follow-up is offered on ${d}.`,
     due: 'No reply has been found. You can prepare one polite follow-up.',
     dueBlocked: 'A follow-up is due, but it cannot be prepared yet.',
-    create: 'Follow up?',
+    create: 'Follow up',
     createHelp: 'This prepares a draft for you to read. Nothing is sent.',
     draftHelp: 'Read the follow-up. Approving sends exactly the version shown, in the same Gmail conversation.',
     editHint: 'The recipient is the same as the first message and cannot be changed. You can edit the subject and message.',
@@ -283,6 +285,7 @@ export const copy = {
 
   tracker: {
     summaryLabel: 'Request summary',
+    counts: (sent: number, erased: number) => `${sent} sent · ${erased} reported erased`,
     sent: 'Sent',
     replied: 'Replied',
     waiting: 'Waiting',

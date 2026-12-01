@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axe } from 'vitest-axe';
 import { OverviewScreen } from '@/components/OverviewScreen';
 import { RequestsList } from '@/components/RequestsList';
@@ -34,6 +34,16 @@ const list = () => ({ 'GET /v1/requests': { body: { requests: LIST } } });
 const names = () => within(screen.getByRole('list')).getAllByRole('link').map((l) => l.textContent);
 const total = (label: string) => within(screen.getByLabelText(copy.tracker.summaryLabel)).getByText(label).parentElement?.querySelector('dd')?.textContent;
 
+/** A filter button is its label followed by how many requests it shows. */
+const named = (label: string) => new RegExp(`^${label} \\d+$`);
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] }); // the "reply may be due" line depends on the date
+  vi.setSystemTime(new Date('2026-12-01T09:00:00.000Z'));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('the request list', () => {
   it('counts sent, replied, waiting and reported erased, and says the last is the person’s report', async () => {
     const { container } = renderApp(<RequestsList />, list());
@@ -49,15 +59,15 @@ describe('the request list', () => {
   it('filters, and marks the chosen filter as pressed', async () => {
     renderApp(<RequestsList />, list());
     await screen.findByRole('link', { name: 'Examplo 1' });
-    const choose = (name: string) => userEvent.click(screen.getByRole('button', { name }));
-    await choose(copy.tracker.filters.needs_you);
+    const choose = (name: RegExp) => userEvent.click(screen.getByRole('button', { name }));
+    await choose(named(copy.tracker.filters.needs_you));
     expect(names()).toEqual(['Examplo 2', 'Examplo 3', 'Examplo 5']);
-    expect(screen.getByRole('button', { name: copy.tracker.filters.needs_you }).getAttribute('aria-pressed')).toBe('true');
-    await choose(copy.tracker.filters.waiting);
+    expect(screen.getByRole('button', { name: named(copy.tracker.filters.needs_you) }).getAttribute('aria-pressed')).toBe('true');
+    await choose(named(copy.tracker.filters.waiting));
     expect(names()).toEqual(['Examplo 3', 'Examplo 4', 'Examplo 6']);
-    await choose(copy.tracker.filters.erased);
+    await choose(named(copy.tracker.filters.erased));
     expect(names()).toEqual(['Examplo 1']);
-    await choose(copy.tracker.filters.all);
+    await choose(named(copy.tracker.filters.all));
     expect(names()).toHaveLength(6);
   });
 
@@ -76,13 +86,13 @@ describe('the request list', () => {
 
   it('says when a filter matches nothing, and shows no summary or banner for an empty list', async () => {
     const a = renderApp(<RequestsList />, { 'GET /v1/requests': { body: { requests: [item(1, 'drafted')] } } });
-    await userEvent.click(await within(a.container).findByRole('button', { name: copy.tracker.filters.erased }));
+    await userEvent.click(await within(a.container).findByRole('button', { name: named(copy.tracker.filters.erased) }));
     expect(within(a.container).getByText(copy.tracker.noneMatch)).toBeTruthy();
     a.unmount();
     const b = renderApp(<RequestsList />, { 'GET /v1/requests': { body: { requests: [] } } });
     expect(await within(b.container).findByText(copy.requests.listEmpty)).toBeTruthy();
     expect(within(b.container).queryByLabelText(copy.tracker.summaryLabel)).toBeNull();
-    expect(within(b.container).queryByRole('button', { name: copy.tracker.filters.all })).toBeNull();
+    expect(within(b.container).queryByRole('button', { name: named(copy.tracker.filters.all) })).toBeNull();
   });
 });
 

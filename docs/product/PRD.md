@@ -270,7 +270,7 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 - Low-confidence labels (confidence below 0.7 **[ASSUMPTION]**) go to the admin review queue, which sees signals and never text, and show as "Replied" to the user until confirmed.
 - `no_reply` is set on the follow-up day for every sent request with no reply, whether or not a follow-up can be prepared. The list shows reported answers as "Reported erased", "Reported refused" or "Reported: needs information".
 - A web-form request is `sent` once the user marks it submitted; its replies are not checked, and its follow-up is copy-only.
-- Day-30 rule (`FOLLOWUP_AFTER_DAYS`): if there is no reply at day 30, "Follow up?" is shown with a hedged draft prepared for the user. The user approves the exact draft, with the same hash approval, idempotency and Keep-this and must-keep checks as the first request. One follow-up per request (`FOLLOWUP_MAX`), shown in the app only, no day-14 nudge.
+- Day-30 rule (`FOLLOWUP_AFTER_DAYS`): if there is no reply at day 30, a "Follow up" is offered, with a hedged draft prepared for the user. The user approves the exact draft, with the same hash approval, idempotency and Keep-this and must-keep checks as the first request. One follow-up per request (`FOLLOWUP_MAX`), shown in the app only, no day-14 nudge.
 - **(planned)** Proof pack: a PDF with request text, send time, company contact, replies' labels and timestamps, and a hash of each draft. It contains no email text beyond what the user already approved.
 
 **AC**

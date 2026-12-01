@@ -85,3 +85,14 @@ export function nextActions(input: { inboxes: Inbox[]; requests: RequestListItem
   else if (companies > 0 && drafts === 0) out.push({ kind: 'choose', href: '/overview' });
   return out;
 }
+
+/**
+ * The date to show in "a reply may be due by …", or null when saying so would no longer be true: the request must still be
+ * waiting, with no reply found and no follow-up gone, and the day (in UTC, as dates are shown) must not have passed. The
+ * sweep that moves a request to `no_reply` runs on the server, so the screen checks the date itself.
+ */
+export function replyDueDate(r: { status: string; replyCount: number; followupState: string; dueAt: string | null }, now: Date = new Date()): string | null {
+  if (r.status !== 'sent' || r.replyCount > 0 || r.followupState === 'sent' || r.followupState === 'submitted' || !r.dueAt) return null;
+  const day = (d: Date): string => d.toISOString().slice(0, 10);
+  return day(now) <= day(new Date(r.dueAt)) ? r.dueAt : null;
+}

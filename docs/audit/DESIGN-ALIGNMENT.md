@@ -48,6 +48,16 @@ The table below is the audit as found at `7078aef`. It is not rewritten as fixes
 | | G1.4 | Partly: the side bar now has icons and the brand. Counts and the inbox list are not built, and **no roadmap item builds them** |
 | | G1.5 | Fixed: full-width title bar on desktop for every screen; the Requests "Review and send" action sits in it. Connect's buttons move with `fix/design-connect`; the Overview action is not built (G3.12) |
 | | G1.6 | Fixed: the mark in the app, the icons and the favicon is the boards' tile with one bar |
+| `fix/design-tracker` | G5.1 | Fixed: the four figures are one strip; the note about reports sits below the requests |
+| | G5.2, G5.3 | Boards fixed first: reported wording, "Follow up" from day 30 |
+| | G5.4 | Fixed: amber banner with a dark button |
+| | G5.5 | Fixed: segmented control with counts (kept on the phone, where the board has no filters) |
+| | G5.7 | Fixed: larger bar with a legend |
+| | G5.9 | Fixed: the line under the title gives counts; the approval reminder shows only while a draft waits |
+| | G5.11 | Fixed: "A reply may be due by" shows only while the date is ahead, no reply is found and no follow-up has gone |
+| | G5.12 | Fixed: "so the wait goes on" only while nothing but automatic replies has arrived |
+| | G5.13 | Fixed: "Follow up" everywhere (PRD F7 wording updated) |
+| | G5.6, G5.8, G5.10 | Not built yet |
 
 ## Differences
 
