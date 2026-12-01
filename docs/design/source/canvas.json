@@ -331,6 +331,357 @@
       "title": "Support · My tickets",
       "expand": "fill",
       "is_interactive": true
+    },
+    {
+      "file": "SignIn.dc.html",
+      "x": 0,
+      "y": 9240,
+      "w": 390,
+      "h": 844,
+      "title": "Sign in",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopSignIn.dc.html",
+      "x": 0,
+      "y": 13040,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Sign in",
+      "is_interactive": true
+    },
+    {
+      "file": "YourData.dc.html",
+      "x": 470,
+      "y": 9240,
+      "w": 390,
+      "h": 844,
+      "title": "Your data",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopYourData.dc.html",
+      "x": 1560,
+      "y": 13040,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Your data",
+      "is_interactive": true
+    },
+    {
+      "file": "YourDataPending.dc.html",
+      "x": 940,
+      "y": 9240,
+      "w": 390,
+      "h": 844,
+      "title": "Deletion pending",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopYourDataPending.dc.html",
+      "x": 3120,
+      "y": 13040,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Deletion pending",
+      "is_interactive": true
+    },
+    {
+      "file": "Deleted.dc.html",
+      "x": 1410,
+      "y": 9240,
+      "w": 390,
+      "h": 844,
+      "title": "Deleted",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopDeleted.dc.html",
+      "x": 4680,
+      "y": 13040,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Deleted",
+      "is_interactive": true
+    },
+    {
+      "file": "Offline.dc.html",
+      "x": 1880,
+      "y": 9240,
+      "w": 390,
+      "h": 844,
+      "title": "Offline",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopOffline.dc.html",
+      "x": 0,
+      "y": 14140,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Offline",
+      "is_interactive": true
+    },
+    {
+      "file": "InstallHint.dc.html",
+      "x": 2350,
+      "y": 9240,
+      "w": 390,
+      "h": 844,
+      "title": "Install hint",
+      "is_interactive": true
+    },
+    {
+      "file": "RequestDraft.dc.html",
+      "x": 2820,
+      "y": 9240,
+      "w": 390,
+      "h": 844,
+      "title": "Request draft",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopRequestDraft.dc.html",
+      "x": 1560,
+      "y": 14140,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Request draft",
+      "is_interactive": true
+    },
+    {
+      "file": "RequestForm.dc.html",
+      "x": 3290,
+      "y": 9240,
+      "w": 390,
+      "h": 844,
+      "title": "Request web form",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopRequestForm.dc.html",
+      "x": 3120,
+      "y": 14140,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Request web form",
+      "is_interactive": true
+    },
+    {
+      "file": "RequestSent.dc.html",
+      "x": 0,
+      "y": 10440,
+      "w": 390,
+      "h": 844,
+      "title": "Request sent",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopRequestSent.dc.html",
+      "x": 4680,
+      "y": 14140,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Request sent",
+      "is_interactive": true
+    },
+    {
+      "file": "RequestReply.dc.html",
+      "x": 470,
+      "y": 10440,
+      "w": 390,
+      "h": 844,
+      "title": "Request reply received",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopRequestReply.dc.html",
+      "x": 0,
+      "y": 15240,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Request reply received",
+      "is_interactive": true
+    },
+    {
+      "file": "RequestReported.dc.html",
+      "x": 940,
+      "y": 10440,
+      "w": 390,
+      "h": 844,
+      "title": "Request answer reported",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopRequestReported.dc.html",
+      "x": 1560,
+      "y": 15240,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Request answer reported",
+      "is_interactive": true
+    },
+    {
+      "file": "RequestFollowup.dc.html",
+      "x": 1410,
+      "y": 10440,
+      "w": 390,
+      "h": 844,
+      "title": "Request follow-up",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopRequestFollowup.dc.html",
+      "x": 3120,
+      "y": 15240,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Request follow-up",
+      "is_interactive": true
+    },
+    {
+      "file": "NotMine.dc.html",
+      "x": 1880,
+      "y": 10440,
+      "w": 390,
+      "h": 844,
+      "title": "Not mine",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopNotMine.dc.html",
+      "x": 4680,
+      "y": 15240,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Not mine",
+      "is_interactive": true
+    },
+    {
+      "file": "NotMineList.dc.html",
+      "x": 2350,
+      "y": 10440,
+      "w": 390,
+      "h": 844,
+      "title": "Not mine list",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopNotMineList.dc.html",
+      "x": 0,
+      "y": 16340,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Not mine list",
+      "is_interactive": true
+    },
+    {
+      "file": "ContactVerified.dc.html",
+      "x": 2820,
+      "y": 10440,
+      "w": 390,
+      "h": 844,
+      "title": "Contact verified",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopContactVerified.dc.html",
+      "x": 1560,
+      "y": 16340,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Contact verified",
+      "is_interactive": true
+    },
+    {
+      "file": "ContactNone.dc.html",
+      "x": 3290,
+      "y": 10440,
+      "w": 390,
+      "h": 844,
+      "title": "Contact none",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopContactNone.dc.html",
+      "x": 3120,
+      "y": 16340,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Contact none",
+      "is_interactive": true
+    },
+    {
+      "file": "ContactSearching.dc.html",
+      "x": 0,
+      "y": 11640,
+      "w": 390,
+      "h": 844,
+      "title": "Contact being looked for (3A)",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopContactSearching.dc.html",
+      "x": 4680,
+      "y": 16340,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Contact being looked for (3A)",
+      "is_interactive": true
+    },
+    {
+      "file": "ContactAdd.dc.html",
+      "x": 470,
+      "y": 11640,
+      "w": 390,
+      "h": 844,
+      "title": "Contact add (3A)",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopContactAdd.dc.html",
+      "x": 0,
+      "y": 17440,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Contact add (3A)",
+      "is_interactive": true
+    },
+    {
+      "file": "ContactStale.dc.html",
+      "x": 940,
+      "y": 11640,
+      "w": 390,
+      "h": 844,
+      "title": "Contact stale and report (3A)",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopContactStale.dc.html",
+      "x": 1560,
+      "y": 17440,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Contact stale and report (3A)",
+      "is_interactive": true
+    },
+    {
+      "file": "CompanyList.dc.html",
+      "x": 1410,
+      "y": 11640,
+      "w": 390,
+      "h": 844,
+      "title": "Company list (G3.10)",
+      "is_interactive": true
+    },
+    {
+      "file": "DesktopCompanyList.dc.html",
+      "x": 3120,
+      "y": 17440,
+      "w": 1440,
+      "h": 900,
+      "title": "Desktop · Company list (G3.10)",
+      "is_interactive": true
     }
   ],
   "annotations": [
