@@ -144,6 +144,10 @@ Inboxes and scans (F1, F2)
 Companies (F2)
 - `GET /v1/companies`
 - `PUT /v1/companies/{id}/keep`, `DELETE /v1/companies/{id}/keep`
+- `PUT /v1/companies/{id}/not-mine`, `DELETE /v1/companies/{id}/not-mine`; `GET /v1/companies` lists marked companies apart, in
+  `excluded`. Marking runs in one transaction under row locks: "keep" is cleared, drafts not sent are closed and unsent
+  follow-ups cancelled; sent requests stay, replies are still checked and no follow-up is offered. Refused for a must-keep
+  company and while a message is being sent or its result is unknown. Audit entries carry IDs only
 
 Requests and tracker (F6, F7)
 - `POST /v1/requests/drafts`, `GET /v1/requests`, `GET /v1/requests/{id}` (list items carry `followup {state, canCreate}` and `replies {count, automaticCount}`)
@@ -153,7 +157,7 @@ Requests and tracker (F6, F7)
 - `POST /v1/requests/{id}/followup`, `PATCH /v1/requests/{id}/followup/draft`, `POST /v1/requests/{id}/followup/approve`, `POST /v1/requests/{id}/followup/send`, `POST /v1/requests/{id}/followup/submitted`
 
 **Planned**
-- Companies: `GET /v1/companies/{id}`, `PATCH /v1/companies/{id}` (not mine, merge, category)
+- Companies: `GET /v1/companies/{id}`, `PATCH /v1/companies/{id}` (merge, category)
 - Data download (F15): `GET /v1/me/export`
 - Proof pack: `GET /v1/requests/{id}/proof-pack`
 - Contacts (ADR 0013): `POST /v1/companies/{id}/contact-suggestions` (user-added), `POST /v1/companies/{id}/contact-reports`; company items carry the contact status
