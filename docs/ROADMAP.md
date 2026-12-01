@@ -148,7 +148,7 @@ shell and PWA screens.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
-| D.1 | **First.** Audit the existing screens against `docs/design/source`: side-by-side screenshots, list of differences, **severity** (blocks use / looks wrong / minor), **reason** (not built yet / built differently on purpose / board outdated per `design/BOARD-UPDATES.md`). Retaken on current `main` | ADR 0014 | 1.1 to 1.7. No new user-app screen starts before it is done | Done (`audit/DESIGN-ALIGNMENT.md`) |
+| D.1 | **First.** Audit the existing screens against `docs/design/source`: side-by-side screenshots, list of differences, **severity** (blocks use / looks wrong / minor), **reason** (not built yet / built differently on purpose / board outdated per `design/BOARD-UPDATES.md`). Retaken on current `main` | ADR 0014 | 1.1 to 1.7. No new user-app screen starts before it is done | Done (`audit/DESIGN-ALIGNMENT.md`; other states in D.1b) |
 | D.5 | Fix boards that are wrong or outdated, and draw boards for **built** screens that have none, **before** the screens (`design/BOARD-UPDATES.md`, P1 and P2; shared with PF.5) | ADR 0014 | D.1 | To do |
 | D.2 | One pull request per screen group to fix the differences, with board and built screenshots **[board]** | PRD 4.5 | D.1, D.5 | Done for the built screens; stage D differences still "not built yet" belong to their items |
 | D.3 | Standing rule in the PRD, the agents README and the pull request template | ADR 0014 | - | Done |
