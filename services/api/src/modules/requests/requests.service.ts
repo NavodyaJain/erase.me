@@ -137,6 +137,11 @@ export class RequestsService {
     }
 
     return repo.transaction(async (tx) => {
+      // Marked "not mine" since the check above: nothing is drafted.
+      if ((await tx.lockUserCompany(userId, userCompanyId, 'share'))?.status === 'not_mine') {
+        const excluded = companyBlockers({ ...ctx, userCompanyStatus: 'not_mine' })[0] as Blocker;
+        return { userCompanyId, outcome: 'blocked', reason: excluded.code, message: excluded.message, ...selfServe };
+      }
       const existing = await tx.findOpenRequest(userCompanyId);
       if (existing) return done('existing', existing.id);
       const created = await tx.insertRequest(userId, userCompanyId, isForm ? 'web_form' : 'email');

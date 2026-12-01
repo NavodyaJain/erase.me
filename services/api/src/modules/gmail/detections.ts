@@ -29,6 +29,26 @@ export interface DetectionView {
 
 const day = (d: Date): string => d.toISOString().slice(0, 10);
 
+/** A company the user marked "not mine": only what the list with undo needs. */
+export interface ExcludedView {
+  id: string;
+  company: string;
+  domain: string;
+  markedAt: string;
+}
+
+/** Sending services, mailbox providers and excluded domains are never shown, whatever their status. */
+const isShown = (r: DetectedCompany, exclude: ExcludeList): boolean =>
+  !isDeliveryDomain(r.domain) && !MAILBOX_PROVIDERS.has(r.domain) && !exclude.matchesDomain(r.domain);
+
+/** The "not mine" list, most recently marked first. */
+export function toExcludedViews(rows: DetectedCompany[], exclude: ExcludeList): ExcludedView[] {
+  return rows
+    .filter((r) => r.status === 'not_mine' && isShown(r, exclude))
+    .map((r) => ({ id: r.id, company: r.company, domain: r.domain, markedAt: (r.updatedAt ?? r.lastSeen).toISOString() }))
+    .sort((a, b) => b.markedAt.localeCompare(a.markedAt) || a.company.localeCompare(b.company));
+}
+
 /**
  * Turns stored detections into what is shown. Rows from earlier scans are re-checked here, so a sending service
  * recorded before the delivery-domain rule, or a domain added to the exclude list later, drops out without a
@@ -40,13 +60,7 @@ export function toDetectionViews(
   activity: { now: Date; config: ActivityConfig } = { now: new Date(), config: DEFAULT_ACTIVITY },
 ): DetectionView[] {
   return rows
-    .filter(
-      (r) =>
-        r.status !== 'not_mine' &&
-        !isDeliveryDomain(r.domain) &&
-        !MAILBOX_PROVIDERS.has(r.domain) &&
-        !exclude.matchesDomain(r.domain),
-    )
+    .filter((r) => r.status !== 'not_mine' && isShown(r, exclude))
     .map((r) => ({
       id: r.id,
       company: r.company,
