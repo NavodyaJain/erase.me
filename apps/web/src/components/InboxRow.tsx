@@ -1,12 +1,13 @@
 'use client';
 
 import type { Inbox } from '@erase/contracts';
-import { Alert, Button, Chip, ProgressBar } from '@erase/ui';
+import { Alert, Button, ProgressBar } from '@erase/ui';
 import { useState } from 'react';
 import { copy, plural } from '@/copy/en';
 import { describeError } from '@/copy/errors';
 import { ErrorNotice } from './ErrorNotice';
 import { isScanActive, useDisconnectInbox, useLatestScan, useStartScan } from '@/lib/hooks';
+import { NavIcon } from './NavIcon';
 
 /**
  * One connected inbox: its scan (with progress, polled while running), scan and disconnect actions. `autoStartError` is
@@ -29,24 +30,27 @@ export function InboxRow({ inbox, autoStartError, onRetried }: { inbox: Inbox; a
 
   return (
     <li>
-      <div className="row-between">
+      <div className="inbox-row">
+        <span className="inbox-icon">
+          <NavIcon name="mail" />
+        </span>
         <div className="grow">
           <div style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{inbox.email}</div>
-          <div className="chips" style={{ marginTop: 'var(--space-1)' }}>
-            <Chip tone={connected ? 'good' : inbox.status === 'error' ? 'warn' : 'neutral'}>{copy.labels.inboxStatus[inbox.status]}</Chip>
-            {latest?.status === 'done' ? <Chip tone="info">{`${copy.labels.scanStatus.done} · ${plural(latest.foundCount, 'company', 'companies')}`}</Chip> : null}
-            {latest?.status === 'failed' ? <Chip tone="warn">{copy.labels.scanStatus.failed}</Chip> : null}
+          <div className="inbox-status" data-tone={connected && latest?.status !== 'failed' ? 'good' : inbox.status === 'disconnected' ? 'neutral' : 'warn'}>
+            <span>{copy.labels.inboxStatus[inbox.status]}</span>
+            {latest?.status === 'done' ? <span>{`${copy.labels.scanStatus.done} · ${plural(latest.foundCount, 'company', 'companies')}`}</span> : null}
+            {latest?.status === 'failed' ? <span>{copy.labels.scanStatus.failed}</span> : null}
           </div>
         </div>
-        <div className="row">
+        <div className="inbox-actions">
           {connected ? (
-            <Button variant="secondary" loading={startScan.isPending || active} onClick={() => startScan.mutate(inbox.id)}>
+            <button type="button" className="link-button" disabled={startScan.isPending || active} aria-busy={startScan.isPending || active} onClick={() => startScan.mutate(inbox.id)}>
               {latest?.status === 'done' ? copy.connect.scanAgain : copy.connect.scan}
-            </Button>
+            </button>
           ) : null}
-          <Button variant="quiet" onClick={() => setConfirming(true)} aria-label={`${copy.connect.disconnect} ${inbox.email}`}>
+          <button type="button" className="link-button" onClick={() => setConfirming(true)} aria-label={`${copy.connect.disconnect} ${inbox.email}`}>
             {copy.connect.disconnect}
-          </Button>
+          </button>
         </div>
       </div>
 

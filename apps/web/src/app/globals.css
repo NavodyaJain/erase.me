@@ -93,6 +93,53 @@ img { max-width: 100%; }
   padding: var(--space-3) var(--space-4); background: var(--color-surface); border: var(--border-width) solid var(--color-line); border-radius: var(--radius-card); box-shadow: var(--shadow-floating);
 }
 @media (min-width: 1024px) { .action-bar { bottom: var(--space-4); } }
+/* Review and send: compact cards, the whole draft in a quiet box, and one full-width button above the tab bar. */
+.back-link { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--touch-target-min); }
+.review-list { display: grid; gap: var(--space-3); }
+.review-card .ui-card { padding: var(--space-3) var(--space-4); }
+.review-card .row-between, .review-card .row { margin-bottom: var(--space-2); }
+.draft-box { padding: var(--space-3); background: var(--color-tile); border: var(--border-width) solid var(--color-line); border-radius: var(--radius-control); font-size: var(--fs-13); margin-bottom: var(--space-2); }
+.draft-box .row { margin: var(--space-2) 0 0; gap: var(--space-4); }
+.draft-box .ui-link, .link-button { display: inline-flex; align-items: center; min-height: var(--touch-target-min); }
+.link-button { padding: 0; border: 0; background: none; font: inherit; font-weight: var(--fw-semibold); color: var(--color-muted); cursor: pointer; }
+.send-bar {
+  position: sticky; bottom: calc(63px + env(safe-area-inset-bottom)); z-index: 10; display: grid; gap: var(--space-2); justify-items: center; text-align: center;
+  margin: 0 calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4); background: var(--color-surface); border-top: var(--border-width) solid var(--color-line); font-size: var(--fs-12);
+}
+.send-bar .ui-btn { white-space: nowrap; }
+@media (min-width: 1024px) { .send-bar { bottom: 0; margin: 0 calc(-1 * var(--space-8)); padding: var(--space-3) var(--space-8) var(--space-4); } }
+/* Connect: compact inbox rows; consent before the connect button; one main action. */
+.inbox-row { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.inbox-icon { width: 36px; height: 36px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--color-line-soft); color: var(--color-muted); }
+.inbox-icon .app-nav-icon { width: 18px; height: 18px; }
+.inbox-row .grow { min-width: 140px; }
+.inbox-status { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-2); font-size: var(--fs-12); font-weight: var(--fw-semibold); color: var(--status-good-fg); }
+.inbox-status::before { content: ''; width: 6px; height: 6px; border-radius: var(--radius-chip); background: currentColor; }
+.inbox-status span + span::before { content: '·'; margin-right: var(--space-2); }
+.inbox-status[data-tone='warn'] { color: var(--status-warn-fg); }
+.inbox-status[data-tone='neutral'] { color: var(--color-muted); }
+.inbox-actions { display: flex; gap: var(--space-4); margin-left: auto; }
+.inbox-actions .link-button { min-width: var(--touch-target-min); justify-content: flex-end; font-size: var(--fs-13); }
+.inbox-actions .link-button:disabled { opacity: 0.5; cursor: default; }
+.connect-grid { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); }
+.connect-consent { display: grid; gap: var(--space-3); align-content: start; }
+.connect-how { display: none; }
+.connect-page .page-head-actions {
+  position: fixed; left: 0; right: 0; bottom: calc(63px + env(safe-area-inset-bottom)); z-index: 15; margin: 0;
+  padding: var(--space-3) var(--space-4); background: var(--color-surface); border-top: var(--border-width) solid var(--color-line);
+}
+.connect-page:has(.page-head-actions) { padding-bottom: 76px; }
+@media (min-width: 1024px) {
+  .connect-grid { grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr); grid-template-areas: 'list consent' 'how consent'; grid-template-rows: auto 1fr; align-items: start; }
+  .connect-list { grid-area: list; }
+  .connect-consent { grid-area: consent; }
+  .connect-how { grid-area: how; display: block; }
+  .connect-page .page-head-actions { position: static; padding: 0; border: 0; background: none; }
+  /* As on the desktop board, connecting is the filled button there and going to the overview the outlined one. */
+  .connect-page .page-head-actions .ui-btn-primary { background: var(--color-surface); color: var(--color-ink); border: var(--border-width) solid var(--color-input-border); box-shadow: none; }
+  .connect-consent .ui-btn-secondary { background: var(--color-accent); color: var(--color-surface); border-color: var(--color-accent); }
+  .connect-page:has(.page-head-actions) { padding-bottom: 0; }
+}
 .draft-text { white-space: pre-wrap; word-break: break-word; font-size: var(--fs-14); background: var(--color-tile); border-radius: var(--radius-control); padding: var(--space-4); margin: 0; font-family: inherit; }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .centered { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-6) var(--space-4); }

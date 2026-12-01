@@ -208,7 +208,15 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
       {editable && !view.useForm ? (
         <Card>
           <div className="stack">
-            <p className="muted">{copy.requests.approveHelp}</p>
+            <p className="muted">
+              {view.blockers.length > 0
+                ? copy.requests.approveHintBlocked
+                : dirty
+                  ? copy.requests.approveHintUnsaved
+                  : unread
+                    ? copy.requests.approveHintUnread
+                    : copy.requests.approveHintReady}
+            </p>
             <div className="row">
               <Button
                 variant="primary"

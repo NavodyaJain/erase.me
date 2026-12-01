@@ -58,6 +58,21 @@ The table below is the audit as found at `7078aef`. It is not rewritten as fixes
 | | G5.12 | Fixed: "so the wait goes on" only while nothing but automatic replies has arrived |
 | | G5.13 | Fixed: "Follow up" everywhere (PRD F7 wording updated) |
 | | G5.6, G5.8, G5.10 | Not built yet |
+| `fix/design-review` | G4.1 | Fixed: back link and "N drafts ready" |
+| | G4.4 | Kept: the whole draft per card (ADR 0016), in tighter cards with a quiet box |
+| | G4.5, G4.10 | Boards fixed first: polite draft, web-form section |
+| | G4.7, G4.8 | Fixed: full-width button on one line above the tab bar, the approval rule under it, same words (ADR 0016) |
+| | G4.9 | Fixed: "Skip" on the open draft (the same as unticking it) |
+| | G4.12 | Fixed: the request page says what applies to its one draft |
+| | G4.13 | Kept: approve below the editor (ADR 0016) |
+| | G4.2, G4.6 | Unchanged: on purpose (approval rule, statute gate) |
+| | G4.3, G4.11 | Not built yet |
+| `fix/design-connect` | G2.2 | Fixed: compact row with icon, status line and quiet links; "Scan again" kept (ADR 0016). On a narrow phone the two links wrap under a long address |
+| | G2.3 | Kept: connect comes after the consent panel (ADR 0016); board fixed |
+| | G2.4 | Fixed: "See what we found" is fixed above the tab bar on a phone and in the title bar on desktop |
+| | G2.5 | Board fixed first; the consent wording is shorter in the app and on the sign-in screen, with the same four statements |
+| | G2.8, G2.9 | Fixed: two columns on desktop; no "How it works" on a phone |
+| | G2.1, G2.6, G2.7 | Not built yet |
 
 ## Differences
 
