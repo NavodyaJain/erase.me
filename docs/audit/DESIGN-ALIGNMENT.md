@@ -67,6 +67,12 @@ The table below is the audit as found at `7078aef`. It is not rewritten as fixes
 | | G4.13 | Kept: approve below the editor (ADR 0016) |
 | | G4.2, G4.6 | Unchanged: on purpose (approval rule, statute gate) |
 | | G4.3, G4.11 | Not built yet |
+| `fix/design-connect` | G2.2 | Fixed: compact row with icon, status line and quiet links; "Scan again" kept (ADR 0016). On a narrow phone the two links wrap under a long address |
+| | G2.3 | Kept: connect comes after the consent panel (ADR 0016); board fixed |
+| | G2.4 | Fixed: "See what we found" is fixed above the tab bar on a phone and in the title bar on desktop |
+| | G2.5 | Board fixed first; the consent wording is shorter in the app and on the sign-in screen, with the same four statements |
+| | G2.8, G2.9 | Fixed: two columns on desktop; no "How it works" on a phone |
+| | G2.1, G2.6, G2.7 | Not built yet |
 
 ## Differences
 
