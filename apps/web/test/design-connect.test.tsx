@@ -44,7 +44,7 @@ describe('connect, as drawn', () => {
   it('has a short consent panel that still says all four things and that sending is asked for (G2.5)', () => {
     const c = copy.consent;
     const text = [c.read, c.keep, c.later, c.never].map((x) => x.body).join(' ');
-    expect(text.length).toBeLessThan(470);
+    expect(text.length).toBeLessThan(560);
     expect(c.read.body).toMatch(/headers only/i);
     expect(c.read.body).toMatch(/subject/);
     expect(c.read.body).toMatch(/bodies or attachments/);

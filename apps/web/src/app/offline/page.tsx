@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { copy } from '@/copy/en';
+import { Brand } from '@/components/Brand';
 
 export const metadata: Metadata = { title: copy.offline.title };
 
@@ -11,10 +12,11 @@ export default function OfflinePage() {
   return (
     <main className="centered">
       <div className="narrow">
+        <Brand />
         <h1>{copy.offline.title}</h1>
         <p>{copy.offline.body}</p>
         <p className="muted">{copy.offline.note}</p>
-        <a className="ui-btn ui-btn-primary" href="/">
+        <a className="ui-btn ui-btn-primary ui-btn-block" href="/">
           {copy.offline.retry}
         </a>
       </div>

@@ -12,7 +12,7 @@ import { type StepResult, useApproveAndSend, useCloseRequest, useEditDraft, useM
 import { canClose, isUnsent } from '@/lib/tracking';
 import { ErrorNotice } from './ErrorNotice';
 import { FollowupPanel } from './FollowupPanel';
-import { Blockers, DraftText, FakeNotice, SentDates, StatusChip, UseFormPanel } from './RequestParts';
+import { Blockers, DraftText, FakeNotice, SentDates, UseFormPanel } from './RequestParts';
 import { OutcomePanel, RepliesPanel } from './TrackingPanels';
 import { PageHead } from './PageHead';
 
@@ -96,8 +96,40 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
     setBusy(false);
   }
 
+  // A draft that goes by email is approved here; a web form is submitted by the person.
+  const canEmail = editable && !view.useForm;
+  const closeControl = canClose(view.request.status) ? (
+    <>
+      {confirmClose ? (
+        <Alert tone="warn" title={copy.requests.markClosed}>
+          <p>{editable ? copy.requests.closeBody : copy.requests.closeTrackedBody}</p>
+          <div className="row" style={{ marginTop: 'var(--space-2)' }}>
+            <Button variant="primary" loading={close.isPending} onClick={() => close.mutate(undefined, { onSuccess: () => setConfirmClose(false) })}>
+              {copy.requests.closeConfirm}
+            </Button>
+            <Button variant="secondary" onClick={() => setConfirmClose(false)}>
+              {copy.common.cancel}
+            </Button>
+          </div>
+        </Alert>
+      ) : canEmail ? (
+        <button type="button" className="link-button" onClick={() => setConfirmClose(true)}>
+          {copy.requests.markClosed}
+        </button>
+      ) : (
+        <Button variant="secondary" block onClick={() => setConfirmClose(true)}>
+          {copy.requests.markClosed}
+        </Button>
+      )}
+      {close.isError ? <ErrorNotice error={close.error} /> : null}
+    </>
+  ) : null;
+
+  const answerPanels = [<RepliesPanel key="replies" view={view} />, <OutcomePanel key="outcome" id={id} view={view} />];
+  if (view.outcome?.setByUser) answerPanels.reverse();
+
   return (
-    <div className="page">
+    <div className="page board-buttons">
       <PageHead
         title={view.company.name}
         before={
@@ -113,10 +145,11 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
           </nav>
         }
       >
-        <div className="chips">
-          <StatusChip status={view.request.status} />
-        </div>
-        <SentDates view={view} />
+        {/* The status in words, then the dates, as one line under the name. */}
+        <p className="muted request-status">
+          <span>{(copy.labels.requestStatus as Record<string, string>)[view.request.status] ?? view.request.status}</span>
+          <SentDates view={view} />
+        </p>
       </PageHead>
 
       {/* Outside the approve card, which goes away once the request is sent. */}
@@ -131,59 +164,104 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
       {view.useForm && editable ? <UseFormPanel view={view} /> : null}
       {editable ? <Blockers blockers={blockers} /> : null}
 
-      {view.canSetOutcome ? (
-        <>
-          <RepliesPanel view={view} />
-          <OutcomePanel id={id} view={view} />
-        </>
-      ) : null}
+      {/* Once the person has reported an answer it leads; until then what was found comes first. The keys keep each panel's
+          own state (such as "Saved as your report") when they change places. */}
+      {view.canSetOutcome ? answerPanels : null}
       <FollowupPanel id={id} view={view} />
 
-      <Card title={copy.requests.detailsTitle}>
-        {editable ? (
-          <form
-            className="stack"
-            onSubmit={(e) => {
-              e.preventDefault();
-              save();
-            }}
-          >
-            <p className="muted">{copy.requests.editHint}</p>
-            <div>
-              <div className="muted">{view.useForm ? copy.requests.useFormTitle : copy.requests.to}</div>
-              <div style={{ overflowWrap: 'anywhere' }}>{view.draft.to}</div>
-            </div>
-            <TextField label={copy.requests.subject} value={subject} onChange={(e) => setSubject(e.target.value)} />
-            <TextArea label={copy.requests.message} rows={12} value={body} onChange={(e) => setBody(e.target.value)} />
-            <div className="row">
-              <Button type="submit" variant="secondary" loading={edit.isPending} disabled={!dirty}>
-                {copy.requests.save}
-              </Button>
-            </div>
-            {edit.isError ? (
-              isStaleDraft(edit.error) ? (
-                <Alert tone="warn" title={copy.requests.staleTitle}>
-                  {ERROR_MESSAGES.draft_changed}
-                </Alert>
-              ) : (
-                <ErrorNotice error={edit.error} />
-              )
+      <div className={canEmail ? 'request-draft' : 'page'}>
+        <Card title={copy.requests.detailsTitle}>
+          {editable ? (
+            <form
+              className="stack"
+              onSubmit={(e) => {
+                e.preventDefault();
+                save();
+              }}
+            >
+              <p className="muted">{copy.requests.editHint}</p>
+              <div>
+                <div className="muted">{view.useForm ? copy.requests.useFormTitle : copy.requests.to}</div>
+                <div style={{ overflowWrap: 'anywhere' }}>{view.draft.to}</div>
+              </div>
+              <TextField label={copy.requests.subject} value={subject} onChange={(e) => setSubject(e.target.value)} />
+              <TextArea label={copy.requests.message} rows={12} value={body} onChange={(e) => setBody(e.target.value)} />
+              <div className="row">
+                <Button type="submit" variant="secondary" loading={edit.isPending} disabled={!dirty}>
+                  {copy.requests.save}
+                </Button>
+              </div>
+              {edit.isError ? (
+                isStaleDraft(edit.error) ? (
+                  <Alert tone="warn" title={copy.requests.staleTitle}>
+                    {ERROR_MESSAGES.draft_changed}
+                  </Alert>
+                ) : (
+                  <ErrorNotice error={edit.error} />
+                )
+              ) : null}
+              {justSaved && !dirty ? <Alert tone="good">{copy.requests.saved}</Alert> : null}
+            </form>
+          ) : (
+            <DraftText view={view} />
+          )}
+        </Card>
+        {canEmail ? (
+          <div className="stack">
+            {changedElsewhere ? (
+              <Alert tone="warn" title={copy.requests.staleTitle}>
+                {copy.requests.changedSince}{' '}
+                <Button variant="secondary" onClick={() => setSeenHash(view.draft.hash)}>
+                  {copy.requests.open}
+                </Button>
+              </Alert>
             ) : null}
-            {justSaved && !dirty ? <Alert tone="good">{copy.requests.saved}</Alert> : null}
-          </form>
-        ) : (
-          <DraftText view={view} />
-        )}
-      </Card>
-
-      {changedElsewhere ? (
-        <Alert tone="warn" title={copy.requests.staleTitle}>
-          {copy.requests.changedSince}{' '}
-          <Button variant="secondary" onClick={() => setSeenHash(view.draft.hash)}>
-            {copy.requests.open}
-          </Button>
-        </Alert>
-      ) : null}
+            <Card>
+              <div className="stack">
+                <p className="muted">
+                  {view.blockers.length > 0
+                    ? copy.requests.approveHintBlocked
+                    : dirty
+                      ? copy.requests.approveHintUnsaved
+                      : unread
+                        ? copy.requests.approveHintUnread
+                        : copy.requests.approveHintReady}
+                </p>
+                <div className="row">
+                  <Button
+                    variant="primary"
+                    loading={busy}
+                    disabled={busy || dirty || unread || view.blockers.length > 0}
+                    onClick={() => void approveAndSend()}
+                  >
+                    {busy ? copy.requests.working : copy.requests.sendConfirm}
+                  </Button>
+                </div>
+                {unread && justSaved ? (
+                  <Button variant="secondary" onClick={() => setSeenHash(view.draft.hash)}>
+                    {copy.requests.open}
+                  </Button>
+                ) : null}
+                {result?.state === 'stale' ? (
+                  <Alert tone="warn" title={copy.requests.staleTitle}>
+                    {ERROR_MESSAGES.draft_changed}
+                  </Alert>
+                ) : result?.state === 'error' ? (
+                  <ErrorNotice error={result.error} onRetry={() => void approveAndSend()} />
+                ) : null}
+                {closeControl}
+              </div>
+            </Card>
+          </div>
+        ) : changedElsewhere ? (
+          <Alert tone="warn" title={copy.requests.staleTitle}>
+            {copy.requests.changedSince}{' '}
+            <Button variant="secondary" onClick={() => setSeenHash(view.draft.hash)}>
+              {copy.requests.open}
+            </Button>
+          </Alert>
+        ) : null}
+      </div>
 
       {editable && view.useForm ? (
         <Card title={copy.requests.submitTitle}>
@@ -205,68 +283,9 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
         </Card>
       ) : null}
 
-      {editable && !view.useForm ? (
-        <Card>
-          <div className="stack">
-            <p className="muted">
-              {view.blockers.length > 0
-                ? copy.requests.approveHintBlocked
-                : dirty
-                  ? copy.requests.approveHintUnsaved
-                  : unread
-                    ? copy.requests.approveHintUnread
-                    : copy.requests.approveHintReady}
-            </p>
-            <div className="row">
-              <Button
-                variant="primary"
-                loading={busy}
-                disabled={busy || dirty || unread || view.blockers.length > 0}
-                onClick={() => void approveAndSend()}
-              >
-                {busy ? copy.requests.working : copy.requests.sendConfirm}
-              </Button>
-            </div>
-            {unread && justSaved ? (
-              <Button variant="secondary" onClick={() => setSeenHash(view.draft.hash)}>
-                {copy.requests.open}
-              </Button>
-            ) : null}
-            {result?.state === 'stale' ? (
-              <Alert tone="warn" title={copy.requests.staleTitle}>
-                {ERROR_MESSAGES.draft_changed}
-              </Alert>
-            ) : result?.state === 'error' ? (
-              <ErrorNotice error={result.error} onRetry={() => void approveAndSend()} />
-            ) : null}
-          </div>
-        </Card>
-      ) : null}
-
       {sentByFake ? <FakeNotice /> : null}
 
-      {canClose(view.request.status) ? (
-        <Card>
-          {confirmClose ? (
-            <Alert tone="warn" title={copy.requests.markClosed}>
-              <p>{editable ? copy.requests.closeBody : copy.requests.closeTrackedBody}</p>
-              <div className="row" style={{ marginTop: 'var(--space-2)' }}>
-                <Button variant="primary" loading={close.isPending} onClick={() => close.mutate(undefined, { onSuccess: () => setConfirmClose(false) })}>
-                  {copy.requests.closeConfirm}
-                </Button>
-                <Button variant="secondary" onClick={() => setConfirmClose(false)}>
-                  {copy.common.cancel}
-                </Button>
-              </div>
-            </Alert>
-          ) : (
-            <Button variant="quiet" onClick={() => setConfirmClose(true)}>
-              {copy.requests.markClosed}
-            </Button>
-          )}
-          {close.isError ? <ErrorNotice error={close.error} /> : null}
-        </Card>
-      ) : null}
+      {canEmail ? null : closeControl}
       {view.request.status === 'closed' ? <Alert tone="info">{copy.requests.closed}</Alert> : null}
 
       <Card title={copy.requests.activity}>

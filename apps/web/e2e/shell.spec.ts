@@ -46,3 +46,17 @@ test('on desktop every title bar stacks the title above what describes it', asyn
     expect(bar!.width, path).toBeGreaterThan(1100);
   }
 });
+
+test('the install hint sits at the foot of the sign-in screen on an iPhone', async ({ browser }) => {
+  const iphone = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+  });
+  const page = await iphone.newPage();
+  await page.goto(`${WEB}/`);
+  const hint = page.locator('.pwa-chrome');
+  await expect(hint).toBeVisible();
+  const box = await hint.boundingBox();
+  expect(844 - (box!.y + box!.height)).toBeLessThanOrEqual(24); // no tab bar here, so no gap for one
+  await iphone.close();
+});

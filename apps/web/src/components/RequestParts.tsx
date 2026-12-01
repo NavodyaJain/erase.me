@@ -90,10 +90,10 @@ export function SentDates({ view }: { view: RequestView }) {
   if (!r.sentAt) return null;
   const due = replyDueDate({ status: r.status, replyCount: view.replies.count, followupState: view.followup.state, dueAt: r.dueAt });
   return (
-    <p className="muted">
+    <span>
       {(r.channel === 'web_form' ? copy.requests.submittedOn : copy.requests.sentOn)(formatDay(r.sentAt))}
       {due ? ` · ${copy.requests.dueOn(formatDay(due))}` : ''}
-    </p>
+    </span>
   );
 }
 

@@ -105,7 +105,7 @@ test('"a reply may be due by" disappears once the date has passed, even before t
   await page.clock.setFixedTime(new Date(Date.now() + 32 * 24 * 60 * 60 * 1000)); // only the browser's date moves
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'E2E Bank' })).toBeVisible();
-  await expect(page.locator('p', { hasText: /^Sent / })).toBeVisible();
+  await expect(page.locator('.request-status')).toContainText(/Sent \d/);
   await expect(due).toHaveCount(0);
   await page.goto('/requests');
   await expect(page.getByRole('link', { name: 'E2E Bank' })).toBeVisible();

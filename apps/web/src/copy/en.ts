@@ -48,7 +48,7 @@ export const copy = {
     title: 'Your data stays yours',
     read: {
       heading: 'What we read',
-      body: 'Message headers only: sender, date, subject and whether it is a mailing list. We do not open message bodies or attachments.',
+      body: 'Message headers only: sender, date, subject and whether it is a mailing list. We use them as they pass through to spot sign-up, receipt and account emails. We do not open message bodies or attachments.',
     },
     keep: {
       heading: 'What we keep',

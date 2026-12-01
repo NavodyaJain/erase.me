@@ -43,7 +43,7 @@ export function PwaChrome() {
 
   if (!waiting && !hint) return null;
   return (
-    <div className="pwa-chrome" style={{ position: 'fixed', left: 'var(--space-3)', right: 'var(--space-3)', bottom: 'calc(72px + env(safe-area-inset-bottom))', zIndex: 30, display: 'grid', gap: 'var(--space-2)' }}>
+    <div className="pwa-chrome">
       {waiting ? (
         <Alert tone="info" title={copy.pwa.updateTitle}>
           <div className="row">

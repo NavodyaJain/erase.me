@@ -43,7 +43,7 @@ export function YourDataScreen() {
   const [undone, setUndone] = useState(false);
 
   return (
-    <div className="page">
+    <div className="page board-buttons">
       {/* In the header, whatever state the rest of the screen is in, so signing out never depends on it loading. */}
       <PageHead title={copy.yourData.title} sub={copy.yourData.sub} actions={<SignOutButton />} />
       {query.isPending ? (
@@ -86,50 +86,52 @@ function Active({ undone, onStart }: { undone: boolean; onStart: () => void }) {
           </Link>
         </Alert>
       ) : null}
-      <Card title={y.holdsTitle}>
-        <ul className="stack">
-          {y.holds.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      </Card>
-      <Card title={y.deleteTitle}>
-        <div className="stack">
+      <div className="account-grid">
+        <Card title={y.holdsTitle}>
           <ul className="stack">
-            {y.deleteSteps.map((line) => (
+            {y.holds.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
-          <UntouchedNotice />
-          {confirming ? (
-            <Alert tone="warn" title={y.confirmTitle}>
-              <p>{y.confirmBody}</p>
-              <div className="row" style={{ marginTop: 'var(--space-2)' }}>
-                <Button
-                  variant="primary"
-                  loading={request.isPending}
-                  onClick={() => {
-                    onStart();
-                    request.mutate();
-                  }}
-                >
-                  {y.confirmAction}
-                </Button>
-                <Button variant="secondary" onClick={() => setConfirming(false)}>
-                  {copy.common.cancel}
+        </Card>
+        <Card title={y.deleteTitle}>
+          <div className="stack">
+            <ul className="stack">
+              {y.deleteSteps.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            <UntouchedNotice />
+            {confirming ? (
+              <Alert tone="warn" title={y.confirmTitle}>
+                <p>{y.confirmBody}</p>
+                <div className="row" style={{ marginTop: 'var(--space-2)' }}>
+                  <Button
+                    variant="primary"
+                    loading={request.isPending}
+                    onClick={() => {
+                      onStart();
+                      request.mutate();
+                    }}
+                  >
+                    {y.confirmAction}
+                  </Button>
+                  <Button variant="secondary" onClick={() => setConfirming(false)}>
+                    {copy.common.cancel}
+                  </Button>
+                </div>
+              </Alert>
+            ) : (
+              <div className="row">
+                <Button variant="secondary" onClick={() => setConfirming(true)}>
+                  {y.deleteTitle}
                 </Button>
               </div>
-            </Alert>
-          ) : (
-            <div className="row">
-              <Button variant="secondary" onClick={() => setConfirming(true)}>
-                {y.deleteTitle}
-              </Button>
-            </div>
-          )}
-          {request.isError ? <ErrorNotice error={request.error} /> : null}
-        </div>
-      </Card>
+            )}
+            {request.isError ? <ErrorNotice error={request.error} /> : null}
+          </div>
+        </Card>
+      </div>
     </>
   );
 }
