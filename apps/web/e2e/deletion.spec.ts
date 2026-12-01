@@ -109,7 +109,7 @@ test('another person’s data is untouched by the first person’s deletion', as
     // And they carry on as before.
     await other.goto(`/requests/${otherRequest}`);
     await expect(other.getByRole('heading', { level: 1, name: 'E2E Bank' })).toBeVisible();
-    await expect(other.locator('.page-head').getByText(copy.labels.requestStatus.sent, { exact: true })).toBeVisible();
+    await expect(other.locator('.request-status', { hasText: /^Sent \d/ })).toBeVisible();
   } finally {
     await otherContext.close();
   }

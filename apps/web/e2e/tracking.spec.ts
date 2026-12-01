@@ -21,8 +21,14 @@ import {
 } from './helpers';
 
 const WEB = 'http://localhost:3100';
-/** The status chip beside the company's name, not the same words in the history. */
-const status = (page: Page, text: string) => page.locator('.page-head').getByText(text, { exact: true });
+/**
+ * The status in words under the company's name, not the same words in the history. A request that is simply sent has no
+ * label of its own: the line begins with when it was sent, or marked as submitted.
+ */
+const status = (page: Page, text: string) =>
+  text === copy.labels.requestStatus.sent
+    ? page.locator('.request-status', { hasText: /^(Sent \d|You marked it as submitted)/ })
+    : page.locator('.request-status').getByText(text, { exact: true });
 const followUpButton = (page: Page) => page.getByRole('button', { name: copy.followup.approveAndSend });
 
 /** A sent request, 31 days later, with the person signed in again and the follow-up drafted. */
@@ -105,7 +111,7 @@ test('"a reply may be due by" disappears once the date has passed, even before t
   await page.clock.setFixedTime(new Date(Date.now() + 32 * 24 * 60 * 60 * 1000)); // only the browser's date moves
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'E2E Bank' })).toBeVisible();
-  await expect(page.locator('p', { hasText: /^Sent / })).toBeVisible();
+  await expect(page.locator('.request-status')).toContainText(/Sent \d/);
   await expect(due).toHaveCount(0);
   await page.goto('/requests');
   await expect(page.getByRole('link', { name: 'E2E Bank' })).toBeVisible();
