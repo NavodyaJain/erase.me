@@ -173,6 +173,21 @@ img { max-width: 100%; }
 .board-buttons .ui-card .row > .ui-btn { width: 100%; }
 .account-grid, .request-draft { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
 .request-status span + span::before { content: ' · '; white-space: pre; }
+/* Company rows (company list and "not mine" boards): a checkbox to draft several, the first letter, then the facts and links. */
+.company-item { display: flex; align-items: flex-start; gap: var(--space-2); }
+.company-item .ui-check { gap: 0; margin-top: -5px; }
+.company-letter { width: 36px; height: 36px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--color-line-soft); color: var(--color-ink); font-weight: var(--fw-bold); }
+.company-body { flex: 1; min-width: 0; display: grid; gap: var(--space-2); justify-items: start; overflow-wrap: anywhere; }
+.company-name { font-weight: var(--fw-semibold); }
+.company-meta { font-size: var(--fs-13); }
+.company-links { display: flex; flex-wrap: wrap; column-gap: var(--space-4); }
+@media (min-width: 640px) { .company-item { gap: var(--space-3); } .company-links { column-gap: var(--space-5); } }
+.row-link { display: inline-flex; align-items: center; min-height: var(--touch-target-min); min-width: var(--touch-target-min); padding: 0; border: 0; background: none; font: inherit; font-size: var(--fs-13); font-weight: var(--fw-semibold); color: var(--color-accent); text-decoration: none; cursor: pointer; }
+.row-link:disabled { opacity: 0.5; cursor: default; }
+.not-mine-confirm { justify-self: stretch; display: grid; gap: var(--space-3); padding: var(--space-4); border: var(--border-width) solid var(--color-line); border-radius: var(--radius-card); }
+.not-mine-confirm h3 { font-size: var(--fs-15); }
+/* An empty live region takes no room but stays in the page, so its next words are announced. */
+.sr-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (min-width: 1024px) {
   .account-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .request-draft { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
