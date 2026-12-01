@@ -81,6 +81,7 @@ The table below is the audit as found at `7078aef`. It is not rewritten as fixes
 | | G1.4 | Fixed: the side bar lists inboxes with their state and has "Add another Gmail", which opens Connect. Counts beside the navigation items are still not built |
 | | G3.3, G3.7 | Unchanged: on purpose |
 | | G3.5, G3.8, G3.9, G3.11 to G3.13 | Not built yet |
+| `fix/design-account` | Screens with no board | Aligned to the boards approved on 2026-12-01: consent panel, "Your data" (two columns on desktop, full-width buttons), offline (brand), install hint position, request page (status line, editor beside approval, a reported answer first). Content the boards leave out is kept: request text and activity on sent requests, and the answer choices on a reported one. "Sign out" stays in the header on desktop too (ADR 0016) |
 
 ## Differences
 

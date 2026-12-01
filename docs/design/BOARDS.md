@@ -74,10 +74,12 @@ any Figma file. A difference between them is **recorded here**, never silently p
 | `ProductCaseStudy.dc.html` | `product-case-study.png` | Case study | PF.6 |
 | `ProductLog.dc.html` | `product-build-log.png` | Build log | PF.6 |
 
-## Added boards (39), **proposed: waiting for the owner's approval**
+## Added boards (39), approved by the owner on 2026-12-01
 
 Drawn for screens that had none (roadmap D.5 and D.6). Screens already built follow the app's current words; planned screens
-follow the PRD. Fictional data only. No code is built from them until they are approved.
+follow the PRD. Fictional data only. **"(planned)" and "(3a)" are board annotations, not product copy:** nothing marked so is
+built as a dead button or option. After approval, the consent sentence was restored, and wording that differed from the
+built app (sign-in introduction, deletion steps, the Google notice) was corrected to the app's.
 
 | Source | Screen image | Screen | Roadmap |
 | --- | --- | --- | --- |
@@ -144,10 +146,10 @@ Drawn **before** the stage that builds them starts. Existing boards, including t
 
 | Before | Screens with no board |
 | --- | --- |
-| Stage 1 remaining items | "Not mine": control, confirmation, list with undo (1.8). Contact and no-contact states (1.9) |
+| Stage 1 remaining items | None: "Not mine" (1.8) and the contact and no-contact states (1.9) are drawn and approved |
 | Stage 2 | "May have to keep records" row and draft (2.2); outcome "Company cited a legal record-keeping reason" (2.3); Aadhaar map, phone and desktop (2.5); correct and merge companies (2.7); "Download my data" (2.9) |
 | Stage 3 | Admin sign-in with second factor, and roles (3.1); company edit form (3.3); content CMS (3.4); operations (3.5); performance (3.6); audit export (3.7) |
-| Stage 3A | Contact review queue and demand queue (3A.3, 3A.1); no verified contact and "add a contact you found" (3A.7); "report a wrong contact" (3A.8); coverage (3A.6); check-due and stale states (3A.4) |
+| Stage 3A | Contact review queue and demand queue (3A.3, 3A.1); coverage (3A.6); **"check due soon", the 180-day state** (3A.4). Already drawn and approved: no verified contact, being looked for, add a contact, stale, report a wrong contact |
 | Stage 4 | In-app "Report a problem" entry (4.2); installable help centre prompt (4.6) |
 | Stage 5 | Privacy policy, terms and grievance contact pages (5.1) |
 | Stage 6 | Notification settings, web push opt-in, email layouts (6.1 to 6.3) |
