@@ -8,6 +8,9 @@ export const copy = {
   brand: { name: 'Erase.me' },
 
   nav: {
+    inboxList: 'Your inboxes',
+    addInbox: 'Add another Gmail',
+    addFirstInbox: 'Add a Gmail',
     overview: 'Overview',
     requests: 'Requests',
     inboxes: 'Inboxes',
@@ -107,6 +110,7 @@ export const copy = {
     },
     next: {
       title: 'Do this next',
+      count: (n: number) => `${n} ${n === 1 ? 'action' : 'actions'}`,
       connect: 'Connect a Gmail',
       connectBody: 'Add an inbox to find the companies that may hold your data.',
       connectAction: 'Connect',

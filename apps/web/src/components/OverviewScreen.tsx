@@ -12,6 +12,7 @@ import { type NextAction, nextActions, summarise } from '@/lib/tracking';
 import { isScanActive, useCompanies, useCreateDrafts, useInboxes, useKeep, useLatestScan, useRequests } from '@/lib/hooks';
 import { Brand } from './Brand';
 import { PageHead } from './PageHead';
+import { NavIcon, type NavIconName } from './NavIcon';
 
 type Filter = 'all' | 'likely' | 'possible' | 'kept';
 
@@ -45,9 +46,13 @@ function NextRow({ action }: { action: NextAction }) {
         return { title: n.choose, body: n.chooseBody };
     }
   })();
+  const icon: NavIconName = action.kind === 'reconnect' || action.kind === 'connect' || action.kind === 'replies' || action.kind === 'more_info' ? 'mail' : action.kind === 'choose' ? 'home' : 'send';
   return (
     <li>
-      <div className="row-between">
+      <div className="next-row">
+        <span className="next-icon">
+          <NavIcon name={icon} />
+        </span>
         <div className="grow">
           <div style={{ fontWeight: 600 }}>{words.title}</div>
           <div className="muted">{words.body}</div>
@@ -120,7 +125,8 @@ export function OverviewScreen() {
       </div>
       <PageHead title={copy.overview.title} sub={`${live.length ? `${copy.overview.foundAcross(live.length)} · ` : ''}${copy.overview.sub}`} />
 
-      <div className="cards" aria-label={copy.overview.title}>
+      {/* Four figures in the order of the boards (PRD F3, ADR 0016). */}
+      <div className="figures" aria-label={copy.overview.title}>
         <Card padded aria-label={copy.overview.cards.companies}>
           <div className="stat">
             <a className="stat-label ui-link" href="#companies">
@@ -130,6 +136,16 @@ export function OverviewScreen() {
             <span className="muted">{copy.overview.cards.companiesNote}</span>
           </div>
         </Card>
+        {[copy.overview.cards.money, copy.overview.cards.risk].map((label) => (
+          <Card padded key={label} aria-label={label}>
+            <div className="stat">
+              <span className="stat-label">{label}</span>
+              <span className="muted figure-missing">
+                {copy.overview.cards.notAvailable}
+              </span>
+            </div>
+          </Card>
+        ))}
         <Card padded aria-label={copy.overview.cards.control}>
           <div className="stat">
             <Link className="stat-label ui-link" href="/requests">
@@ -140,16 +156,6 @@ export function OverviewScreen() {
             {summary.reportedErased > 0 ? <span className="muted">{copy.overview.cards.controlErased(summary.reportedErased)}</span> : null}
           </div>
         </Card>
-        {[copy.overview.cards.money, copy.overview.cards.risk].map((label) => (
-          <Card padded key={label} aria-label={label}>
-            <div className="stat">
-              <span className="stat-label">{label}</span>
-              <span className="muted" style={{ fontSize: 'var(--fs-17)', fontWeight: 600 }}>
-                {copy.overview.cards.notAvailable}
-              </span>
-            </div>
-          </Card>
-        ))}
       </div>
 
       {scanning.length ? (
@@ -160,18 +166,22 @@ export function OverviewScreen() {
         </div>
       ) : null}
 
-      <Card title={copy.overview.next.title}>
-        <ul className="list">
-          {actions.map((a) => (
-            <NextRow key={a.kind} action={a} />
-          ))}
-          {!loading && !requests.isPending && actions.length === 0 ? (
-            <li>
-              <div className="muted">{copy.overview.next.allClear}</div>
-            </li>
-          ) : null}
-        </ul>
-      </Card>
+      {/* The count sits on the title line, as on the boards. */}
+      <div className="next-card">
+        <Card title={copy.overview.next.title}>
+          {actions.length ? <p className="muted next-count">{copy.overview.next.count(actions.length)}</p> : null}
+          <ul className="list">
+            {actions.map((a) => (
+              <NextRow key={a.kind} action={a} />
+            ))}
+            {!loading && !requests.isPending && actions.length === 0 ? (
+              <li>
+                <div className="muted">{copy.overview.next.allClear}</div>
+              </li>
+            ) : null}
+          </ul>
+        </Card>
+      </div>
 
       {outcomes ? <DraftOutcomes outcomes={outcomes} companies={list} onDismiss={() => setOutcomes(null)} /> : null}
       {create.isError ? <ErrorNotice error={create.error} /> : null}

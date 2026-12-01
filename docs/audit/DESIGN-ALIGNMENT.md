@@ -73,6 +73,14 @@ The table below is the audit as found at `7078aef`. It is not rewritten as fixes
 | | G2.5 | Board fixed first; the consent wording is shorter in the app and on the sign-in screen, with the same four statements |
 | | G2.8, G2.9 | Fixed: two columns on desktop; no "How it works" on a phone |
 | | G2.1, G2.6, G2.7 | Not built yet |
+| `fix/design-overview` | G3.1 | Board fixed first: hedged headline and wording. The app keeps the title "Overview"; the headline is not built |
+| | G3.2 | Kept: four compact figures (ADR 0016); board fixed to four |
+| | G3.4 | Fixed: Companies, Money, Risk, Control |
+| | G3.6 | Fixed: an icon on each action and the action count |
+| | G3.10 | Not changed: the company list needs a board first; it is drawn with the account boards for approval |
+| | G1.4 | Fixed: the side bar lists inboxes with their state and has "Add another Gmail", which opens Connect. Counts beside the navigation items are still not built |
+| | G3.3, G3.7 | Unchanged: on purpose |
+| | G3.5, G3.8, G3.9, G3.11 to G3.13 | Not built yet |
 
 ## Differences
 

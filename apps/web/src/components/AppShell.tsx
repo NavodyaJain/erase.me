@@ -7,6 +7,7 @@ import { copy } from '@/copy/en';
 import { isPaused, useDeletion } from '@/lib/deletion';
 import { Brand } from './Brand';
 import { NavIcon } from './NavIcon';
+import { SideInboxes } from './SideInboxes';
 
 const NAV = [
   { href: '/overview', label: copy.nav.overview, icon: 'home' },
@@ -22,7 +23,8 @@ const NAV = [
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const paused = isPaused(useDeletion().data);
+  const deletion = useDeletion();
+  const paused = isPaused(deletion.data);
   const items = paused ? NAV.filter((item) => item.href === '/your-data') : NAV;
 
   return (
@@ -47,6 +49,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             );
           })}
         </ul>
+        {/* Not while deletion is pending: the list is not readable then, and there is nothing to add. */}
+        {!deletion.isPending && !paused ? <SideInboxes /> : null}
       </nav>
       <main id="main" className="app-main" tabIndex={-1}>
         {children}
