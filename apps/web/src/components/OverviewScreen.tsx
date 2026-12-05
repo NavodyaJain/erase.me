@@ -43,6 +43,10 @@ function NextRow({ action }: { action: NextAction }) {
         return { title: n.replies(action.count, action.company), body: n.repliesBody, link: n.view };
       case 'more_info':
         return { title: n.moreInfo(action.count, action.company), body: n.moreInfoBody, link: n.view };
+      case 'possible_reply':
+        return { title: copy.form.nextPossible(action.company), body: copy.form.nextPossibleBody, link: n.view };
+      case 'form_reminder':
+        return { title: copy.form.nextReminder(action.company), body: copy.form.nextReminderBody, link: n.view };
       case 'followup_due':
         return { title: n.followupDue(action.count, action.company), body: n.followupDueBody, link: n.view };
       case 'connect':

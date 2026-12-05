@@ -9,6 +9,7 @@ import { formatDay } from '@/lib/format';
 import { useCompanies, useCreateDrafts, useKeep, useNotMine } from '@/lib/hooks';
 import { DraftOutcomes } from './DraftOutcomes';
 import { ErrorNotice } from './ErrorNotice';
+import { FormSubmit } from './FormTracking';
 import { PageHead } from './PageHead';
 
 /** One company and its contact, as the contact boards draw it, from the real list. */
@@ -112,6 +113,7 @@ export function CompanyScreen({ id }: { id: string }) {
           </Card>
         </>
       )}
+      {contact?.channel === 'web_form' && company.openRequest ? <FormSubmit requestId={company.openRequest.id} /> : null}
       {company.mustKeep ? null : (
         <div className="company-links">
           <button type="button" className="row-link" disabled={keep.isPending} onClick={() => keep.mutate({ id, kept: !company.kept })}>

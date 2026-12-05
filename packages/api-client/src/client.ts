@@ -157,6 +157,9 @@ export function createApiClient(opts: ApiClientOptions) {
     },
 
     requests: {
+      /** "Is this a reply?" for a web-form request: the person's own answer. */
+      answerPossibleReply: async (id: string, isReply: boolean): Promise<RequestView> =>
+        mutate(() => http.POST('/v1/requests/{id}/possible-reply', { params: { path: { id } }, body: { isReply } })),
       /** One outcome per company: `created`, `existing`, `use_form`, `kept` or `blocked`. Not an error when some are blocked. */
       createDrafts: async (userCompanyIds: string[]): Promise<DraftOutcome[]> =>
         (await mutate(() => http.POST('/v1/requests/drafts', { body: { userCompanyIds } }))).results,

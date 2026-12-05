@@ -73,6 +73,12 @@ export function approvalBlocker(c: CompanyContext, now: Date): Blocker | null {
   return null;
 }
 
+/**
+ * What does not stop a person recording that they filled in a company's form themselves: the web-form stop itself, and a
+ * contact that is unchecked or old. Nothing is sent from the app by recording it. Email approval and sending keep both.
+ */
+export const stopsFormRecord = (code: string): boolean => code !== 'use_form' && code !== 'contact_unreviewed' && code !== 'contact_stale';
+
 /** What a person is told about a company's contact, with where it came from. Null when there is none to show. */
 export interface ContactInfo {
   channel: 'email' | 'web_form';

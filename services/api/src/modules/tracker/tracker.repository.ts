@@ -17,6 +17,15 @@ export interface PollableRequest {
   contactEmail: string | null;
 }
 
+export interface SubmittedForm {
+  requestId: string;
+  userId: string;
+  inboxId: string;
+  submittedAt: Date;
+  companyDomains: string[];
+  formUrl: string | null;
+}
+
 /** One reply found on a thread. Metadata only: this is exactly what is stored. */
 export interface NewReply {
   gmailMessageId: string;
@@ -83,6 +92,22 @@ export function createTrackerRepository(db: Db) {
       }));
     },
 
+    /** Submitted web forms still waiting, for the sender-domain check. The longest-unchecked first. */
+    async listSubmittedForms(now: Date, maxAgeDays: number, limit: number): Promise<SubmittedForm[]> {
+      const result = await db.execute<{ request_id: string; user_id: string; inbox_id: string; sent_at: Date; domains: string[] | null; form_url: string | null }>(sql`
+        SELECT r.id AS request_id, r.user_id, uc.inbox_id, r.sent_at, c.domains, c.grievance_form_url AS form_url
+          FROM requests r
+          JOIN user_companies uc ON uc.id = r.user_company_id AND uc.user_id = r.user_id
+          JOIN companies c ON c.id = uc.company_id
+          JOIN users u ON u.id = r.user_id AND u.status = 'active'
+          JOIN inboxes i ON i.id = uc.inbox_id AND i.status = 'connected'
+         WHERE r.status IN ('sent', 'no_reply') AND r.channel = 'web_form'
+           AND r.sent_at > ${now}::timestamptz - make_interval(days => ${maxAgeDays})
+         ORDER BY r.reply_checked_at ASC NULLS FIRST, r.id
+         LIMIT ${limit}`);
+      return result.rows.map((row) => ({ requestId: row.request_id, userId: row.user_id, inboxId: row.inbox_id, submittedAt: new Date(row.sent_at), companyDomains: row.domains ?? [], formUrl: row.form_url }));
+    },
+
     /** A check that could not finish: remember when, and count it. The request goes to the back of the queue. */
     async recordFailedCheck(requestId: string, now: Date): Promise<void> {
       await db.execute(sql`UPDATE requests SET reply_checked_at = ${now}, reply_check_failures = reply_check_failures + 1 WHERE id = ${requestId}`);
@@ -94,7 +119,7 @@ export function createTrackerRepository(db: Db) {
      * while the person is setting an outcome, or after the account went into deletion, changes nothing it should not.
      * An automatic reply is stored but never changes the status.
      */
-    async applyCheck(requestId: string, now: Date, replies: NewReply[]): Promise<ApplyResult> {
+    async applyCheck(requestId: string, now: Date, replies: NewReply[], movesStatus = true): Promise<ApplyResult> {
       return db.transaction(async (tx) => {
         const locked = await tx.execute<{ status: string; user_status: string; first_reply_at: Date | null }>(sql`
           SELECT r.status, u.status AS user_status, r.first_reply_at
@@ -117,7 +142,8 @@ export function createTrackerRepository(db: Db) {
         }
 
         const people = added.filter((r) => !r.automatic);
-        const moves = active && people.length > 0 && (row.status === 'sent' || row.status === 'no_reply');
+        // `movesStatus` is false for a web-form check: a sender's domain alone is only a possibility.
+        const moves = movesStatus && active && people.length > 0 && (row.status === 'sent' || row.status === 'no_reply');
         if (moves) {
           const first = people.reduce((a, b) => (a.receivedAt <= b.receivedAt ? a : b)).receivedAt;
           await tx.execute(sql`

@@ -153,6 +153,7 @@ Requests and tracker (F6, F7)
 - `POST /v1/requests/drafts`, `GET /v1/requests`, `GET /v1/requests/{id}` (list items carry `followup {state, canCreate}` and `replies {count, automaticCount}`)
 - `PATCH /v1/requests/{id}/draft`, `POST /v1/requests/{id}/approve`, `POST /v1/requests/{id}/send`, `POST /v1/requests/{id}/close`
 - `POST /v1/requests/{id}/submitted` (web form sent by the person)
+- `POST /v1/requests/{id}/possible-reply` (web form: the person says whether a message from the company's domain is a reply; ADR 0018)
 - `PUT /v1/requests/{id}/outcome` (the person's report; a "cited a legal record-keeping reason" value is planned)
 - `POST /v1/requests/{id}/followup`, `PATCH /v1/requests/{id}/followup/draft`, `POST /v1/requests/{id}/followup/approve`, `POST /v1/requests/{id}/followup/send`, `POST /v1/requests/{id}/followup/submitted`
 

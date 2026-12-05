@@ -1,6 +1,6 @@
-import { GmailApiError, type GmailClient, type GmailThreadMessage } from '../gmail/gmail.client.js';
+import { addressOf, GmailApiError, type GmailClient, type GmailThreadMessage } from '../gmail/gmail.client.js';
 import { registrableDomain } from '../gmail/signals.js';
-import type { NewReply, PollableRequest, TrackerRepository } from './tracker.repository.js';
+import type { NewReply, PollableRequest, SubmittedForm, TrackerRepository } from './tracker.repository.js';
 
 export interface ReplyPollerOptions {
   /** Checked requests are younger than this many days (REPLY_POLL_MAX_AGE_DAYS). */
@@ -40,6 +40,13 @@ const domainOfAddress = (address: string | undefined): string | undefined => {
   const host = address?.split('@')[1];
   return host ? registrableDomain(host) : undefined;
 };
+
+/** The company's own domains, and the domain of its form. */
+function formDomains(form: SubmittedForm): Set<string> {
+  const hosts = [...form.companyDomains];
+  if (form.formUrl) hosts.push(new URL(form.formUrl).hostname);
+  return new Set(hosts.map((h) => registrableDomain(h)).filter((h): h is string => Boolean(h)));
+}
 
 /**
  * Looks for replies on the Gmail threads of sent requests, from message headers only (PRD F7, TRD 6.6).
@@ -90,8 +97,52 @@ export class ReplyPoller {
         }
       }
     }
+    await this.checkForms(counts, stopped, own);
     log.info({ ...counts }, 'reply check finished');
     return counts;
+  }
+
+  /**
+   * A web form leaves no Gmail thread, so the inbox is searched for messages from the company's own domain received after
+   * the form was submitted. Headers only: the id, the time and the sender's domain are kept, and nothing else is read
+   * into storage. Mailing-list mail is left out. It never changes the status: the person confirms.
+   */
+  private async checkForms(counts: PollCounts, stopped: Set<string>, own: Map<string, string[]>): Promise<void> {
+    const { repo, gmail, now, options } = this.deps;
+    for (const form of await repo.listSubmittedForms(now(), options.maxAgeDays, options.batchSize)) {
+      if (stopped.has(form.inboxId)) continue;
+      try {
+        const domains = formDomains(form);
+        if (domains.size === 0) continue;
+        const token = await this.deps.accessToken(form.inboxId);
+        const after = form.submittedAt.toISOString().slice(0, 10).replace(/-/g, '/');
+        const page = await gmail.listMessageIds(token, { query: `from:(${[...domains].join(' OR ')}) after:${after}`, maxResults: 25 });
+        let addresses = own.get(form.userId);
+        if (!addresses) {
+          addresses = await this.deps.ownAddresses(form.userId);
+          own.set(form.userId, addresses);
+        }
+        const replies: NewReply[] = [];
+        for (const id of page.ids) {
+          const m = await gmail.getMessageMetadata(token, id);
+          const address = addressOf(m?.from);
+          const domain = domainOfAddress(address);
+          if (!m || !address || !domain || addresses.includes(address) || !domains.has(domain)) continue;
+          if (m.receivedAt.getTime() <= form.submittedAt.getTime() || m.hasListId || m.hasListUnsubscribe) continue;
+          replies.push({ gmailMessageId: m.id, receivedAt: m.receivedAt, senderDomain: domain, senderMatch: 'company', automatic: false });
+        }
+        counts.checked += 1;
+        const result = await repo.applyCheck(form.requestId, now(), replies, false);
+        counts.newReplies += result.added;
+      } catch (err) {
+        counts.failed += 1;
+        await repo.recordFailedCheck(form.requestId, now()).catch(() => undefined);
+        if (err instanceof GmailApiError && err.code === 'auth') {
+          if (!stopped.has(form.inboxId)) counts.inboxesStopped += 1;
+          stopped.add(form.inboxId);
+        }
+      }
+    }
   }
 
   /** The replies among a thread's messages, as metadata. Exposed for tests. */

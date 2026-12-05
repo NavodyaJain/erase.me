@@ -11,7 +11,7 @@ import { isReportedOutcome, isWaiting, outcomeOfStatus, reportedOutcomeOf, statu
 import type { ClaimRow, DraftRow, EventRow, ReplySummary, RequestRow, RequestsRepository, RequestsTx } from './requests.repository.js';
 import { SenderOutcomeUnknownError, SenderRejectedError, type SenderChoice, type SentMessage } from './sender.js';
 import { assertTransition, eventFor, PRE_SEND_STATUSES, type RequestStatus } from './state-machine.js';
-import { assertEmailRequest, companyBlockers, contactInfo, destinationOf, draftBlockers, throwBlocker, titleFor, useFormMessage, type Blocker } from './request-guards.js';
+import { assertEmailRequest, companyBlockers, contactInfo, stopsFormRecord, destinationOf, draftBlockers, throwBlocker, titleFor, useFormMessage, type Blocker } from './request-guards.js';
 export { destinationOf, draftBlockers, keptMessage, mustKeepMessage, type Blocker } from './request-guards.js';
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -51,6 +51,10 @@ export interface RequestView {
    * you". `no_answer_yet` while waiting. Null before the request is sent, and after it bounced.
    */
   outcome: { value: OutcomeValue; setByUser: boolean; at: Date | null } | null;
+  /** A message from the company's domain after a form was submitted, not yet confirmed or dismissed. Header facts only. */
+  possibleReply: { receivedAt: Date; senderDomain: string | null } | null;
+  /** 30 days since the form was submitted and still no reply confirmed. */
+  reminderDue: boolean;
   /** A sent request can take an outcome. */
   canSetOutcome: boolean;
   /** A web-form request whose draft is ready: the person can say they pasted it into the form. */
@@ -175,9 +179,12 @@ export class RequestsService {
       const s = summariseFollowup({ req: r as unknown as RequestRow, ctx, firstDraft: { toEmail }, followups: followupsOf.get(r.id) ?? [], draft: undefined, approved: false, now, settings: this.followupSettings, sender: this.deps.sender });
       return { state: s.state, canCreate: s.canCreate };
     };
+    const possible = new Set(await this.deps.repo.possibleReplyRequests(userId));
     return rows.map((r) => ({
       followup: followupOf(r),
-      replies: facts.replies.get(r.id) ?? { count: 0, automaticCount: 0 },
+      possibleReply: isWaitingForm(r.channel, r.status) && possible.has(r.id),
+      reminderDue: isWaitingForm(r.channel, r.status) && formReminderDue(r.sentAt, now),
+      replies: isWaitingForm(r.channel, r.status) ? { count: 0, automaticCount: 0 } : (facts.replies.get(r.id) ?? { count: 0, automaticCount: 0 }),
       id: r.id,
       status: r.status as RequestStatus,
       company: { name: r.companyName, mustKeep: r.mustKeep },
@@ -211,7 +218,11 @@ export class RequestsService {
     }));
     if (this.deps.sender.kind === 'unavailable') blockers.push({ code: this.deps.sender.code, message: this.deps.sender.detail });
     const canSend = req.status === 'approved' && approved && blockers.length === 0;
-    const replies = await r.replySummary(req.id);
+    const found = await r.replySummary(req.id);
+    // On a web-form request a message from the company's domain is only possible: it counts once the person says so.
+    const waitingForm = isWaitingForm(req.channel, req.status);
+    const possibleReply = waitingForm ? await r.possibleReply(req.id) : null;
+    const replies = waitingForm ? { ...found, count: 0, automaticCount: 0, firstAt: null, lastAt: null, senderMatch: null } : found;
     const followups = await r.followups(req.id);
     const currentFollowup = followups.filter((f) => f.status !== 'cancelled').at(-1);
     const followupDraft = currentFollowup ? await r.latestFollowupDraft(currentFollowup.id) : undefined;
@@ -235,8 +246,10 @@ export class RequestsService {
       replies,
       outcome: outcomeView(req.status, lastOutcomeEvent),
       canSetOutcome: TRACKING_STATUSES.includes(req.status),
+      possibleReply,
+      reminderDue: waitingForm && formReminderDue(req.sentAt, this.now()),
       // The form blocker is the very reason to use the form, so it does not count against marking it as submitted.
-      canMarkSubmitted: useForm && PRE_SEND_STATUSES.includes(req.status) && draftBlockers(ctx, draft, this.now()).every((b) => b.code === 'use_form'),
+      canMarkSubmitted: useForm && PRE_SEND_STATUSES.includes(req.status) && draftBlockers(ctx, draft, this.now()).every((b) => !stopsFormRecord(b.code)),
       followup: summariseFollowup({ req, ctx, firstDraft: draft, followups, draft: followupDraft, approved: followupApproved, now: this.now(), settings: this.followupSettings, sender: this.deps.sender }),
     };
   }
@@ -332,6 +345,29 @@ export class RequestsService {
     });
   }
 
+  // ---- a possible reply to a web-form request ----
+
+  /**
+   * The person answers "is this a reply?" Yes moves the request to reply received, by their word. No sets the message
+   * aside; a later one is offered again. Scoped to the signed-in user.
+   */
+  async answerPossibleReply(userId: string, requestId: string, isReply: boolean): Promise<RequestView> {
+    return this.deps.repo.transaction(async (tx) => {
+      const req = await tx.lockRequest(userId, requestId);
+      if (!req) throw Problems.notFound();
+      const possible = isWaitingForm(req.channel, req.status) ? await tx.possibleReply(req.id) : null;
+      if (!possible) throw new AppError(409, 'invalid_transition', 'There is no possible reply to answer', 'Reload the request: it may already be answered.');
+      if (isReply) {
+        assertTransition(req.status, 'reply_received');
+        await tx.markReplyConfirmed(req.id, possible.receivedAt);
+        await tx.insertEvent({ requestId: req.id, type: 'reply_received', actorType: 'user', actorId: userId, payload: { confirmed: true, from: req.status } });
+      } else {
+        await tx.insertEvent({ requestId: req.id, type: 'reply_dismissed', actorType: 'user', actorId: userId, payload: {} });
+      }
+      return this.view(tx, userId, requestId);
+    });
+  }
+
   // ---- outcome and "mark as submitted" (Phase 2) ----
 
   /**
@@ -396,7 +432,7 @@ export class RequestsService {
       if (!isDraftHash(draftHash) || draftHash !== latest.draftHash) {
         throw new AppError(409, 'draft_changed', 'The draft changed', 'The text you copied is not the latest version. Copy the latest draft before you say you submitted it.');
       }
-      const blocker = draftBlockers(ctx, latest, this.now()).find((b) => b.code !== 'use_form');
+      const blocker = draftBlockers(ctx, latest, this.now()).find((b) => stopsFormRecord(b.code));
       if (blocker) throwBlocker(blocker);
 
       if (!(await tx.hasUserApproval(req.id, latest.draftHash, latest.createdAt))) {
@@ -592,6 +628,10 @@ function outcomeView(status: RequestStatus, last: EventRow | undefined): Request
   }
   return null;
 }
+
+export const FORM_REMINDER_DAYS = 30;
+const isWaitingForm = (channel: string, status: string): boolean => channel === 'web_form' && (status === 'sent' || status === 'no_reply');
+export const formReminderDue = (submittedAt: Date | null, now: Date): boolean => submittedAt !== null && now.getTime() - submittedAt.getTime() >= FORM_REMINDER_DAYS * 86_400_000;
 
 export const isRequestId = (v: string): boolean => isId('request', v);
 export type { RequestRow };

@@ -33,7 +33,9 @@ function Progress({ item }: { item: RequestListItem }) {
 
 /** One line under the company name: what is going on, in words. */
 function rowNote(r: RequestListItem): string {
+  if (r.possibleReply) return copy.form.nextPossible(r.company.name);
   if (r.followup.state === 'drafted' || r.followup.state === 'approved') return copy.tracker.rowFollowupDraft;
+  if (r.reminderDue) return copy.form.reminderTitle;
   if (r.followup.canCreate) return copy.tracker.rowFollowupDue;
   if (isUnsent(r.status)) return copy.tracker.notSentYet;
   if (r.status === 'reply_received') return copy.tracker.replyReceived;
@@ -46,7 +48,8 @@ function rowNote(r: RequestListItem): string {
 }
 
 /** The board's short word for where a request is; anything else keeps its full status. */
-function RowStatus({ status }: { status: RequestListItem['status'] }) {
+function RowStatus({ status, channel }: { status: RequestListItem['status']; channel: RequestListItem['channel'] }) {
+  if (channel === 'web_form' && (status === 'sent' || status === 'no_reply')) return <Chip tone="warn">{copy.form.status}</Chip>;
   if (status === 'sent' || status === 'no_reply') return <Chip tone="warn">{copy.tracker.chip.waiting}</Chip>;
   if (status === 'reply_received') return <Chip tone="info">{copy.tracker.chip.replied}</Chip>;
   if (status === 'replied_deleted') return <Chip tone="good">{copy.tracker.chip.erased}</Chip>;
@@ -208,7 +211,7 @@ export function RequestsList() {
                         <Progress item={r} />
                       </span>
                       <span className="request-chip">
-                        <RowStatus status={r.status} />
+                        <RowStatus status={r.status} channel={r.channel} />
                       </span>
                       <Link className="request-action only-desktop" href={isUnsent(r.status) ? '/requests/review' : `/requests/${r.id}`} aria-describedby={`name-${r.id}`}>
                         {rowAction(r)}

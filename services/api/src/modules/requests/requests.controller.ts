@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { AppError, Problems } from '../../common/errors.js';
-import { ApproveBody, CreateDraftsBody, EditDraftBody, OutcomeBody, RequestParams, SubmittedBody, idempotencyKey } from '../../contract/schemas.js';
+import { ApproveBody, CreateDraftsBody, EditDraftBody, OutcomeBody, PossibleReplyBody, RequestParams, SubmittedBody, idempotencyKey } from '../../contract/schemas.js';
 import type { FollowupsService } from './followups.service.js';
 import type { RequestsService } from './requests.service.js';
 
@@ -88,6 +88,12 @@ export const requestsRoutes: FastifyPluginAsync<RequestsRoutesDeps> = async (app
     if (!key.success) throw new AppError(400, 'idempotency_key_invalid', 'Invalid Idempotency-Key', 'Use 8 to 128 characters: letters, digits and . _ : -');
     const result = await followups.send(userId(request), id, key.data);
     return reply.status(result.status).send(result.body);
+  });
+
+  // "Is this a reply?" for a web-form request. The person answers; nothing is inferred or sent.
+  app.post('/v1/requests/:id/possible-reply', { preHandler: requireUser }, async (request) => {
+    const { id } = RequestParams.parse(request.params);
+    return requests.answerPossibleReply(userId(request), id, PossibleReplyBody.parse(request.body).isReply);
   });
 
   app.post('/v1/requests/:id/close', { preHandler: requireUser }, async (request) => {

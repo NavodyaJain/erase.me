@@ -13,6 +13,7 @@ import { canClose, isUnsent } from '@/lib/tracking';
 import { ContactSource } from './ContactSource';
 import { ErrorNotice } from './ErrorNotice';
 import { FollowupPanel } from './FollowupPanel';
+import { FormTracking } from './FormTracking';
 import { Blockers, DraftText, FakeNotice, SentDates, UseFormPanel } from './RequestParts';
 import { OutcomePanel, RepliesPanel } from './TrackingPanels';
 import { PageHead } from './PageHead';
@@ -45,6 +46,7 @@ export function RequestDetail({ id }: { id: string }) {
 /** The words for one entry of the history. Some event types mean different things, which their payload says. */
 export function eventLabel(e: RequestView['events'][number]): string {
   if (e.type === 'reply_label' && e.payload.to === 'no_reply') return copy.labels.eventNoReply;
+  if (e.type === 'reply_received' && e.payload.confirmed === true) return copy.form.yes;
   if (e.type === 'outcome_set') {
     const answer = copy.outcome.options[e.payload.outcome as keyof typeof copy.outcome.options];
     if (answer) return copy.outcome.reported(answer);
@@ -150,7 +152,11 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
         <p className="muted request-status">
           {/* A request that is simply sent needs no label of its own: the dates begin with "Sent". */}
           {view.request.status === 'sent' && view.request.sentAt ? null : (
-            <span>{(copy.labels.requestStatus as Record<string, string>)[view.request.status] ?? view.request.status}</span>
+            <span>
+              {view.request.channel === 'web_form' && (view.request.status === 'sent' || view.request.status === 'no_reply')
+                ? copy.form.status
+                : ((copy.labels.requestStatus as Record<string, string>)[view.request.status] ?? view.request.status)}
+            </span>
           )}
           <SentDates view={view} />
         </p>
@@ -170,6 +176,7 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
 
       {/* Once the person has reported an answer it leads; until then what was found comes first. The keys keep each panel's
           own state (such as "Saved as your report") when they change places. */}
+      <FormTracking id={id} view={view} />
       {view.canSetOutcome ? answerPanels : null}
       <FollowupPanel id={id} view={view} />
 
