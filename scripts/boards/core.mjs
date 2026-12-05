@@ -23,6 +23,7 @@ export const REWORDS = [
   [/See every company that holds your data\./g, 'See the companies that may hold your data.'],
   [/Then make them delete it\./g, 'Then ask them to delete it.'],
   [/(?<!likely )companies hold your data/g, 'companies likely hold your data'],
+  [/<\/span> companies hold your data/g, '</span> companies may hold your data'],
   [/who holds your data/g, 'who may hold your data'],
   [/who has your details/g, 'who may have your details'],
   [/who has your data/g, 'who may have your data'],
