@@ -1,7 +1,7 @@
 'use client';
 
 import { createIdempotencyKey, isApiError, isStaleDraft, type Outcome } from '@erase/api-client';
-import type { CompanyItem, RequestView } from '@erase/contracts';
+import type { CompanyList, RequestView } from '@erase/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { useApi } from './providers';
@@ -81,9 +81,31 @@ export function useStartConnect() {
   return useMutation({ mutationFn: () => api.inboxes.startConnect() });
 }
 
-export function useCompanies() {
+/** One request answers both lists: the detected companies, and those marked "not mine". */
+function useCompanyLists<T>(select: (lists: CompanyList) => T) {
   const api = useApi();
-  return useQuery({ queryKey: ['companies'], queryFn: () => api.companies.list() });
+  return useQuery({ queryKey: ['companies'], queryFn: () => api.companies.listAll(), select });
+}
+const shownCompanies = (lists: CompanyList) => lists.companies;
+const excludedCompanies = (lists: CompanyList) => lists.excluded ?? [];
+export const useCompanies = () => useCompanyLists(shownCompanies);
+export const useExcludedCompanies = () => useCompanyLists(excludedCompanies);
+
+/**
+ * "Not mine" and its undo. The server closes drafts and cancels follow-ups, so nothing is changed on screen until it has
+ * answered; then the companies and the requests are read again.
+ */
+export function useNotMine() {
+  const api = useApi();
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, notMine }: { id: string; name: string; notMine: boolean }): Promise<void> => {
+      await (notMine ? api.companies.markNotMine(id) : api.companies.undoNotMine(id));
+    },
+    onSettled: () => {
+      for (const key of ['companies', 'requests', 'request']) void queries.invalidateQueries({ queryKey: [key] });
+    },
+  });
 }
 
 export function useRequests() {
@@ -102,8 +124,8 @@ export function useKeep() {
     mutationFn: ({ id, kept }: { id: string; kept: boolean }) => (kept ? api.companies.keep(id) : api.companies.unkeep(id)),
     onMutate: async ({ id, kept }) => {
       await queries.cancelQueries({ queryKey: ['companies'] });
-      const before = queries.getQueryData<CompanyItem[]>(['companies']);
-      queries.setQueryData<CompanyItem[]>(['companies'], (list) => list?.map((c) => (c.id === id ? { ...c, kept } : c)));
+      const before = queries.getQueryData<CompanyList>(['companies']);
+      queries.setQueryData<CompanyList>(['companies'], (lists) => lists && { ...lists, companies: lists.companies.map((c) => (c.id === id ? { ...c, kept } : c)) });
       return { before };
     },
     onError: (_error, _vars, context) => {

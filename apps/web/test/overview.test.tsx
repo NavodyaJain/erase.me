@@ -47,6 +47,9 @@ const base = (companies: unknown[], requests: unknown[] = []) => ({
   'GET /v1/inboxes/inb_1/scan': problem(404, 'not_found'),
 });
 
+const keepIt = (n: number) => `${copy.overview.company.keepLabel}: Examplo ${n}`;
+const stopKeeping = (n: number) => `${copy.overview.company.unkeepLabel}: Examplo ${n}`;
+
 describe('Overview', () => {
   it('shows the Phase 1 cards: Companies, Control = requests sent, and Money and Risk as Not available yet', async () => {
     const { container } = renderApp(<OverviewScreen />, base([company(1), company(2)], [request('req_1', 'sent'), request('req_2', 'drafted')]));
@@ -70,32 +73,34 @@ describe('Overview', () => {
     expect(link.getAttribute('rel')).toMatch(/noopener/);
   });
 
-  it('explains a must-keep company, offers no Keep switch, and cannot select it', async () => {
+  it('explains a must-keep company, offers no action on it, and cannot select it', async () => {
     renderApp(<OverviewScreen />, base([company(1, { mustKeep: true })]));
-    await screen.findByText(copy.overview.company.mustKeep);
+    await screen.findByText(copy.overview.company.mustKeep('Examplo 1'));
     expect((screen.getByRole('checkbox', { name: copy.overview.company.select('Examplo 1') }) as HTMLInputElement).disabled).toBe(true);
-    expect(screen.queryByRole('switch')).toBeNull();
+    for (const name of [keepIt(1), stopKeeping(1), `${copy.overview.company.draftOne}: Examplo 1`, `${copy.overview.notMine.action}: Examplo 1`]) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
     expect(document.body.textContent).not.toMatch(/will (be )?delete/i);
   });
 
   it('turns Keep on with PUT and the CSRF header, and undoes it if the server refuses', async () => {
     const { api } = renderApp(<OverviewScreen />, { ...base([company(1)]), [`PUT /v1/companies/${id(1)}/keep`]: { body: { company: company(1, { kept: true }) } } });
-    await userEvent.click(await screen.findByRole('switch'));
+    await userEvent.click(await screen.findByRole('button', { name: keepIt(1) }));
     await waitFor(() => expect(api.calls(`PUT /v1/companies/${id(1)}/keep`)).toHaveLength(1));
     expect(api.calls(`PUT /v1/companies/${id(1)}/keep`)[0]?.headers.get('x-csrf-token')).toBe('csrf-token-1');
   });
 
   it('rolls Keep back and says so when the server refuses', async () => {
     renderApp(<OverviewScreen />, { ...base([company(2)]), [`PUT /v1/companies/${id(2)}/keep`]: problem(409, 'must_keep') });
-    await userEvent.click(await screen.findByRole('switch'));
+    await userEvent.click(await screen.findByRole('button', { name: keepIt(2) }));
     expect(await screen.findByText(copy.overview.company.keepFailed)).toBeTruthy();
-    await waitFor(() => expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false'));
+    await waitFor(() => expect(screen.getByRole('button', { name: keepIt(2) })).toBeTruthy());
   });
 
   it('removes Keep with DELETE', async () => {
     const { api } = renderApp(<OverviewScreen />, { ...base([company(1, { kept: true })]), [`DELETE /v1/companies/${id(1)}/keep`]: { body: { company: company(1) } } });
     await screen.findByText(copy.overview.company.kept);
-    await userEvent.click(screen.getByRole('switch'));
+    await userEvent.click(screen.getByRole('button', { name: stopKeeping(1) }));
     await waitFor(() => expect(api.calls(`DELETE /v1/companies/${id(1)}/keep`)).toHaveLength(1));
   });
 
@@ -211,13 +216,12 @@ describe('Overview: disabled rows, Keep helper text and category labels', () => 
     expect(box.checked).toBe(true);
   });
 
-  it('shows the Keep helper text only while the switch is on', async () => {
+  it('offers "Keep this" or "Stop keeping" by what is already chosen', async () => {
     renderApp(<OverviewScreen />, base([company(1), company(2, { kept: true })]));
     await screen.findByText('Examplo 1');
-    const switches = screen.getAllByRole('switch');
-    expect(switches.map((x) => x.getAttribute('aria-checked'))).toEqual(['false', 'true']);
-    expect(screen.getAllByText(copy.overview.company.keepNote)).toHaveLength(1);
-    expect(screen.getAllByText(copy.overview.company.keepLabel)).toHaveLength(2);
+    expect(screen.getByRole('button', { name: keepIt(1) }).textContent).toBe(copy.overview.company.keepLabel);
+    expect(screen.getByRole('button', { name: stopKeeping(2) }).textContent).toBe(copy.overview.company.unkeepLabel);
+    expect(screen.queryByRole('button', { name: `${copy.overview.company.draftOne}: Examplo 2` })).toBeNull();
   });
 
   it('labels the new categories and keeps the others', async () => {

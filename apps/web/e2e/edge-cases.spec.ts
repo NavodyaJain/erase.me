@@ -5,14 +5,14 @@ import { ERROR_MESSAGES } from '../src/copy/errors';
 const WEB = 'http://localhost:3100';
 
 test.describe('companies that are not offered', () => {
-  test('a must-keep company has no usable checkbox, no Keep switch and no deletion promise', async ({ page }) => {
+  test('a must-keep company has no usable checkbox, no row actions and no deletion promise', async ({ page }) => {
     await toOverview(page);
     const box = page.getByRole('checkbox', { name: copy.overview.company.select('E2E Login') });
     await expect(box).toBeDisabled();
     await expect(box).toHaveAccessibleDescription(copy.overview.company.reasonMustKeep);
-    await expect(page.getByText(copy.overview.company.mustKeep)).toBeVisible();
+    await expect(page.getByText(copy.overview.company.mustKeep('E2E Login'))).toBeVisible();
     const row = page.getByRole('listitem').filter({ hasText: 'E2E Login' }).last();
-    await expect(row.getByRole('switch')).toHaveCount(0);
+    await expect(row.getByRole('button')).toHaveCount(0);
   });
 
   test('turning Keep on removes the company from what can be asked', async ({ page }) => {
@@ -20,10 +20,10 @@ test.describe('companies that are not offered', () => {
     const box = page.getByRole('checkbox', { name: copy.overview.company.select('E2E Bank') });
     await expect(box).toBeEnabled();
     const row = page.getByRole('listitem').filter({ hasText: 'E2E Bank' }).last();
-    // The switch shows the change at once, before it is saved, so what is on screen does not say the server has it.
+    // The row shows the change at once, before it is saved, so what is on screen does not say the server has it.
     // Reloading before the answer cancels the request: wait for the answer itself.
     const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && /\/v1\/companies\/[^/]+\/keep$/.test(new URL(r.url()).pathname));
-    await row.getByRole('switch').click();
+    await row.getByRole('button', { name: `${copy.overview.company.keepLabel}: E2E Bank` }).click();
     await expect(box).toBeDisabled();
     await expect(box).toHaveAccessibleDescription(copy.overview.company.reasonKept);
     await expect(page.getByText(copy.overview.company.kept)).toBeVisible();

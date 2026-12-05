@@ -82,6 +82,7 @@ The table below is the audit as found at `7078aef`. It is not rewritten as fixes
 | | G3.3, G3.7 | Unchanged: on purpose |
 | | G3.5, G3.8, G3.9, G3.11 to G3.13 | Not built yet |
 | `fix/design-account` | Screens with no board | Aligned to the boards approved on 2026-12-01: consent panel, "Your data" (two columns on desktop, full-width buttons), offline (brand), install hint position, request page (status line, editor beside approval, a reported answer first). Content the boards leave out is kept: request text and activity on sent requests, and the answer choices on a reported one. "Sign out" stays in the header on desktop too (ADR 0016) |
+| `feat/not-mine-web` | Company list and "Not mine" | Company rows as the list board draws them (first letter, "Draft request", "Keep this", "Not mine"), with the checkbox kept so several can be drafted at once (owner decision, 2026-12-01). "Not mine" asks first, under the row. Its list with undo is at `/overview/not-mine`. Kept beyond the boards: first-seen date, signals, self-serve link, "Open request", filters. "No verified contact" and "What you can do" belong to roadmap 1.9 |
 
 ## Differences
 

@@ -3,13 +3,13 @@
 import type { CompanyItem, DraftOutcome } from '@erase/contracts';
 import { Alert, Button, buttonClass, Card, ProgressBar, Skeleton, VisuallyHidden } from '@erase/ui';
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { copy, plural } from '@/copy/en';
 import { CompanyRow } from './CompanyRow';
 import { DraftOutcomes } from './DraftOutcomes';
 import { ErrorNotice } from './ErrorNotice';
 import { type NextAction, nextActions, summarise } from '@/lib/tracking';
-import { isScanActive, useCompanies, useCreateDrafts, useInboxes, useKeep, useLatestScan, useRequests } from '@/lib/hooks';
+import { isScanActive, useCompanies, useCreateDrafts, useExcludedCompanies, useInboxes, useKeep, useLatestScan, useNotMine, useRequests } from '@/lib/hooks';
 import { Brand } from './Brand';
 import { PageHead } from './PageHead';
 import { NavIcon, type NavIconName } from './NavIcon';
@@ -74,6 +74,18 @@ export function OverviewScreen() {
   const requests = useRequests();
   const keep = useKeep();
   const create = useCreateDrafts();
+  const excluded = useExcludedCompanies().data ?? [];
+  const notMine = useNotMine();
+  const [asking, setAsking] = useState<string | null>(null);
+  const [moved, setMoved] = useState('');
+  const notMineLink = useRef<HTMLAnchorElement>(null);
+  // Set when a company has just been marked. Its row goes, so focus moves to where it now is, once that is on screen.
+  const focusNotMine = useRef(false);
+  useEffect(() => {
+    if (!focusNotMine.current || !notMineLink.current || excluded.length === 0 || asking !== null) return;
+    focusNotMine.current = false;
+    notMineLink.current.focus();
+  }, [excluded.length, asking]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState<Filter>('all');
   const [outcomes, setOutcomes] = useState<DraftOutcome[] | null>(null);
@@ -100,13 +112,26 @@ export function OverviewScreen() {
     });
   }
 
-  function draft() {
-    create.mutate(chosen, {
+  function draft(ids: string[]) {
+    create.mutate(ids, {
       onSuccess: (results) => {
         setOutcomes(results);
-        setSelected(new Set());
+        setSelected((cur) => new Set([...cur].filter((id) => !ids.includes(id))));
       },
     });
+  }
+
+  function markNotMine(id: string, name: string) {
+    notMine.mutate(
+      { id, name, notMine: true },
+      {
+        onSuccess: () => {
+          setAsking(null);
+          setMoved(copy.overview.notMine.moved(name));
+          focusNotMine.current = true;
+        },
+      },
+    );
   }
 
   const loading = companies.isPending || inboxes.isPending;
@@ -188,7 +213,7 @@ export function OverviewScreen() {
       {keep.isError ? <Alert tone="warn">{copy.overview.company.keepFailed}</Alert> : null}
 
       <div id="companies" />
-      <Card title={copy.overview.list.title}>
+      <Card title={loading || companies.isError ? copy.overview.list.title : `${copy.overview.list.title} · ${list.length}`}>
         <p className="muted" style={{ marginBottom: 'var(--space-3)' }}>
           {copy.overview.list.note}
         </p>
@@ -223,16 +248,44 @@ export function OverviewScreen() {
         ) : (
           <ul className="list">
             {shown.map((c) => (
-              <CompanyRow key={c.id} company={c} selected={selected.has(c.id)} onSelect={toggle} onKeep={(id, kept) => keep.mutate({ id, kept })} keepBusy={keep.isPending && keep.variables?.id === c.id} />
+              <CompanyRow
+                key={c.id}
+                company={c}
+                selected={selected.has(c.id)}
+                onSelect={toggle}
+                onKeep={(id, kept) => keep.mutate({ id, kept })}
+                keepBusy={keep.isPending && keep.variables?.id === c.id}
+                onDraft={(id) => draft([id])}
+                draftBusy={create.isPending}
+                notMine={{
+                  asking: asking === c.id,
+                  busy: notMine.isPending && notMine.variables?.id === c.id,
+                  error: notMine.isError && notMine.variables?.id === c.id ? notMine.error : null,
+                  onAsk: () => {
+                    notMine.reset();
+                    setAsking(c.id);
+                  },
+                  onConfirm: () => markNotMine(c.id, c.company),
+                  onCancel: () => setAsking(null),
+                }}
+              />
             ))}
           </ul>
         )}
+        <p role="status" className={moved ? 'muted company-meta' : 'sr-status'}>
+          {moved}
+        </p>
+        {excluded.length ? (
+          <Link ref={notMineLink} href="/overview/not-mine" className="row-link">
+            {copy.overview.notMine.listLink(excluded.length)}
+          </Link>
+        ) : null}
       </Card>
 
       {chosen.length > 0 ? (
         <div className="action-bar" role="region" aria-label={copy.overview.draft.action(chosen.length)}>
           <span className="muted">{copy.overview.draft.note}</span>
-          <Button variant="primary" loading={create.isPending} onClick={draft}>
+          <Button variant="primary" loading={create.isPending} onClick={() => draft(chosen)}>
             {create.isPending ? copy.overview.draft.working : copy.overview.draft.action(chosen.length)}
           </Button>
         </div>
