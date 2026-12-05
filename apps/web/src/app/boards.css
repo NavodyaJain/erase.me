@@ -208,3 +208,17 @@ h1 { line-height: 34px; }
 .phone-brand-end { display: flex; gap: var(--space-2); }
 .request-latest > span { display: block; }
 .request-contact { font-size: var(--fs-11); }
+
+/* ---------- phone: every control at least 44px high, and nothing cut off ---------- */
+@media (max-width: 1023px) {
+  a.figure-label, .request-name { display: block; padding-block: 13px; margin-block: -13px; position: relative; }
+  .page-head .ui-link, .draft-box .ui-link, .row > .ui-link, .link-button, .app-main .ui-card .ui-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .board-content button, .board-content a { min-height: 44px !important; min-width: 44px; }
+  .board-content * { white-space: normal !important; overflow-wrap: anywhere; text-overflow: clip !important; }
+}
+.company-item .ui-check { min-width: 28px; }
+
+/* Under the real list, the sample board goes without its own title and second label. */
+.sample-block .board-content > div > div:first-child, .sample-block .sample-screen > .sample-label { display: none !important; }
+@media (min-width: 1024px) { .sample-block .sample-screen { margin: 0; } }
+@media (max-width: 1023px) { .board-buttons .page-head-actions, .board-buttons .page-head-actions .ui-btn { width: 100%; } }

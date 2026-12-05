@@ -79,6 +79,7 @@ export const REWORDS = [
   [/Money leaks/g, 'Money'],
   [/Leak trace/g, 'Alias trace'],
   [/Likely leak found/g, 'Possibly shared'],
+  [/riya\.sample-/g, 'riya.'],
   [/@gmail\.com/g, '@example.com'],
   [/@alias\.erase\.me/g, '@alias.example.com'],
   [/\bleaked your email\b/g, 'may have shared your email'],

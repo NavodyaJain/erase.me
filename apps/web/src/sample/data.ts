@@ -169,7 +169,7 @@ export const SAMPLE = {
         {
           "initial": "S",
           "name": "Sample Tickets",
-          "addr": "riya.sample-tickets@alias.example.com",
+          "addr": "riya.tickets@alias.example.com",
           "status": "May have leaked",
           "fg": "#C62828",
           "bg": "#FDECEC"
@@ -177,7 +177,7 @@ export const SAMPLE = {
         {
           "initial": "S",
           "name": "Sample Food",
-          "addr": "riya.sample-food@alias.example.com",
+          "addr": "riya.food@alias.example.com",
           "status": "Watch",
           "fg": "#8A5A00",
           "bg": "#FFF3D6"
@@ -193,7 +193,7 @@ export const SAMPLE = {
         {
           "initial": "S",
           "name": "Sample Shop",
-          "addr": "riya.sample-shop@alias.example.com",
+          "addr": "riya.shop@alias.example.com",
           "status": "Clean",
           "fg": "#14733F",
           "bg": "#E6F4EC"
