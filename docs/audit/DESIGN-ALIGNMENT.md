@@ -196,3 +196,46 @@ Worst first, by the number of *looks wrong* rows each can fix (a tie goes to the
 1. Which brand mark is current (G1.6).
 2. Rows marked *unintended* may include choices that were never written down; marking one "on purpose" needs an ADR.
 3. Whether the *board outdated* wording rows are settled by editing the boards only.
+
+## D.1b: the states D.1 did not capture
+
+2026-12-01 · built from `feat/not-mine-web` (`ae95959`). **Nothing was fixed and no board was changed.**
+
+### How this was checked
+- 47 states against the end-to-end API (fake Google and Gmail, fictional companies, test sends only). Screenshots are local, in
+  `docs/audit/app/d1b/` (git-ignored), with side-by-side sheets in `sheets/`.
+- Real: the web-form request and its follow-up. **Produced in the browser:** loading (answers held back), errors (503, or no
+  connection), scan states and reconnect (answers changed), refused sends (problem answers), a waiting update (a stand-in
+  service worker) and the installed app (`navigator.standalone`).
+- Sizes: 390 x 844 and 1440 x 900; main screens also at 320, 768, 1024 and 1920 wide.
+- **Still not captured:** a real service-worker update, an installed app on a device (safe areas), a failed "Delete my data" or
+  undo, and a refused sign-in. In the web-form follow-up captures only the server clock was moved, so the date line is not judged.
+- No board shows these states, so the reason is **fault** (it misleads or fails) or **no board**.
+
+### Found
+
+| # | State | App shows | Severity | Reason |
+| --- | --- | --- | --- | --- |
+| S1 | Any signed-in screen, when only `GET /v1/me/deletion` fails | "Loading" for good, while the call is repeated without limit: 2,590 calls in 1.5 s in a test probe with a 404 answer, and still loading after 30 s in the browser with 503. The gate waits while the call is pending; the frame inside it asks again as soon as it is shown, which makes it pending again | blocks use | fault |
+| S2 | Overview, when its calls fail | "0 may hold your data", "0 requests sent" and "Connect a Gmail", above an error. None of it is known | looks wrong | fault |
+| S3 | Request page, refused send | "Saved. Open the draft again before approving." stays after the draft was opened, approved and refused | looks wrong | fault |
+| S4 | Refused send: daily limit, or inbox not connected | "Try again" is offered, though trying again cannot work yet; an unconnected inbox has no link to Inboxes | looks wrong | fault |
+| S5 | Overview, failed scan | Nothing says a scan did not finish; only Inboxes does | looks wrong | no board |
+| S6 | Request page, loading and error | No title or back link while loading; on an error the way back sits under the message. On desktop the content touches the top edge | minor | fault |
+| S7 | Web-form follow-up draft | The open-line warning says "before approving", but a web form has no approval step | minor | fault |
+| S8 | Inboxes, needs reconnecting | The text says to disconnect and connect again; there is no "Reconnect" action, though the overview offers one by that name | minor | no board |
+| S9 | Inbox status on a narrow phone | A wrapped status line begins with the "·" separator | minor | fault |
+| S10 | Update available | The banner covers content and cannot be put aside | minor | no board |
+| S11 | Loading: overview and session | An empty "Do this next" card; before sign-in is known, bare blocks with no brand or navigation | minor | no board |
+| S12 | Whole app unreachable | The message and "Try again" alone, with no brand | minor | no board |
+| S13 | "Not mine" list, empty | The empty message and the note run together | minor | fault |
+| S14 | 1920 wide | Content stretches the full width; lines and cards become very long | minor | no board |
+| S15 | 320 wide | No sideways scrolling anywhere. The four overview figures are cramped ("Not available yet" takes three lines) | minor | no board |
+
+Totals: 1 blocks use, 4 look wrong, 10 minor; 8 faults, 7 with no board. No screen scrolls sideways at any width captured.
+
+### Proposed order
+1. S1 alone, with a test, before anything else: it can stop every signed-in screen and loads the API without limit.
+2. S2, S3, S4 and S7: what the person is told during failures.
+3. Boards for S5, S8, S10, S11, S12 and S14 (D.6), then the rest.
+
