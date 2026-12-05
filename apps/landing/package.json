@@ -1,0 +1,10 @@
+{
+  "name": "@erase/landing",
+  "version": "0.0.0",
+  "private": true,
+  "description": "the landing page",
+  "scripts": {
+    "build": "node ../../scripts/boards/site.mjs landing",
+    "dev": "node ../../scripts/boards/site.mjs landing && node ../../scripts/boards/serve.mjs landing"
+  }
+}

@@ -1,1 +1,10 @@
-{ "name": "@erase/support", "version": "0.0.0", "private": true, "description": "support.erase.me - public help center: docs, guides, raise and follow tickets" }
+{
+  "name": "@erase/support",
+  "version": "0.0.0",
+  "private": true,
+  "description": "support.erase.me - public help center: docs, guides, raise and follow tickets",
+  "scripts": {
+    "build": "node ../../scripts/boards/site.mjs support",
+    "dev": "node ../../scripts/boards/site.mjs support && node ../../scripts/boards/serve.mjs support"
+  }
+}
