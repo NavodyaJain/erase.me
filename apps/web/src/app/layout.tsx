@@ -4,6 +4,7 @@ import '@erase/ui/tokens.css';
 import '@erase/ui/styles.css';
 import '@fontsource-variable/inter/wght.css';
 import './globals.css';
+import './boards.css';
 import { PwaChrome } from '@/components/PwaChrome';
 import { AppProviders } from '@/lib/providers';
 

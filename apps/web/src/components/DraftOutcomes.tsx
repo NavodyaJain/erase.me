@@ -46,6 +46,12 @@ export function DraftOutcomes({ outcomes, companies, onDismiss }: { outcomes: Dr
                     {copy.overview.draft.open}
                   </Link>
                 ) : null}
+                {o.outcome === 'blocked' && (o.reason === 'no_contact' || o.reason === 'contact_bounced') ? (
+                  // The no-contact screen is not built (roadmap 1.9): it shows sample data and says so.
+                  <Link className="ui-link" href="/contacts/none">
+                    {copy.overview.draft.whatYouCanDo}
+                  </Link>
+                ) : null}
                 {o.selfServeUrl ? (
                   <a className="ui-link" href={o.selfServeUrl} target="_blank" rel="noopener noreferrer">
                     {copy.overview.draft.selfServe}

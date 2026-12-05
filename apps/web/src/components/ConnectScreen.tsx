@@ -1,6 +1,6 @@
 'use client';
 
-import { Alert, Button, buttonClass, Card, Skeleton, VisuallyHidden } from '@erase/ui';
+import { Alert, Button, buttonClass, Card, Chip, Skeleton, VisuallyHidden } from '@erase/ui';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -10,12 +10,17 @@ import { ErrorNotice } from './ErrorNotice';
 import { InboxRow } from './InboxRow';
 import { useInboxes, useStartConnect, useStartScan } from '@/lib/hooks';
 import { PageHead } from './PageHead';
+import { useWide } from '@/lib/wide';
+import { NavIcon } from './NavIcon';
+import { SampleLabel, useInert } from './SampleScreen';
 
 /** Connect inboxes (PRD F1, F2): the inbox list with scan progress, the plain consent panel, and connect and disconnect. */
 export function ConnectScreen() {
   const inboxes = useInboxes();
   const startConnect = useStartConnect();
   const startScan = useStartScan();
+  const inert = useInert();
+  const wide = useWide();
   const params = useSearchParams();
   const justConnected = params.get('inbox') === 'connected';
   const autoStarted = useRef(new Set<string>());
@@ -42,12 +47,27 @@ export function ConnectScreen() {
     startConnect.mutate(undefined, { onSuccess: (url) => window.location.assign(url) });
   }
 
+  const busy = startConnect.isPending || startConnect.isSuccess;
+  const addButton = (primary: boolean) => (
+    <Button variant={primary ? 'primary' : 'secondary'} block loading={busy} onClick={connect}>
+      {live.length ? <NavIcon name="plus" /> : null}
+      {busy ? copy.connect.redirecting : live.length ? copy.connect.addAnother : copy.connect.add}
+    </Button>
+  );
+
   return (
     <div className="page connect-page">
+      <div className="step-line only-phone">
+        {copy.connect.step}
+        <span aria-hidden="true">
+          <i className="is-done" />
+          <i />
+        </span>
+      </div>
       <PageHead
-        title={copy.connect.title}
-        sub={copy.connect.sub}
-        // On a wide screen this sits in the title bar; on a phone the style sheet holds it above the tab bar.
+        title={wide ? copy.connect.titleWide : copy.connect.title}
+        sub={wide ? copy.connect.subWide : copy.connect.sub}
+        // On a wide screen this sits in the title bar; on a phone the style sheet holds it at the foot.
         actions={
           canContinue ? (
             <Link href="/overview" className={buttonClass('primary', true)}>
@@ -62,6 +82,7 @@ export function ConnectScreen() {
       <div className="connect-grid">
         <div className="connect-list">
           <Card title={copy.connect.listTitle} aria-label={copy.connect.listTitle}>
+            {live.length ? <span className="muted connected-count">{copy.connect.connectedCount(live.length)}</span> : null}
             {inboxes.isPending ? (
               <div role="status" className="stack">
                 <VisuallyHidden>{copy.common.loading}</VisuallyHidden>
@@ -95,23 +116,50 @@ export function ConnectScreen() {
 
         {/* What is read and kept comes before the button that leads to Google (F1-AC2). */}
         <div className="connect-consent">
-          <ConsentPanel />
+          <ConsentPanel short />
           {startConnect.isError ? <ErrorNotice error={startConnect.error} /> : null}
-          <Button variant={canContinue ? 'secondary' : 'primary'} block loading={startConnect.isPending || startConnect.isSuccess} onClick={connect}>
-            {startConnect.isPending || startConnect.isSuccess ? copy.connect.redirecting : live.length ? copy.connect.addAnother : copy.connect.add}
-          </Button>
+          {addButton(!canContinue)}
         </div>
 
         <div className="connect-how">
           <Card title={copy.connect.howTitle} headingLevel={2}>
-            <ol className="stack" style={{ margin: 0, paddingLeft: 'var(--space-5)' }}>
-              {copy.connect.steps.map((step) => (
-                <li key={step}>{step}</li>
+            <ol className="how-steps">
+              {copy.connect.steps.map(([title, body], i) => (
+                <li key={title} data-next={i < 2}>
+                  <span aria-hidden="true">{i + 1}</span>
+                  <div>
+                    <b>{title}</b>
+                    <p>{body}</p>
+                  </div>
+                </li>
               ))}
             </ol>
           </Card>
         </div>
+
+        <div className="connect-first only-phone">
+          <div className="sample-card">
+            <div className="sample-card-head">
+              <h2>{copy.connect.showFirst}</h2>
+              <SampleLabel />
+              <button type="button" className="card-link" onClick={inert.say}>
+                {copy.connect.edit}
+              </button>
+            </div>
+            <ul className="priority-list">
+              {copy.connect.priorities.map(([label, level, tone]) => (
+                <li key={label}>
+                  <span>{label}</span>
+                  <Chip tone={tone}>{level}</Chip>
+                </li>
+              ))}
+            </ul>
+            <p className="muted">{copy.connect.showFirstNote}</p>
+          </div>
+          <p className="muted">{copy.connect.workspace}</p>
+        </div>
       </div>
+      {inert.toast}
     </div>
   );
 }

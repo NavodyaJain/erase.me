@@ -3,18 +3,20 @@
 import type { CompanyItem, DraftOutcome } from '@erase/contracts';
 import { Alert, Button, buttonClass, Card, ProgressBar, Skeleton, VisuallyHidden } from '@erase/ui';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { copy, plural } from '@/copy/en';
 import { CompanyRow } from './CompanyRow';
+import { formatDay } from '@/lib/format';
+import { useWide } from '@/lib/wide';
+import { SAMPLE_OVERVIEW } from '@/sample/data';
+import { SampleLabel, useInert } from './SampleScreen';
 import { DraftOutcomes } from './DraftOutcomes';
 import { ErrorNotice } from './ErrorNotice';
-import { type NextAction, nextActions, summarise } from '@/lib/tracking';
+import { isUnsent, needsYou, type NextAction, nextActions, summarise } from '@/lib/tracking';
 import { isScanActive, useCompanies, useCreateDrafts, useExcludedCompanies, useInboxes, useKeep, useLatestScan, useNotMine, useRequests } from '@/lib/hooks';
 import { Brand } from './Brand';
 import { PageHead } from './PageHead';
 import { NavIcon, type NavIconName } from './NavIcon';
-
-type Filter = 'all' | 'likely' | 'possible' | 'kept';
 
 /** The progress of one inbox's scan, shown only while it runs. Polls through useLatestScan. */
 function ScanProgress({ inboxId, email }: { inboxId: string; email: string }) {
@@ -78,6 +80,8 @@ export function OverviewScreen() {
   const notMine = useNotMine();
   const [asking, setAsking] = useState<string | null>(null);
   const [moved, setMoved] = useState('');
+  const inert = useInert();
+  const wide = useWide();
   const notMineLink = useRef<HTMLAnchorElement>(null);
   // Set when a company has just been marked. Its row goes, so focus moves to where it now is, once that is on screen.
   const focusNotMine = useRef(false);
@@ -87,7 +91,6 @@ export function OverviewScreen() {
     notMineLink.current.focus();
   }, [excluded.length, asking]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [filter, setFilter] = useState<Filter>('all');
   const [outcomes, setOutcomes] = useState<DraftOutcome[] | null>(null);
 
   const list: CompanyItem[] = companies.data ?? [];
@@ -96,11 +99,6 @@ export function OverviewScreen() {
   const summary = summarise(requests.data ?? []);
   const scanning = live.map((i) => i.id);
 
-  const shown = useMemo(
-    () =>
-      list.filter((c) => (filter === 'all' ? true : filter === 'likely' ? c.confidence === 'high' : filter === 'possible' ? c.confidence === 'low' : c.kept)),
-    [list, filter],
-  );
   const chosen = [...selected].filter((id) => list.some((c) => c.id === id && !c.kept && !c.mustKeep && c.openRequest === null));
 
   function toggle(id: string, next: boolean) {
@@ -136,52 +134,104 @@ export function OverviewScreen() {
 
   const loading = companies.isPending || inboxes.isPending;
   // Ranked once everything is known, so the list does not reshuffle while it loads.
-  const failed = companies.isError || inboxes.isError || requests.isError;
+  // The actions need the inboxes and the requests; a failed company list is said where the list is.
+  const failed = inboxes.isError || requests.isError;
   const actions = loading || requests.isPending || failed ? [] : nextActions({ inboxes: inboxes.data ?? [], requests: requests.data ?? [], companies: list.length });
 
+  const o = copy.overview;
+  const known = !loading && !companies.isError;
+  const unsent = (requests.data ?? []).filter((r) => isUnsent(r.status)).length;
+  const needYou = (requests.data ?? []).filter(needsYou).length;
+  const updated = live.map((i) => i.lastScanAt).filter((x): x is string => x !== null).sort().at(-1);
+  const found = [live.length ? o.foundAcross(live.length) : null, updated ? o.updated(formatDay(updated)) : null].filter(Boolean).join(' · ') || o.sub;
+  const share = (n: number) => (summary.sent ? `${Math.round((n / summary.sent) * 100)}%` : '0%');
+  const [moneySample, aadhaarSample, aliasSample] = SAMPLE_OVERVIEW.actions;
+
+  const sampleRow = (a: (typeof SAMPLE_OVERVIEW.actions)[number] | undefined, href: string | null) =>
+    a ? (
+      <li>
+        <div className="next-row">
+          <span className="next-icon">
+            <svg className="app-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={a.d} />
+            </svg>
+          </span>
+          <div className="grow">
+            <div className="next-title">{a.title}</div>
+            <div className="next-sub">
+              {a.sub} <SampleLabel />
+            </div>
+          </div>
+          {href ? (
+            <Link href={href} className="next-cta" aria-label={a.title}>
+              {a.cta}
+            </Link>
+          ) : (
+            <button type="button" className="next-cta" aria-label={a.title} onClick={inert.say}>
+              {a.cta}
+            </button>
+          )}
+        </div>
+      </li>
+    ) : null;
+
   return (
-    <div className="page">
+    <div className="page overview-page">
       <div className="phone-brand-row">
         <Brand />
-        {live.length ? (
-          <Link href="/connect" className="inbox-pill" data-attention={live.some((i) => i.status === 'error')}>
-            {plural(live.length, 'inbox', 'inboxes')}
-          </Link>
-        ) : null}
+        {/* The way to the inboxes and, from there, to "Your data": always shown. */}
+        <Link href="/connect" className="inbox-pill" data-attention={!live.length || live.some((i) => i.status === 'error')}>
+          {plural(live.length, 'inbox', 'inboxes')}
+        </Link>
       </div>
-      <PageHead title={copy.overview.title} sub={`${live.length ? `${copy.overview.foundAcross(live.length)} · ` : ''}${copy.overview.sub}`} />
 
-      {/* Four figures in the order of the boards (PRD F3, ADR 0016). */}
-      <div className="figures" aria-label={copy.overview.title}>
-        <Card padded aria-label={copy.overview.cards.companies}>
-          <div className="stat">
-            <a className="stat-label ui-link" href="#companies">
-              {copy.overview.cards.companies}
-            </a>
-            <span className="stat-value">{loading || companies.isError ? '–' : list.length}</span>
-            <span className="muted">{copy.overview.cards.companiesNote}</span>
-          </div>
-        </Card>
-        {[copy.overview.cards.money, copy.overview.cards.risk].map((label) => (
-          <Card padded key={label} aria-label={label}>
-            <div className="stat">
-              <span className="stat-label">{label}</span>
-              <span className="muted figure-missing">
-                {copy.overview.cards.notAvailable}
-              </span>
-            </div>
-          </Card>
-        ))}
-        <Card padded aria-label={copy.overview.cards.control}>
-          <div className="stat">
-            <Link className="stat-label ui-link" href="/requests">
-              {copy.overview.cards.control}
+      <PageHead
+        title={wide || !known ? o.title : o.headline(list.length)}
+        sub={found}
+        actions={
+          unsent ? (
+            <Link href="/requests/review" className={buttonClass('primary')}>
+              {o.reviewDrafts(unsent)}
             </Link>
-            <span className="stat-value">{requests.isPending || requests.isError ? '–' : summary.sent}</span>
-            <span className="muted">{copy.overview.cards.controlNote}</span>
-            {summary.reportedErased > 0 ? <span className="muted">{copy.overview.cards.controlErased(summary.reportedErased)}</span> : null}
-          </div>
-        </Card>
+          ) : null
+        }
+      />
+
+      {/* Four figures in the order of the boards. Money and Risk are not built: their numbers are sample data and say so. */}
+      <div className="figures" aria-label={o.title}>
+        <div className="figure" role="group" aria-label={o.cards.companies}>
+          <a className="figure-label" href="#companies">
+            {o.cards.companies}
+          </a>
+          <span className="figure-value">{known ? list.length : '–'}</span>
+          <span className="figure-note">{o.cards.companiesNote}</span>
+        </div>
+        <Link className="figure" href="/money" aria-label={o.cards.money}>
+          <span className="figure-label">{o.cards.money}</span>
+          <span className="figure-value">{SAMPLE_OVERVIEW.money.num}</span>
+          <span className="figure-note">{SAMPLE_OVERVIEW.money.sub}</span>
+          <SampleLabel />
+        </Link>
+        <Link className="figure" href="/exposure" aria-label={o.cards.risk}>
+          <span className="figure-label">{o.cards.risk}</span>
+          <span className="figure-value" data-tone="bad">
+            {SAMPLE_OVERVIEW.risk.num}
+          </span>
+          <span className="figure-note">{SAMPLE_OVERVIEW.risk.sub}</span>
+          <SampleLabel />
+        </Link>
+        <div className="figure" role="group" aria-label={o.cards.control}>
+          <Link className="figure-label" href="/requests">
+            {o.cards.control}
+          </Link>
+          <span className="figure-value" data-tone="good">
+            {requests.isPending || requests.isError ? '–' : summary.reportedErased}
+          </span>
+          <span className="figure-note">{o.cards.controlNote(summary.sent)}</span>
+          <span className="figure-bar" aria-hidden="true">
+            <span style={{ width: share(summary.reportedErased) }} />
+          </span>
+        </div>
       </div>
 
       {scanning.length ? (
@@ -192,60 +242,163 @@ export function OverviewScreen() {
         </div>
       ) : null}
 
-      {/* The count sits on the title line, as on the boards. */}
-      <div className="next-card">
-        <Card title={copy.overview.next.title}>
-          {actions.length ? <p className="muted next-count">{copy.overview.next.count(actions.length)}</p> : null}
-          <ul className="list">
-            {actions.map((a) => (
-              <NextRow key={a.kind} action={a} />
+      <div className="overview-grid">
+        <div className="overview-main">
+          {/* The count sits on the title line, as on the boards. It counts what is real, not the sample rows. */}
+          <div className="next-card">
+            <Card title={o.next.title}>
+              {actions.length ? <p className="muted next-count">{o.next.count(actions.length)}</p> : null}
+              <ul className="list">
+                {sampleRow(moneySample, null)}
+                {sampleRow(aadhaarSample, '/exposure')}
+                {actions.map((a) => (
+                  <NextRow key={a.kind} action={a} />
+                ))}
+                {failed ? (
+                  <li>
+                    <ErrorNotice
+                      title={o.loadFailed}
+                      error={inboxes.error ?? requests.error}
+                      onRetry={() => {
+                        void inboxes.refetch();
+                        void requests.refetch();
+                      }}
+                    />
+                  </li>
+                ) : null}
+                {!loading && !requests.isPending && !failed && actions.length === 0 ? (
+                  <li>
+                    <div className="muted">{o.next.allClear}</div>
+                  </li>
+                ) : null}
+                {sampleRow(aliasSample, '/aliases')}
+              </ul>
+            </Card>
+          </div>
+
+          {summary.sent > 0 ? (
+            <Link href="/requests" className="sent-card only-phone">
+              <span className="sent-card-top">
+                <span>
+                  <span className="next-title">{o.sentCard.title(summary.sent)}</span>
+                  <span className="next-sub">{o.sentCard.detail(summary.reportedErased, needYou, summary.waiting)}</span>
+                </span>
+                <span className="card-link">{o.sentCard.open}</span>
+              </span>
+              <span className="split-bar" aria-hidden="true">
+                <span data-tone="good" style={{ width: share(summary.reportedErased) }} />
+                <span data-tone="accent" style={{ width: share(summary.replied) }} />
+                <span data-tone="warn" style={{ width: share(summary.waiting) }} />
+              </span>
+            </Link>
+          ) : null}
+
+          <div className="sample-card only-desktop">
+            <div className="sample-card-head">
+              <h2>{o.panels.subscriptions}</h2>
+              <SampleLabel />
+              <Link href="/money" className="card-link">
+                {o.panels.seeAll}
+              </Link>
+            </div>
+            <table className="subs-table">
+              <thead>
+                <tr>
+                  <th>{o.panels.service}</th>
+                  <th>{o.panels.renews}</th>
+                  <th>{o.panels.status}</th>
+                  <th>{o.panels.amount}</th>
+                  <th>
+                    <VisuallyHidden>{o.panels.cancel}</VisuallyHidden>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {SAMPLE_OVERVIEW.subscriptions.map((s) => (
+                  <tr key={s.name}>
+                    <td>
+                      <span className="letter" aria-hidden="true">
+                        {s.initial}
+                      </span>
+                      {s.name}
+                    </td>
+                    <td>{s.renews}</td>
+                    <td>
+                      <span className="dot-chip" style={{ color: s.fg, background: s.bg }}>
+                        {s.status}
+                      </span>
+                    </td>
+                    <td>{s.price}</td>
+                    <td>
+                      <button type="button" className="card-link" aria-label={`${o.panels.cancel} ${s.name}`} onClick={inert.say}>
+                        {o.panels.cancel}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="overview-side only-desktop">
+          <div className="sample-card">
+            <div className="sample-card-head">
+              <h2>{o.panels.kyc}</h2>
+              <SampleLabel />
+              <Link href="/exposure" className="card-link" aria-label={`${o.panels.open}: ${o.panels.kyc}`}>
+                {o.panels.open}
+              </Link>
+            </div>
+            {SAMPLE_OVERVIEW.documents.map((x) => (
+              <div key={x.label} className="doc-bar">
+                <span>
+                  <b>{x.label}</b>
+                  <span>{o.panels.companiesCount(x.count)}</span>
+                </span>
+                <span className="figure-bar">
+                  <span style={{ width: x.pct, background: x.color }} />
+                </span>
+              </div>
             ))}
-            {failed ? (
-              <li>
-                <ErrorNotice
-                  title={copy.overview.loadFailed}
-                  error={companies.error ?? inboxes.error ?? requests.error}
-                  onRetry={() => {
-                    void companies.refetch();
-                    void inboxes.refetch();
-                    void requests.refetch();
-                  }}
-                />
-              </li>
-            ) : null}
-            {!loading && !requests.isPending && !failed && actions.length === 0 ? (
-              <li>
-                <div className="muted">{copy.overview.next.allClear}</div>
-              </li>
-            ) : null}
-          </ul>
-        </Card>
+          </div>
+          <div className="sample-card">
+            <div className="sample-card-head">
+              <h2>{copy.requests.title}</h2>
+              <Link href="/requests" className="card-link" aria-label={`${o.panels.open}: ${copy.requests.title}`}>
+                {o.panels.open}
+              </Link>
+            </div>
+            <span className="split-bar" aria-hidden="true">
+              <span data-tone="good" style={{ width: share(summary.reportedErased) }} />
+              <span data-tone="accent" style={{ width: share(summary.replied) }} />
+              <span data-tone="warn" style={{ width: share(summary.waiting) }} />
+            </span>
+            <dl className="split-legend">
+              {(
+                [
+                  ['good', copy.tracker.erased, summary.reportedErased],
+                  ['accent', o.panels.repliedNeedsYou, summary.replied],
+                  ['warn', copy.tracker.waiting, summary.waiting],
+                ] as const
+              ).map(([tone, label, n]) => (
+                <div key={label} data-tone={tone}>
+                  <dt>{label}</dt>
+                  <dd>{n}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
       </div>
 
       {outcomes ? <DraftOutcomes outcomes={outcomes} companies={list} onDismiss={() => setOutcomes(null)} /> : null}
       {create.isError ? <ErrorNotice error={create.error} /> : null}
-      {keep.isError ? <Alert tone="warn">{copy.overview.company.keepFailed}</Alert> : null}
+      {keep.isError ? <Alert tone="warn">{o.company.keepFailed}</Alert> : null}
 
       <div id="companies" />
-      <Card title={loading || companies.isError ? copy.overview.list.title : `${copy.overview.list.title} · ${list.length}`}>
-        <p className="muted" style={{ marginBottom: 'var(--space-3)' }}>
-          {copy.overview.list.note}
-        </p>
-        <div className="row" role="group" aria-label={copy.overview.list.filterLabel} style={{ marginBottom: 'var(--space-3)' }}>
-          {(
-            [
-              ['all', copy.overview.list.filterAll],
-              ['likely', copy.overview.list.filterLikely],
-              ['possible', copy.overview.list.filterPossible],
-              ['kept', copy.overview.list.filterKept],
-            ] as const
-          ).map(([value, label]) => (
-            <Button key={value} variant={filter === value ? 'primary' : 'secondary'} aria-pressed={filter === value} onClick={() => setFilter(value)}>
-              {label}
-            </Button>
-          ))}
-        </div>
-
+      <Card title={known ? `${o.list.title} · ${list.length}` : o.list.title}>
+        <p className="muted list-note">{o.list.note}</p>
         {loading ? (
           <div role="status" className="stack">
             <VisuallyHidden>{copy.common.loading}</VisuallyHidden>
@@ -254,14 +407,12 @@ export function OverviewScreen() {
             <Skeleton height={56} />
           </div>
         ) : companies.isError ? (
-          <ErrorNotice error={companies.error} onRetry={() => void companies.refetch()} />
+          <ErrorNotice title={o.loadFailed} error={companies.error} onRetry={() => void companies.refetch()} />
         ) : list.length === 0 ? (
-          <p className="muted">{live.length ? copy.overview.list.emptyScanned : copy.overview.list.empty}</p>
-        ) : shown.length === 0 ? (
-          <p className="muted">{copy.overview.list.noneMatch}</p>
+          <p className="muted">{live.length ? o.list.emptyScanned : o.list.empty}</p>
         ) : (
           <ul className="list">
-            {shown.map((c) => (
+            {list.map((c) => (
               <CompanyRow
                 key={c.id}
                 company={c}
@@ -304,6 +455,7 @@ export function OverviewScreen() {
           </Button>
         </div>
       ) : null}
+      {inert.toast}
     </div>
   );
 }
