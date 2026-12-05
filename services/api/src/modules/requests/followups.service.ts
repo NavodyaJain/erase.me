@@ -76,7 +76,8 @@ export class FollowupsService {
       const found = await this.load(tx, userId, requestId);
       const { req, ctx, firstDraft } = found;
 
-      const followups = (await tx.followups(req.id)).filter((f) => f.status !== 'cancelled');
+      const all = await tx.followups(req.id);
+      const followups = all.filter((f) => f.status !== 'cancelled');
       if (followups.some((f) => f.status === 'drafted' || f.status === 'approved')) return; // the draft that exists is the answer
       if (!isWaitingForAnswer(req.status)) throw waitOver(req.status);
       const max = this.deps.settings.max;
@@ -97,12 +98,18 @@ export class FollowupsService {
       if (!profile) throw Problems.unauthorized();
       const text = renderFollowup({ userName: profile.name, userEmail: profile.email, companyName: ctx.companyName, signals: ctx.signals, sentAt: req.sentAt, channel: req.channel });
       const hash = hashDraft({ to: firstDraft.toEmail, subject: text.subject, body: text.body });
-      const followup = await tx.insertFollowup(req.id, (followups.at(-1)?.sequence ?? 0) + 1);
+      // A follow-up cancelled by "not mine" (since undone) keeps its number: it is drafted again as a new version, which
+      // needs its own approval.
+      const sequence = (followups.at(-1)?.sequence ?? 0) + 1;
+      const cancelled = all.find((f) => f.status === 'cancelled' && f.sequence === sequence);
+      const followup = cancelled ?? (await tx.insertFollowup(req.id, sequence));
       if (!followup) return; // another call made it first: that draft is the answer
+      const version = cancelled ? ((await tx.latestFollowupDraft(cancelled.id))?.version ?? 0) + 1 : 1;
+      if (cancelled) await tx.setFollowup(cancelled.id, { status: 'drafted', approvedHash: null });
 
       if (req.status === 'sent') await this.recordNoReply(tx, req.id, userId, by);
-      await tx.insertFollowupDraft({ requestId: req.id, followupId: followup.id, version: 1, to: firstDraft.toEmail, subject: text.subject, body: text.body, hash, createdBy: 'template' });
-      await tx.insertEvent({ requestId: req.id, type: 'followup_drafted', actorType: by, ...(by === 'user' ? { actorId: userId } : {}), draftHash: hash, payload: { sequence: followup.sequence, version: 1 } });
+      await tx.insertFollowupDraft({ requestId: req.id, followupId: followup.id, version, to: firstDraft.toEmail, subject: text.subject, body: text.body, hash, createdBy: 'template' });
+      await tx.insertEvent({ requestId: req.id, type: 'followup_drafted', actorType: by, ...(by === 'user' ? { actorId: userId } : {}), draftHash: hash, payload: { sequence: followup.sequence, version } });
       drafted = { sequence: followup.sequence };
     });
     if (drafted) {

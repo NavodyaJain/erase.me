@@ -267,6 +267,9 @@ describe('scan', () => {
     await post(s, `/v1/inboxes/${inboxId}/scan`);
     await h.queue.drain();
     await t.owner.query(`UPDATE user_companies SET status = 'not_mine' WHERE user_id = $1 AND company_id = (SELECT id FROM companies WHERE domains[1] = 'brand2.example')`, [s.userId]);
+    const markedAt = async () =>
+      (await t.owner.query<{ updated_at: Date }>(`SELECT updated_at FROM user_companies WHERE user_id = $1 AND status = 'not_mine'`, [s.userId])).rows[0]?.updated_at;
+    const before = await markedAt();
     h.gmail.messages = [...mailbox(4, 2), { id: 'late', receivedAt: new Date('2026-01-01'), from: 'hi@brand2.example', subject: 'Your receipt' }];
     await post(s, `/v1/inboxes/${inboxId}/scan`);
     await h.queue.drain();
@@ -274,6 +277,7 @@ describe('scan', () => {
     expect(rows.find((r) => r.domain === 'brand2.example')).toMatchObject({ status: 'not_mine' });
     expect(rows.find((r) => r.domain === 'brand2.example')?.last_seen.toISOString()).toBe('2026-01-01T00:00:00.000Z');
     expect((await scanStatus(s, inboxId)).foundCount).toBe(3); // not_mine is not counted as found
+    expect(await markedAt()).toEqual(before); // the day it was marked, which the "not mine" list shows
   });
 
   it('matches a company the catalog already knows instead of creating a placeholder', async () => {

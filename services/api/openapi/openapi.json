@@ -352,7 +352,7 @@
           "Companies"
         ],
         "summary": "Companies that may hold the user’s data",
-        "description": "The user’s detected companies, as shown to them: sending services, mailbox providers, the user’s own and employer domains, and companies marked \"not mine\" are left out. Every result is a hint from header metadata (company, dates and signal names), never a statement of fact. No pagination yet.",
+        "description": "The user’s detected companies, as shown to them: sending services, mailbox providers, the user’s own and employer domains, and companies marked \"not mine\" are left out of `companies` and listed in `excluded`. Every result is a hint from header metadata (company, dates and signal names), never a statement of fact. No pagination yet.",
         "responses": {
           "200": {
             "description": "Detected companies, likely ones first",
@@ -380,6 +380,14 @@
                       "kept": false,
                       "activity": "looks_in_use",
                       "openRequest": null
+                    }
+                  ],
+                  "excluded": [
+                    {
+                      "id": "ucm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                      "company": "Sample Shop",
+                      "domain": "shop.example",
+                      "markedAt": "2026-11-22T10:00:00.000Z"
                     }
                   ]
                 }
@@ -873,6 +881,406 @@
                       "status": 409,
                       "code": "company_excluded",
                       "detail": "You marked this company as not yours, so there is nothing to keep.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
+      }
+    },
+    "/v1/companies/{id}/not-mine": {
+      "put": {
+        "operationId": "markCompanyNotMine",
+        "tags": [
+          "Companies"
+        ],
+        "summary": "Mark a company as not mine",
+        "description": "The company leaves the user’s list and is listed in `excluded`. In the same step \"keep\" is cleared, a draft not sent yet is closed and an unsent follow-up draft is cancelled. A request already sent stays: its replies are still checked and no follow-up is offered. A later scan does not bring the company back. Idempotent. The choice may be forgotten when a disconnected inbox is purged.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Prefixed ULID (`ucm_` followed by 26 characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^ucm_[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Marked as not mine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExcludedCompanyResponse"
+                },
+                "example": {
+                  "company": {
+                    "id": "ucm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                    "company": "Sample Shop",
+                    "domain": "shop.example",
+                    "markedAt": "2026-11-22T10:00:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the `erase_session` cookie (sign in first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or wrong CSRF token, a request from another origin, or deletion pending",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/me` on every state-changing call, from the web app’s origin.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "deletion_pending": {
+                    "summary": "Your data is scheduled to be deleted",
+                    "value": {
+                      "type": "urn:erase:problem:deletion_pending",
+                      "title": "Your data is scheduled to be deleted",
+                      "status": 403,
+                      "code": "deletion_pending",
+                      "detail": "Undo it from Your data to use Erase.me again. Nothing is sent, checked or followed up while it is pending.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such company for this user",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "type": "urn:erase:problem:not_found",
+                      "title": "Not found",
+                      "status": 404,
+                      "code": "not_found",
+                      "detail": "No such resource for this user. Another user’s resource looks the same.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It cannot be marked now",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "must_keep": {
+                    "summary": "Needed for your account",
+                    "value": {
+                      "type": "urn:erase:problem:must_keep",
+                      "title": "Needed for your account",
+                      "status": 409,
+                      "code": "must_keep",
+                      "detail": "This company is needed to keep your account working, so it cannot be marked as not yours.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "send_in_progress": {
+                    "summary": "A message is being sent",
+                    "value": {
+                      "type": "urn:erase:problem:send_in_progress",
+                      "title": "A message is being sent",
+                      "status": 409,
+                      "code": "send_in_progress",
+                      "detail": "A request to this company is being sent, or its result is unknown. Check the Sent folder in Gmail before marking it as not yours.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "undoCompanyNotMine",
+        "tags": [
+          "Companies"
+        ],
+        "summary": "Undo \"not mine\"",
+        "description": "The company returns to the user’s list. Drafts closed when it was marked stay closed, and a new one can be made. Idempotent.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Prefixed ULID (`ucm_` followed by 26 characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^ucm_[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Back in the list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyResponse"
+                },
+                "example": {
+                  "company": {
+                    "id": "ucm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                    "company": "Sample Shop",
+                    "domain": "sampleshop.example",
+                    "firstSeen": "2025-01-11",
+                    "lastSeen": "2026-11-18",
+                    "signals": [
+                      "receipt",
+                      "welcome"
+                    ],
+                    "confidence": "high",
+                    "mustKeep": false,
+                    "category": "ecommerce",
+                    "selfServeUrl": "https://example.com/account/delete",
+                    "kept": false,
+                    "activity": "looks_in_use",
+                    "openRequest": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the `erase_session` cookie (sign in first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or wrong CSRF token, a request from another origin, or deletion pending",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/me` on every state-changing call, from the web app’s origin.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "deletion_pending": {
+                    "summary": "Your data is scheduled to be deleted",
+                    "value": {
+                      "type": "urn:erase:problem:deletion_pending",
+                      "title": "Your data is scheduled to be deleted",
+                      "status": 403,
+                      "code": "deletion_pending",
+                      "detail": "Undo it from Your data to use Erase.me again. Nothing is sent, checked or followed up while it is pending.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such company for this user",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "type": "urn:erase:problem:not_found",
+                      "title": "Not found",
+                      "status": 404,
+                      "code": "not_found",
+                      "detail": "No such resource for this user. Another user’s resource looks the same.",
                       "instance": "/v1/example",
                       "requestId": "00000000-0000-4000-8000-000000000000"
                     }
@@ -7452,10 +7860,18 @@
             "items": {
               "$ref": "#/components/schemas/CompanyItem"
             }
+          },
+          "excluded": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExcludedCompany"
+            },
+            "description": "Companies the user marked \"not mine\", most recent first, so the choice can be undone"
           }
         },
         "required": [
-          "companies"
+          "companies",
+          "excluded"
         ],
         "additionalProperties": false
       },
@@ -7559,6 +7975,46 @@
         "required": [
           "userCompanyId",
           "outcome"
+        ],
+        "additionalProperties": false
+      },
+      "ExcludedCompany": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ucm_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "Prefixed ULID (`ucm_` followed by 26 characters)"
+          },
+          "company": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "markedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the user marked it \"not mine\""
+          }
+        },
+        "required": [
+          "id",
+          "company",
+          "domain",
+          "markedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ExcludedCompanyResponse": {
+        "type": "object",
+        "properties": {
+          "company": {
+            "$ref": "#/components/schemas/ExcludedCompany"
+          }
+        },
+        "required": [
+          "company"
         ],
         "additionalProperties": false
       },

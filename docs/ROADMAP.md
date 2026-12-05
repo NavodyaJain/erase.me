@@ -132,7 +132,7 @@ Depends on: nothing. **Boards first (D.6):** 1.8 and the contact states of 1.9 h
 | 1.5 | Tracker, header-only reply checks, reported answers, day-30 follow-up | F7 | 1.4 | Done (real follow-ups off) |
 | 1.6 | Your data, deletion, retention, purge | F15 | 1.1 | Done |
 | 1.7 | Installable app and offline page | F14 | 1.1 | Partly (device checks in 2A) |
-| 1.8 | "Not mine" **[board]** | F2-AC3 | 1.2. The API may start now; the web part waits for D.1 and its board (D.6) | To do |
+| 1.8 | "Not mine" **[board]** | F2-AC3 | 1.2. The API may start now; the web part waits for D.1 and its board (D.6) | API done; web to do |
 | 1.9 | Real contacts through the directory: local catalog file, each with source and date. **No lender or broker until 2.2** **[board]** for the contact and no-contact states | F2, F6, ADR 0007 | Screens wait for D.1 and their boards (D.6) | Owner |
 | 1.10 | Read the citation paragraph, then flip `STATUTE_CITATION.verified` (dates verified, PRD section 13); request wording reviewed; follow-up wording signed off | F6, F7 | P0.3 | Owner |
 | 1.11 | Turn on real sending for the owner only | F6 | 1.9, 1.10 | Owner |

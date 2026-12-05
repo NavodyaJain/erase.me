@@ -99,7 +99,8 @@ export function summariseFollowup(i: FollowupSummaryInput): FollowupSummary {
   if (open && waiting) state = open.status as 'drafted' | 'approved';
   else if (done && remaining === 0) state = done.status as 'sent' | 'submitted';
   else if (!waiting || settings.max <= 0 || remaining <= 0 || !dueAt) state = 'none';
-  else state = i.now.getTime() >= dueAt.getTime() ? 'due' : 'not_due';
+  else if (i.now.getTime() >= dueAt.getTime()) state = 'due';
+  else state = ctx.userCompanyStatus === 'not_mine' ? 'none' : 'not_due'; // no follow-up is announced for "not mine"
 
   const shown = state === 'drafted' || state === 'approved' || state === 'sent' || state === 'submitted' ? i.draft : undefined;
   const isForm = req.channel === 'web_form';
@@ -124,7 +125,7 @@ export function summariseFollowup(i: FollowupSummaryInput): FollowupSummary {
   const draftReady = (state === 'drafted' || state === 'approved') && blockers.length === 0;
   return {
     state,
-    dueAt,
+    dueAt: state === 'none' && ctx.userCompanyStatus === 'not_mine' ? null : dueAt,
     remaining,
     sequence: current?.sequence ?? null,
     sentAt: done?.sentAt ?? null,

@@ -204,6 +204,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       repo: createCompaniesRepository(m.db),
       gmailRepo,
       audit,
+      requestsRepo: createRequestsRepository(m.db),
       excludeEntries: parseExcludeList(deps.env.SCAN_EXCLUDE),
       activity: { recentDays: deps.env.ACTIVITY_RECENT_DAYS, oldDays: deps.env.ACTIVITY_OLD_DAYS },
       now,

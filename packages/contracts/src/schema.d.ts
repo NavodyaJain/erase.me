@@ -70,7 +70,7 @@ export interface paths {
         };
         /**
          * Companies that may hold the user’s data
-         * @description The user’s detected companies, as shown to them: sending services, mailbox providers, the user’s own and employer domains, and companies marked "not mine" are left out. Every result is a hint from header metadata (company, dates and signal names), never a statement of fact. No pagination yet.
+         * @description The user’s detected companies, as shown to them: sending services, mailbox providers, the user’s own and employer domains, and companies marked "not mine" are left out of `companies` and listed in `excluded`. Every result is a hint from header metadata (company, dates and signal names), never a statement of fact. No pagination yet.
          */
         get: operations["listCompanies"];
         put?: never;
@@ -100,6 +100,30 @@ export interface paths {
          * @description Clears the flag, so requests can be made for the company again and a refused request can go on. Idempotent.
          */
         delete: operations["unkeepCompany"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/companies/{id}/not-mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a company as not mine
+         * @description The company leaves the user’s list and is listed in `excluded`. In the same step "keep" is cleared, a draft not sent yet is closed and an unsent follow-up draft is cancelled. A request already sent stays: its replies are still checked and no follow-up is offered. A later scan does not bring the company back. Idempotent. The choice may be forgotten when a disconnected inbox is purged.
+         */
+        put: operations["markCompanyNotMine"];
+        post?: never;
+        /**
+         * Undo "not mine"
+         * @description The company returns to the user’s list. Drafts closed when it was marked stay closed, and a new one can be made. Idempotent.
+         */
+        delete: operations["undoCompanyNotMine"];
         options?: never;
         head?: never;
         patch?: never;
@@ -608,6 +632,8 @@ export interface components {
         };
         CompanyList: {
             companies: components["schemas"]["CompanyItem"][];
+            /** @description Companies the user marked "not mine", most recent first, so the choice can be undone */
+            excluded: components["schemas"]["ExcludedCompany"][];
         };
         CompanyResponse: {
             company: components["schemas"]["CompanyItem"];
@@ -646,6 +672,20 @@ export interface components {
              * @description The company’s own account-deletion page, when it has one
              */
             selfServeUrl?: string;
+        };
+        ExcludedCompany: {
+            /** @description Prefixed ULID (`ucm_` followed by 26 characters) */
+            id: string;
+            company: string;
+            domain: string;
+            /**
+             * Format: date-time
+             * @description When the user marked it "not mine"
+             */
+            markedAt: string;
+        };
+        ExcludedCompanyResponse: {
+            company: components["schemas"]["ExcludedCompany"];
         };
         FollowupSendResponse: {
             followup: {
@@ -1200,6 +1240,14 @@ export interface operations {
                      *           "activity": "looks_in_use",
                      *           "openRequest": null
                      *         }
+                     *       ],
+                     *       "excluded": [
+                     *         {
+                     *           "id": "ucm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *           "company": "Sample Shop",
+                     *           "domain": "shop.example",
+                     *           "markedAt": "2026-11-22T10:00:00.000Z"
+                     *         }
                      *       ]
                      *     }
                      */
@@ -1397,6 +1445,165 @@ export interface operations {
             };
             /** @description Not applicable to this company */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    markCompanyNotMine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed ULID (`ucm_` followed by 26 characters) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked as not mine */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "company": {
+                     *         "id": "ucm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *         "company": "Sample Shop",
+                     *         "domain": "shop.example",
+                     *         "markedAt": "2026-11-22T10:00:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ExcludedCompanyResponse"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or wrong CSRF token, a request from another origin, or deletion pending */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such company for this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description It cannot be marked now */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    undoCompanyNotMine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed ULID (`ucm_` followed by 26 characters) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Back in the list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "company": {
+                     *         "id": "ucm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *         "company": "Sample Shop",
+                     *         "domain": "sampleshop.example",
+                     *         "firstSeen": "2025-01-11",
+                     *         "lastSeen": "2026-11-18",
+                     *         "signals": [
+                     *           "receipt",
+                     *           "welcome"
+                     *         ],
+                     *         "confidence": "high",
+                     *         "mustKeep": false,
+                     *         "category": "ecommerce",
+                     *         "selfServeUrl": "https://example.com/account/delete",
+                     *         "kept": false,
+                     *         "activity": "looks_in_use",
+                     *         "openRequest": null
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CompanyResponse"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or wrong CSRF token, a request from another origin, or deletion pending */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such company for this user */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

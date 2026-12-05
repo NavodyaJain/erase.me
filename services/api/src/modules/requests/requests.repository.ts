@@ -297,6 +297,38 @@ function methods(x: Executor) {
       return row as RequestRow | undefined;
     },
 
+    /**
+     * The row lock on a detected company. "Not mine" takes it for itself (`update`); drafting shares it (`share`), so a
+     * draft is never made for a company that was marked while it was being prepared. Ownership is part of the query.
+     */
+    async lockUserCompany(userId: string, userCompanyId: string, strength: 'update' | 'share') {
+      const [row] = await x
+        .select({ id: userCompanies.id, status: userCompanies.status })
+        .from(userCompanies)
+        .where(and(eq(userCompanies.id, userCompanyId), eq(userCompanies.userId, userId)))
+        .for(strength);
+      return row;
+    },
+
+    /** The company's open requests (not closed or bounced), each under its row lock. */
+    async lockOpenRequests(userId: string, userCompanyId: string): Promise<RequestRow[]> {
+      const rows = await x
+        .select(requestColumns)
+        .from(requests)
+        .where(and(eq(requests.userCompanyId, userCompanyId), eq(requests.userId, userId), sql`${requests.status} not in ('closed', 'bounced')`))
+        .orderBy(requests.id)
+        .for('update');
+      return rows as RequestRow[];
+    },
+
+    /** "Not mine": the company leaves the person's list, and "keep" no longer applies. */
+    async markNotMine(userId: string, userCompanyId: string): Promise<void> {
+      await x
+        .update(userCompanies)
+        .set({ status: 'not_mine', keptAt: null, updatedAt: sql`now()` })
+        .where(and(eq(userCompanies.id, userCompanyId), eq(userCompanies.userId, userId)));
+    },
+
     async setStatus(requestId: string, status: RequestStatus): Promise<void> {
       await x.update(requests).set({ status, updatedAt: sql`now()` }).where(eq(requests.id, requestId));
     },
@@ -440,7 +472,7 @@ function methods(x: Executor) {
            AND uc.status <> 'not_mine'
            AND uc.risk_level IS DISTINCT FROM 'must_keep'
            AND c.must_keep = false
-           AND NOT EXISTS (SELECT 1 FROM request_followups f WHERE f.request_id = r.id)
+           AND NOT EXISTS (SELECT 1 FROM request_followups f WHERE f.request_id = r.id AND f.status <> 'cancelled')
          ORDER BY r.sent_at ASC, r.id
          LIMIT ${limit}`);
       return result.rows.map((row) => ({ requestId: row.request_id, userId: row.user_id }));

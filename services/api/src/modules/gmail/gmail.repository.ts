@@ -47,6 +47,8 @@ export interface DetectedCompany {
   lastSeen: Date;
   signals: string[];
   status: 'active' | 'not_mine' | 'requested';
+  /** When the row last changed. For a company marked "not mine", when it was marked. */
+  updatedAt?: Date;
   mustKeep: boolean;
   category: string;
   inboxId: string;
@@ -328,7 +330,8 @@ export function createGmailRepository(db: Db) {
             // greatest() ignores NULL, so a batch with no receipt never erases a date already recorded.
             lastTransactionalAt: sql`greatest(${userCompanies.lastTransactionalAt}, excluded.last_transactional_at)`,
             riskLevel: sql`coalesce(excluded.risk_level, ${userCompanies.riskLevel})`,
-            updatedAt: sql`now()`,
+            // For a company marked "not mine" this stays the time it was marked: a later scan does not move it.
+            updatedAt: sql`case when ${userCompanies.status} = 'not_mine' then ${userCompanies.updatedAt} else now() end`,
           },
         });
     },
@@ -338,6 +341,7 @@ export function createGmailRepository(db: Db) {
       return db
         .select({
           id: userCompanies.id,
+          updatedAt: userCompanies.updatedAt,
           company: companies.name,
           domain: sql<string>`${companies.domains}[1]`,
           firstSeen: userCompanies.firstSeen,

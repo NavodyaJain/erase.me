@@ -8,6 +8,7 @@ import {
   ApproveBody,
   CallbackQuery,
   CompanyList,
+  ExcludedCompanyResponse,
   CompanyParams,
   CompanyResponse,
   ConnectStart,
@@ -146,6 +147,8 @@ const requestViewExample = {
   canMarkSubmitted: false,
   followup: { state: 'none', dueAt: null, remaining: 1, sequence: null, sentAt: null, draft: null, approved: false, canCreate: false, canSend: false, canMarkSubmitted: false, blockers: [] },
 };
+
+const excludedExample = { id: exId('userCompany'), company: 'Sample Shop', domain: 'shop.example', markedAt: T1 };
 
 /** A request that was sent and is waiting for an answer. */
 const sentViewExample = {
@@ -400,9 +403,9 @@ export const operations: OperationDoc[] = [
     tag: 'Companies',
     summary: 'Companies that may hold the user’s data',
     description:
-      'The user’s detected companies, as shown to them: sending services, mailbox providers, the user’s own and employer domains, and companies marked "not mine" are left out. Every result is a hint from header metadata (company, dates and signal names), never a statement of fact. No pagination yet.',
+      'The user’s detected companies, as shown to them: sending services, mailbox providers, the user’s own and employer domains, and companies marked "not mine" are left out of `companies` and listed in `excluded`. Every result is a hint from header metadata (company, dates and signal names), never a statement of fact. No pagination yet.',
     auth: true,
-    responses: { 200: { description: 'Detected companies, likely ones first', schema: CompanyList, example: { companies: [companyExample] } } },
+    responses: { 200: { description: 'Detected companies, likely ones first', schema: CompanyList, example: { companies: [companyExample], excluded: [excludedExample] } } },
   },
   {
     operationId: 'keepCompany',
@@ -445,6 +448,42 @@ export const operations: OperationDoc[] = [
           prob('company_excluded', 'Company excluded', 'You marked this company as not yours, so there is nothing to keep.'),
         ],
       },
+    },
+  },
+  {
+    operationId: 'markCompanyNotMine',
+    method: 'put',
+    path: '/v1/companies/:id/not-mine',
+    tag: 'Companies',
+    summary: 'Mark a company as not mine',
+    description:
+      'The company leaves the user’s list and is listed in `excluded`. In the same step "keep" is cleared, a draft not sent yet is closed and an unsent follow-up draft is cancelled. A request already sent stays: its replies are still checked and no follow-up is offered. A later scan does not bring the company back. Idempotent. The choice may be forgotten when a disconnected inbox is purged.',
+    auth: true,
+    params: CompanyParams,
+    responses: {
+      200: { description: 'Marked as not mine', schema: ExcludedCompanyResponse, example: { company: excludedExample } },
+      404: { description: 'No such company for this user', problems: [NOT_FOUND] },
+      409: {
+        description: 'It cannot be marked now',
+        problems: [
+          prob('must_keep', 'Needed for your account', 'This company is needed to keep your account working, so it cannot be marked as not yours.'),
+          prob('send_in_progress', 'A message is being sent', 'A request to this company is being sent, or its result is unknown. Check the Sent folder in Gmail before marking it as not yours.'),
+        ],
+      },
+    },
+  },
+  {
+    operationId: 'undoCompanyNotMine',
+    method: 'delete',
+    path: '/v1/companies/:id/not-mine',
+    tag: 'Companies',
+    summary: 'Undo "not mine"',
+    description: 'The company returns to the user’s list. Drafts closed when it was marked stay closed, and a new one can be made. Idempotent.',
+    auth: true,
+    params: CompanyParams,
+    responses: {
+      200: { description: 'Back in the list', schema: CompanyResponse, example: { company: companyExample } },
+      404: { description: 'No such company for this user', problems: [NOT_FOUND] },
     },
   },
   // ----- requests -----

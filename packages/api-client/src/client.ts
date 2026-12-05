@@ -146,6 +146,11 @@ export function createApiClient(opts: ApiClientOptions) {
 
     companies: {
       list: async (): Promise<CompanyItem[]> => (await call(() => http.GET('/v1/companies'))).companies,
+      /** The detected companies and, apart from them, those marked "not mine". */
+      listAll: () => call(() => http.GET('/v1/companies')),
+      /** "Not mine": the company leaves the list, its unsent draft is closed and no follow-up is offered. */
+      markNotMine: async (id: string) => (await mutate(() => http.PUT('/v1/companies/{id}/not-mine', { params: { path: { id } } }))).company,
+      undoNotMine: async (id: string): Promise<CompanyItem> => (await mutate(() => http.DELETE('/v1/companies/{id}/not-mine', { params: { path: { id } } }))).company,
       /** "Keep this": no request is offered for it until cleared. */
       keep: async (id: string): Promise<CompanyItem> => (await mutate(() => http.PUT('/v1/companies/{id}/keep', { params: { path: { id } } }))).company,
       unkeep: async (id: string): Promise<CompanyItem> => (await mutate(() => http.DELETE('/v1/companies/{id}/keep', { params: { path: { id } } }))).company,
