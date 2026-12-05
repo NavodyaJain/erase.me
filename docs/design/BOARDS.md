@@ -140,6 +140,17 @@ and "Exposure"; `DesktopLeak` exports as `desktop-aliases`; `ProductLog` as `pro
 
 Figma: no Figma file or export is in the repository, so none was compared. The source wins over any Figma file.
 
+## Differences in the built app (2026-12-05, ADR 0017)
+
+| Boards | Built |
+| --- | --- |
+| Sample company names | "Sample ..." names |
+| Home: invented money, risk and actions | Real receipt count, "Not available yet" for risk, actions from real companies; the alias action is sample |
+| Home: no "Your data" control | A "Your data" button beside the inbox pill, so signing out is two taps |
+| Company list | Also signals, first seen, self-serve link, filters, "Contact found" or "No contact yet", and checkboxes |
+| Contact verified and none | Used for each real company; an unchecked contact says so and cannot be approved or sent to |
+| Money | The real "May have a paid plan" list, then the board as a labelled sample |
+
 ## Planned screens with no board (roadmap D.6)
 
 Drawn **before** the stage that builds them starts. Existing boards, including the admin ones, are not redrawn.
