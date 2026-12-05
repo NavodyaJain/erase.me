@@ -9,6 +9,7 @@ const item = (status: RequestListItem['status'], over: Partial<RequestListItem> 
     id: `req_${n}`,
     status,
     company: { name: `Examplo ${n}`, mustKeep: false },
+    contactFound: false,
     channel: 'email',
     outcome: null,
     createdAt: '2026-11-20T09:00:00.000Z',

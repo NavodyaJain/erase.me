@@ -10,6 +10,7 @@ import { ERROR_MESSAGES } from '@/copy/errors';
 import { formatDay } from '@/lib/format';
 import { type StepResult, useApproveAndSend, useCloseRequest, useEditDraft, useMarkSubmitted, useRequest } from '@/lib/hooks';
 import { canClose, isUnsent } from '@/lib/tracking';
+import { ContactSource } from './ContactSource';
 import { ErrorNotice } from './ErrorNotice';
 import { FollowupPanel } from './FollowupPanel';
 import { Blockers, DraftText, FakeNotice, SentDates, UseFormPanel } from './RequestParts';
@@ -187,6 +188,7 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
                 <div className="muted">{view.useForm ? copy.requests.useFormTitle : copy.requests.to}</div>
                 <div style={{ overflowWrap: 'anywhere' }}>{view.draft.to}</div>
               </div>
+              <ContactSource {...view.contact} />
               <TextField label={copy.requests.subject} value={subject} onChange={(e) => setSubject(e.target.value)} />
               <TextArea label={copy.requests.message} rows={12} value={body} onChange={(e) => setBody(e.target.value)} />
               <div className="row">

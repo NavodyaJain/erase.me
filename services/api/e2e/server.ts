@@ -65,6 +65,9 @@ async function main(): Promise<void> {
       authRateLimitPerMinute: 10_000,
     },
     plugins: [
+      async () => {
+        await owner.query('UPDATE companies SET grievance_verified_on = current_date, grievance_found_on = current_date WHERE is_fictional AND grievance_verified_on IS NOT NULL');
+      },
       ({ app }) => {
         registerE2eControls(app, { env, source: process.env, owner, clock, google, gmail, services: () => app.services });
         return Promise.resolve();

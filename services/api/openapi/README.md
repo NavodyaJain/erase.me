@@ -47,6 +47,7 @@ Branch on `code`. `title` and `detail` are sentences for a person; they never co
 | 409 | `not_a_form_request` | **Email company.** `POST /v1/requests/{id}/submitted` is only for a web-form company. Offer to review, approve and send the draft instead. |
 | 409 | `must_keep` | The company is needed to keep an account working (for example the account provider). No deletion request is offered. Explain; do not promise anything. |
 | 409 | `kept` | The user chose "keep this". Offer to undo it (`DELETE /v1/companies/{id}/keep`) to continue. |
+| 409 | `contact_unreviewed`, `contact_stale` | The contact has not been checked by a person, or the check is a year old. The draft can be read; approving and sending are refused. |
 | 409 | `no_contact`, `contact_bounced`, `contact_changed` | No verified grievance contact (or it stopped working or changed). The request is blocked until it is checked or recreated. |
 | 409 | `approval_required`, `already_sent`, `send_in_progress`, `invalid_transition`, `request_not_editable`, `request_not_closable`, `company_excluded`, `fictional_company`, `inbox_not_connected`, `inbox_limit`, `draft_integrity` | The request or company is not in a state where that is allowed. The `detail` says why. |
 | 422 | `draft_unsafe` | The text looks like it holds an ID-like number, or still has an `[OPEN]` placeholder. `findings` names the kinds. Ask the person to edit it. |

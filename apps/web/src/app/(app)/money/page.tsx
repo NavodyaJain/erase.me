@@ -1,5 +1,5 @@
-import { SampleScreen } from '@/components/SampleScreen';
+import { MoneyScreen } from '@/components/MoneyScreen';
 
 export default function Page() {
-  return <SampleScreen name="money" />;
+  return <MoneyScreen />;
 }

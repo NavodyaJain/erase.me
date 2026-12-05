@@ -36,7 +36,7 @@ test('the service worker registers, and the offline page shows when the network 
 
 test('when the API cannot be reached, the app says so and shows no stale data', async ({ page }) => {
   await toOverview(page);
-  await expect(page.getByText('E2E Bank', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'E2E Bank', exact: true })).toBeVisible();
   await page.route(`${API}/**`, (route) => route.abort());
   await page.reload();
   await expect(page.getByText(/Could not reach Erase\.me/)).toBeVisible();

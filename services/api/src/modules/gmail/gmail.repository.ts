@@ -47,6 +47,13 @@ export interface DetectedCompany {
   lastSeen: Date;
   signals: string[];
   status: 'active' | 'not_mine' | 'requested';
+  grievanceStatus?: 'unknown' | 'verified' | 'bounced' | 'auto_found';
+  grievanceChannel?: string;
+  grievanceEmail?: string | null;
+  grievanceFormUrl?: string | null;
+  grievanceSource?: string | null;
+  grievanceVerifiedOn?: string | null;
+  grievanceFoundOn?: string | null;
   /** When the row last changed. For a company marked "not mine", when it was marked. */
   updatedAt?: Date;
   mustKeep: boolean;
@@ -352,6 +359,13 @@ export function createGmailRepository(db: Db) {
           category: companies.category,
           inboxId: userCompanies.inboxId,
           selfServeUrl: companies.selfServeUrl,
+          grievanceStatus: companies.grievanceStatus,
+          grievanceChannel: companies.grievanceChannel,
+          grievanceEmail: companies.grievanceEmail,
+          grievanceFormUrl: companies.grievanceFormUrl,
+          grievanceSource: companies.grievanceSource,
+          grievanceVerifiedOn: companies.grievanceVerifiedOn,
+          grievanceFoundOn: companies.grievanceFoundOn,
           keptAt: userCompanies.keptAt,
           lastTransactionalAt: userCompanies.lastTransactionalAt,
         })

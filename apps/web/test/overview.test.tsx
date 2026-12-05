@@ -51,19 +51,19 @@ const keepIt = (n: number) => `${copy.overview.company.keepLabel}: Examplo ${n}`
 const stopKeeping = (n: number) => `${copy.overview.company.unkeepLabel}: Examplo ${n}`;
 
 describe('Overview', () => {
-  it('shows the four figures: real Companies and Control, and Money and Risk labelled as sample data', async () => {
+  it('shows the four figures from real data, with Risk not available yet', async () => {
     const { container } = renderApp(<OverviewScreen />, base([company(1), company(2)], [request('req_1', 'sent'), request('req_2', 'drafted')]));
     const control = await screen.findByLabelText(copy.overview.cards.control);
     await waitFor(() => expect(within(control).getByText(copy.overview.cards.controlNote(1))).toBeTruthy());
     expect(within(screen.getByLabelText(copy.overview.cards.companies)).getByText('2')).toBeTruthy();
-    expect(within(screen.getByLabelText(copy.overview.cards.money)).getByText(copy.sample.label)).toBeTruthy();
-    expect(within(screen.getByLabelText(copy.overview.cards.risk)).getByText(copy.sample.label)).toBeTruthy();
+    expect(within(screen.getByLabelText(copy.overview.cards.money)).getByText(copy.overview.cards.moneyNote(2))).toBeTruthy(); // both sent a receipt
+    expect(within(screen.getByLabelText(copy.overview.cards.risk)).getByText(copy.overview.cards.notAvailable)).toBeTruthy();
     expect(await axe(container)).toHaveNoViolations();
   });
 
   it('shows Likely and Possible and the activity hint', async () => {
     renderApp(<OverviewScreen />, base([company(1, { activity: 'looks_unused', selfServeUrl: 'https://examplo1.example/delete-account' }), company(2, { confidence: 'low', activity: 'looks_in_use', signals: ['newsletter'] })]));
-    await screen.findByText('Examplo 1');
+    await screen.findAllByText('Examplo 1');
     expect(screen.getAllByText('Likely').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Possible').length).toBeGreaterThan(0);
     expect(screen.getAllByText(copy.labels.activity.looks_unused).length).toBeGreaterThan(0);
@@ -135,7 +135,7 @@ describe('Overview', () => {
 
   it('uses rule-abiding wording', async () => {
     renderApp(<OverviewScreen />, base([company(1, { mustKeep: true }), company(2, { kept: true })]));
-    await screen.findByText('Examplo 1');
+    await screen.findAllByText('Examplo 1');
     expect(findViolations(document.body.textContent ?? '')).toEqual([]);
   });
 });
@@ -208,7 +208,7 @@ describe('Overview: disabled rows, Keep helper text and category labels', () => 
 
   it('offers "Keep this" or "Stop keeping" by what is already chosen', async () => {
     renderApp(<OverviewScreen />, base([company(1), company(2, { kept: true })]));
-    await screen.findByText('Examplo 1');
+    await screen.findAllByText('Examplo 1');
     expect(screen.getByRole('button', { name: keepIt(1) }).textContent).toBe(copy.overview.company.keepLabel);
     expect(screen.getByRole('button', { name: stopKeeping(2) }).textContent).toBe(copy.overview.company.unkeepLabel);
     expect(screen.queryByRole('button', { name: `${copy.overview.company.draftOne}: Examplo 2` })).toBeNull();
@@ -216,7 +216,7 @@ describe('Overview: disabled rows, Keep helper text and category labels', () => 
 
   it('labels the new categories and keeps the others', async () => {
     renderApp(<OverviewScreen />, base([company(1, { category: 'account_provider', mustKeep: true }), company(2, { category: 'games' }), company(3, { category: 'saas' }), company(4, { category: 'other' })]));
-    await screen.findByText('Examplo 1');
+    await screen.findAllByText('Examplo 1');
     const text = document.body.textContent ?? '';
     expect(text).toContain('Account provider');
     expect(text).toContain('Games');

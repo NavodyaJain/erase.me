@@ -28,6 +28,9 @@ export const companies = pgTable(
     /** When a person last checked the contact against its source (catalog `verified_on`). */
     grievanceVerifiedOn: date('grievance_verified_on', { mode: 'string' }),
     grievanceStatus: grievanceStatus('grievance_status').notNull().default('unknown'),
+    /** When the contact was found on its source page, and what the page said about it (local contacts file). */
+    grievanceFoundOn: date('grievance_found_on', { mode: 'string' }),
+    grievanceSourceNote: text('grievance_source_note'),
     /**
      * How the company takes requests: `email` (grievance_email) or `web_form` (grievance_form_url). A web form
      * cannot be sent by email: the request shows the draft for copy and paste and links to the form.
@@ -53,7 +56,7 @@ export const companies = pgTable(
     // Unknown contact blocks the draft; a known contact (an address or a form) must say where it came from and when it was checked.
     check(
       'companies_grievance_provenance',
-      sql`(${t.grievanceEmail} IS NULL AND ${t.grievanceFormUrl} IS NULL) OR (${t.grievanceSource} IS NOT NULL AND ${t.grievanceVerifiedOn} IS NOT NULL)`,
+      sql`(${t.grievanceEmail} IS NULL AND ${t.grievanceFormUrl} IS NULL) OR (${t.grievanceSource} IS NOT NULL AND (${t.grievanceVerifiedOn} IS NOT NULL OR ${t.grievanceFoundOn} IS NOT NULL))`,
     ),
     check('companies_channel_valid', sql`${t.grievanceChannel} in ('email', 'web_form')`),
     // One channel at a time: an email contact has no form URL, a web form has no email address.

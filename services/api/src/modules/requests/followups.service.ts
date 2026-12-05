@@ -215,7 +215,7 @@ export class FollowupsService {
       if (!isWaitingForAnswer(req.status)) throw waitOver(req.status);
       if (!isDraftHash(draftHash) || draftHash !== latest.draftHash) throw new AppError(409, 'draft_changed', 'The draft changed', 'The text you approved is not the latest version. Review it again.');
       if (followup.status === 'approved' && (await tx.hasFollowupApproval(req.id, latest.draftHash, latest.createdAt))) return; // already approved
-      const blocker = followupDraftBlockers(ctx, req.channel, firstDraft.toEmail, latest)[0];
+      const blocker = followupDraftBlockers(ctx, req.channel, firstDraft.toEmail, latest, this.now())[0];
       if (blocker) throwBlocker(blocker);
       await tx.insertEvent({ requestId: req.id, type: 'followup_approved', actorType: 'user', actorId: userId, draftHash: latest.draftHash, payload: { sequence: followup.sequence, version: latest.version } });
       await tx.setFollowup(followup.id, { status: 'approved', approvedHash: latest.draftHash });
@@ -241,7 +241,7 @@ export class FollowupsService {
       const latest = await tx.latestFollowupDraft(followup.id);
       if (!latest) throw Problems.notFound();
       if (!isDraftHash(draftHash) || draftHash !== latest.draftHash) throw new AppError(409, 'draft_changed', 'The draft changed', 'The text you copied is not the latest version. Copy the latest follow-up before you say you submitted it.');
-      const blocker = followupDraftBlockers(ctx, req.channel, firstDraft.toEmail, latest)[0];
+      const blocker = followupDraftBlockers(ctx, req.channel, firstDraft.toEmail, latest, this.now())[0];
       if (blocker) throwBlocker(blocker);
       if (!(await tx.hasFollowupApproval(req.id, latest.draftHash, latest.createdAt))) {
         await tx.insertEvent({ requestId: req.id, type: 'followup_approved', actorType: 'user', actorId: userId, draftHash: latest.draftHash, payload: { sequence: followup.sequence, version: latest.version, forForm: true } });
@@ -289,7 +289,7 @@ export class FollowupsService {
       if (!(await tx.hasFollowupApproval(req.id, latest.draftHash, latest.createdAt))) {
         throw new AppError(409, 'approval_required', 'Approval needed', 'The latest follow-up has not been approved. Review it and approve it before sending.');
       }
-      const blocker = followupDraftBlockers(ctx, req.channel, firstDraft.toEmail, latest)[0];
+      const blocker = followupDraftBlockers(ctx, req.channel, firstDraft.toEmail, latest, this.now())[0];
       if (blocker) throwBlocker(blocker);
       if (!req.threadId) throw new AppError(409, 'invalid_transition', 'This request has no conversation to follow up in', 'The first message has no Gmail conversation on record.');
 

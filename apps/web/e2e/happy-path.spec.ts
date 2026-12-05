@@ -4,7 +4,7 @@ test('sign in, connect, scan, draft, edit the open line out, approve the exact d
   await toOverview(page);
 
   // The scan found the fictional companies, with hedged labels and a hint, and the must-keep one cannot be chosen.
-  await expect(page.getByText('E2E Bank', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'E2E Bank', exact: true })).toBeVisible();
   await expect(page.getByText(copy.labels.confidence.high).first()).toBeVisible();
   await expect(page.getByText(copy.labels.activity.looks_in_use).first()).toBeVisible();
   await expect(page.getByLabel(copy.overview.cards.control)).toContainText('0');

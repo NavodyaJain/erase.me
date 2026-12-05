@@ -41,7 +41,7 @@ const ACCOUNT: Item[] = [
 ];
 
 const isAccountPage = (path: string): boolean =>
-  path === '/your-data' || path.startsWith('/contacts/') || path === '/overview/not-mine' || (path.startsWith('/requests/') && path !== '/requests/review');
+  path === '/your-data' || path.startsWith('/contacts/') || path.startsWith('/overview/company/') || path === '/overview/not-mine' || (path.startsWith('/requests/') && path !== '/requests/review');
 
 function RequestCount() {
   const requests = useRequests();

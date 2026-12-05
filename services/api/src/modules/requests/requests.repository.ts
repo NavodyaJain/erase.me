@@ -92,7 +92,8 @@ export interface CompanyContext {
   grievanceEmail: string | null;
   grievanceSource: string | null;
   grievanceVerifiedOn: string | null;
-  grievanceStatus: 'unknown' | 'verified' | 'bounced';
+  grievanceStatus: 'unknown' | 'verified' | 'bounced' | 'auto_found';
+  grievanceFoundOn: string | null;
   /** `email` (grievanceEmail) or `web_form` (grievanceFormUrl). */
   grievanceChannel: 'email' | 'web_form';
   grievanceFormUrl: string | null;
@@ -151,6 +152,7 @@ const contextColumns = {
   grievanceSource: companies.grievanceSource,
   grievanceVerifiedOn: companies.grievanceVerifiedOn,
   grievanceStatus: companies.grievanceStatus,
+  grievanceFoundOn: companies.grievanceFoundOn,
   grievanceChannel: companies.grievanceChannel,
   grievanceFormUrl: companies.grievanceFormUrl,
   selfServeUrl: companies.selfServeUrl,

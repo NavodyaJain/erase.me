@@ -25,7 +25,7 @@
       "grievance": {
         "email": "privacy@example.com",
         "source_url": "https://example.com/privacy",
-        "verified_on": "2026-01-01"
+        "verified_on": "2026-11-01"
       }
     },
     {
@@ -38,7 +38,7 @@
       "grievance": {
         "email": "grievance@example.com",
         "source_url": "https://example.com/grievance",
-        "verified_on": "2026-01-01"
+        "verified_on": "2026-11-01"
       }
     },
     {
@@ -51,7 +51,7 @@
         "channel": "web_form",
         "form_url": "https://example.com/privacy/request",
         "source_url": "https://example.com/privacy",
-        "verified_on": "2026-01-01"
+        "verified_on": "2026-11-01"
       }
     }
   ]

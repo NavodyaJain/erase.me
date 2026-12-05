@@ -3,17 +3,17 @@ import { API, copy, draftFor, expect, firstRequestId, signIn, test, toOverview }
 
 const WEB = 'http://localhost:3100';
 
-// The boards draw a different tab bar on the product screens, without "Your data": it is reached through the inbox pill on
-// the Overview (ADR 0017).
-test('sign out stays reachable on a phone, from the account screens and from the Overview', async ({ page }) => {
+// ADR 0016: signing out is at most two taps away. The product tab bar has no "Your data", so the phone Overview has a
+// button for it beside the inbox pill.
+test('sign out is two taps from the phone Overview, and from the account screens', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await toOverview(page);
   await draftFor(page, 'E2E Bank');
   const id = await firstRequestId(page);
   for (const path of ['/overview', `/requests/${id}`, '/connect', '/your-data']) {
     await page.goto(path);
-    if (path === '/overview') await page.locator('.inbox-pill').click();
-    if (path !== '/your-data') await page.getByRole('navigation', { name: copy.nav.main }).getByRole('link', { name: copy.nav.yourData }).click();
+    if (path === '/overview') await page.locator('.your-data-link').click();
+    else if (path !== '/your-data') await page.getByRole('navigation', { name: copy.nav.main }).getByRole('link', { name: copy.nav.yourData }).click();
     const signOut = page.getByRole('button', { name: copy.common.signOut });
     await expect(signOut).toBeInViewport();
     await signOut.click();

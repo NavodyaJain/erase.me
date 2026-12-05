@@ -1,7 +1,7 @@
 import { hashDraft } from './draft-hash.js';
 import { explainFindings, findSafetyIssues, type SafetyFinding } from './draft-safety.js';
 import { FOLLOWUP_WORDING } from './followup-template.js';
-import { companyBlockers, destinationOf, type Blocker } from './request-guards.js';
+import { approvalBlocker, companyBlockers, destinationOf, type Blocker } from './request-guards.js';
 import type { CompanyContext, DraftRow, FollowupRow, RequestRow } from './requests.repository.js';
 import type { SenderChoice } from './sender.js';
 
@@ -57,8 +57,10 @@ export function contactChangedBlocker(ctx: CompanyContext, channel: RequestRow['
 }
 
 /** What can stop this exact follow-up draft: the first request's rules, and a contact that has changed since the first message. */
-export function followupDraftBlockers(ctx: CompanyContext, channel: RequestRow['channel'], firstTo: string, draft: DraftRow): Blocker[] {
+export function followupDraftBlockers(ctx: CompanyContext, channel: RequestRow['channel'], firstTo: string, draft: DraftRow, now: Date): Blocker[] {
   const out = companyBlockers(ctx);
+  const contact = approvalBlocker(ctx, now);
+  if (contact) out.push(contact);
   if (hashDraft({ to: draft.toEmail, subject: draft.subject, body: draft.body }) !== draft.draftHash) {
     out.push({ code: 'draft_integrity', status: 409, message: 'This draft does not match its saved fingerprint. Close this follow-up and start again.' });
   }
@@ -111,7 +113,7 @@ export function summariseFollowup(i: FollowupSummaryInput): FollowupSummary {
     const changed = contactChangedBlocker(ctx, req.channel, i.firstDraft.toEmail);
     if (changed) blockers.push(changed);
   }
-  if ((state === 'drafted' || state === 'approved') && i.draft) blockers = followupDraftBlockers(ctx, req.channel, i.firstDraft.toEmail, i.draft);
+  if ((state === 'drafted' || state === 'approved') && i.draft) blockers = followupDraftBlockers(ctx, req.channel, i.firstDraft.toEmail, i.draft, i.now);
   const extra: FollowupSummary['blockers'] = [];
   if (!isForm && (state === 'drafted' || state === 'approved')) {
     if (i.sender.kind === 'unavailable') extra.push({ code: i.sender.code, message: i.sender.detail });

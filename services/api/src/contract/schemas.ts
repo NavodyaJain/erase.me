@@ -48,6 +48,8 @@ export const BLOCKER_CODES = [
   'no_contact',
   'contact_bounced',
   'contact_changed',
+  'contact_unreviewed',
+  'contact_stale',
   'use_form',
   'draft_integrity',
   'draft_unsafe',
@@ -91,6 +93,8 @@ export const PROBLEM_CODES = [
   'no_contact',
   'contact_bounced',
   'contact_changed',
+  'contact_unreviewed',
+  'contact_stale',
   'use_form',
   'draft_integrity',
   // 422
@@ -248,6 +252,18 @@ export const CompanyItem = component(
       .nullable()
       .describe('A hint from message dates: a receipt or similar lately, or nothing for a long time. Null when neither. A hint, never a decision.'),
     openRequest: z.object({ id: idOf('request'), status: z.enum(REQUEST_STATUSES) }).nullable().describe('The request that is not yet closed or bounced, if any'),
+    contact: z
+      .object({
+        channel: z.enum(['email', 'web_form']),
+        email: z.string().nullable(),
+        formUrl: z.url().nullable(),
+        sourceUrl: z.url().describe('The company’s own page the contact came from'),
+        foundOn: isoDate,
+        reviewed: z.boolean().describe('A person has checked it. One that is not can be drafted but never approved or sent'),
+        dueForCheck: z.boolean().describe('180 days or older'),
+      })
+      .nullable()
+      .describe('The grievance contact, or null: no contact yet'),
   }),
 );
 export const ExcludedCompany = component(
@@ -292,6 +308,7 @@ export const RequestListItem = component(
     id: idOf('request'),
     status: z.enum(REQUEST_STATUSES),
     company: z.object({ name: z.string(), mustKeep: z.boolean() }),
+    contactFound: z.boolean().describe('The company has a grievance contact on file'),
     channel: z.enum(REQUEST_CHANNELS).describe('`email`: sent from the person’s Gmail. `web_form`: the person pasted it into the company’s web form.'),
     outcome: z.enum(OUTCOME_VALUES).nullable().describe('What the person reported (never inferred). `no_answer_yet` while waiting. Null before the request is sent.'),
     createdAt: isoDateTime,
@@ -334,7 +351,7 @@ export const RequestView = component(
       selfServeUrl: z.url().nullable(),
     }),
     contact: z
-      .object({ channel: z.enum(['email', 'web_form']), formUrl: z.url().nullable() })
+      .object({ channel: z.enum(['email', 'web_form']), formUrl: z.url().nullable(), sourceUrl: z.url().nullable(), foundOn: isoDate.nullable(), reviewed: z.boolean(), dueForCheck: z.boolean() })
       .describe('How the company takes requests. For `web_form` the draft is for copy and paste and cannot be sent by email.'),
     useForm: z.boolean(),
     draft: z.object({

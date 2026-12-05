@@ -831,7 +831,7 @@ describe('web-form contacts: the draft is for copy and paste, never sent by emai
 
     const v = (await A(h).get(a.s, r?.requestId ?? '')).json<View & { useForm: boolean; contact: { channel: string; formUrl: string | null } }>();
     expect(v.useForm).toBe(true);
-    expect(v.contact).toEqual({ channel: 'web_form', formUrl: FORM });
+    expect(v.contact).toMatchObject({ channel: 'web_form', formUrl: FORM, reviewed: true, dueForCheck: false });
     expect(v.draft.to).toBe(FORM); // the form URL is the draft's destination (stored in to_email)
     expect(v.draft.hash).toBe(hashDraft({ to: FORM, subject: v.draft.subject, body: v.draft.body }));
     expect(v.draft.body).toContain('I am submitting this through your web form. Please reply to the email address above.');
