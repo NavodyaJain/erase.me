@@ -79,7 +79,7 @@ test('a reply arrives: the person sees "Reply received" and records the answer, 
   await expect(page.getByLabel(copy.tracker.summaryLabel)).toContainText(copy.tracker.erased);
   await expect(page.getByText(copy.tracker.erasedNote)).toBeVisible();
   await page.goto('/overview');
-  await expect(page.getByLabel(copy.overview.cards.control)).toContainText(copy.overview.cards.controlErased(1));
+  await expect(page.getByLabel(copy.overview.cards.control)).toContainText(copy.overview.cards.controlNote(1));
 });
 
 test('an automatic reply is labelled, changes no status, and does not stop the follow-up clock', async ({ page }) => {
@@ -128,7 +128,7 @@ test('31 days later: "Follow up", read the draft, approve and send it as a label
   await signIn(page);
   await page.goto('/requests');
   await expect(page.getByText(copy.tracker.followupBanner('E2E Bank'))).toBeVisible();
-  await page.getByRole('link', { name: copy.tracker.followupBannerAction, exact: true }).click();
+  await page.locator('.followup-banner').getByRole('link', { name: copy.tracker.followupBannerAction }).click();
   await expect(page.getByText(copy.followup.createHelp)).toBeVisible();
   await page.getByRole('button', { name: copy.followup.create }).click();
 

@@ -114,7 +114,7 @@ describe('moving between the list, a request and review', () => {
 
   it.each(['drafted', 'approved'])('the list links to "Review and send" while a draft is %s', async (status) => {
     const { container } = renderApp(<RequestsList />, list([item(1, status), item(2, 'sent')]));
-    const link = await screen.findByRole('link', { name: copy.requests.reviewTitle });
+    const link = await screen.findByRole('link', { name: copy.overview.reviewDrafts(1) });
     expect(link.getAttribute('href')).toBe('/requests/review');
     expect((await axe(container)).violations).toEqual([]);
   });
@@ -122,7 +122,7 @@ describe('moving between the list, a request and review', () => {
   it('and not when nothing is waiting for review', async () => {
     renderApp(<RequestsList />, list([item(2, 'sent')]));
     await screen.findByRole('link', { name: 'Examplo 2' });
-    expect(screen.queryByRole('link', { name: copy.requests.reviewTitle })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Review \d/ })).toBeNull();
   });
 
   it('a request page links back to the list, and to review only while it can still be sent', async () => {
@@ -132,6 +132,6 @@ describe('moving between the list, a request and review', () => {
     unsent.unmount();
     renderApp(<RequestDetail id={ID} />, { [`GET /v1/requests/${ID}`]: { body: view('sent') } });
     expect((await screen.findByRole('link', { name: copy.requests.backToList })).getAttribute('href')).toBe('/requests');
-    expect(screen.queryByRole('link', { name: copy.requests.reviewTitle })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Review \d/ })).toBeNull();
   });
 });

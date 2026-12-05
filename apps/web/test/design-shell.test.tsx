@@ -37,13 +37,13 @@ describe('the app frame', () => {
     const links = within(screen.getByRole('navigation', { name: copy.nav.main }))
       .getAllByRole('link')
       .filter((a) => a.classList.contains('app-nav-link'));
-    expect(links.map((a) => a.textContent)).toEqual([copy.nav.overview, copy.nav.requests, copy.nav.inboxes, copy.nav.yourData]);
+    expect(links.map((a) => a.querySelector('.nav-label')?.textContent)).toEqual([copy.nav.overview, copy.nav.money, copy.nav.exposure, copy.nav.requests, copy.nav.aliases, copy.nav.registry]);
     const shapes = links.map((a) => {
       const svg = a.querySelector('svg');
       expect(svg?.getAttribute('aria-hidden')).toBe('true');
       return svg?.innerHTML;
     });
-    expect(new Set(shapes).size).toBe(4);
+    expect(new Set(shapes).size).toBe(6);
   });
 
   it('shows the brand in the side bar, linking home', () => {
@@ -97,7 +97,7 @@ describe('page headers', () => {
       replies: { count: 0, automaticCount: 0 },
     };
     renderApp(<RequestsList />, { 'GET /v1/requests': { body: { requests: [drafted] } } });
-    const link = await screen.findByRole('link', { name: copy.requests.reviewTitle });
+    const link = await screen.findByRole('link', { name: copy.overview.reviewDrafts(1) });
     expect(link.closest('.page-head-actions')).not.toBeNull();
     expect(link.closest('.page-head')?.querySelector('h1')?.textContent).toBe(copy.requests.title);
   });

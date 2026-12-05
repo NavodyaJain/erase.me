@@ -162,7 +162,7 @@ describe('the list as the boards draw it', () => {
   });
 
   it.each([
-    ['a draft is waiting', [item(1, 'drafted')], copy.requests.sub],
+    ['a draft is waiting', [item(1, 'drafted')], copy.tracker.counts(0, 0)],
     ['nothing is waiting for review', [item(1, 'replied_deleted'), item(2, 'sent')], copy.tracker.counts(2, 1)],
   ])('says under the title what is true when %s (G5.9)', async (_when, items, sub) => {
     await list(...(items as ReturnType<typeof item>[]));

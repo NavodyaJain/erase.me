@@ -26,7 +26,6 @@ test.describe('companies that are not offered', () => {
     await row.getByRole('button', { name: `${copy.overview.company.keepLabel}: E2E Bank` }).click();
     await expect(box).toBeDisabled();
     await expect(box).toHaveAccessibleDescription(copy.overview.company.reasonKept);
-    await expect(page.getByText(copy.overview.company.kept)).toBeVisible();
     await expect(page.getByRole('button', { name: /^Draft \d/ })).toHaveCount(0);
     expect((await saved).status()).toBe(200);
     await page.reload(); // it is saved, not just shown

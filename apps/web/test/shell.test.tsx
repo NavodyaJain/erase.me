@@ -13,16 +13,15 @@ import { nav, resetNav } from './navigation';
 import { ME, problem, renderApp } from './helpers';
 
 describe('AppShell', () => {
-  it('lists only the screens Phase 1 builds, marks the current one, and has a skip link', async () => {
+  it('lists the screens as the boards do, marks the current one, and has a skip link', async () => {
     resetNav('/requests/review');
     const { container } = renderApp(
       <AppShell>
         <h1>Requests</h1>
       </AppShell>,
     );
-    const links = screen.getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')]);
-    expect(links).toEqual(expect.arrayContaining([['Skip to content', '#main'], ['Overview', '/overview'], ['Requests', '/requests'], ['Inboxes', '/connect']]));
-    expect(screen.queryByText(/Money|Exposure|Aliases|Registry/)).toBeNull(); // deferred features have no entry
+    const links = screen.getAllByRole('link').map((a) => [a.querySelector('.nav-label')?.textContent ?? a.textContent, a.getAttribute('href')]);
+    expect(links).toEqual(expect.arrayContaining([['Skip to content', '#main'], ['Overview', '/overview'], ['Requests', '/requests'], ['Money', '/money'], ['Aliases', '/aliases']]));
     expect(screen.getByRole('link', { name: 'Requests' }).getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('link', { name: 'Overview' }).getAttribute('aria-current')).toBeNull();
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeTruthy();

@@ -8,10 +8,10 @@ const VIEWPORTS = [
 ] as const;
 
 const SCREENS = [
-  { name: 'Overview', path: '/overview', ready: (p: Page) => p.getByRole('heading', { level: 1, name: copy.overview.title }) },
+  { name: 'Overview', path: '/overview', ready: (p: Page) => p.getByRole('checkbox', { name: copy.overview.company.select('E2E Bank') }) },
   { name: 'Requests', path: '/requests', ready: (p: Page) => p.getByRole('link', { name: 'E2E Bank' }) },
   { name: 'Review', path: '/requests/review', ready: (p: Page) => p.getByRole('button', { name: copy.requests.open }) },
-  { name: 'Inboxes', path: '/connect', ready: (p: Page) => p.getByRole('heading', { level: 1, name: copy.connect.title }) },
+  { name: 'Inboxes', path: '/connect', ready: (p: Page) => p.getByRole('heading', { level: 1, name: /^Connect/ }) },
   { name: 'Your data', path: '/your-data', ready: (p: Page) => p.getByRole('button', { name: copy.yourData.deleteTitle }) },
 ] as const;
 

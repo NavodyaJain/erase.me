@@ -69,7 +69,7 @@ describe('connect, as drawn', () => {
   it('lays out inboxes and "How it works" beside the consent on a wide screen, and drops "How it works" on a phone (G2.8, G2.9)', async () => {
     const { container } = await show();
     const grid = container.querySelector('.connect-grid') as HTMLElement;
-    expect([...grid.children].map((c) => c.className)).toEqual(['connect-list', 'connect-consent', 'connect-how']);
+    expect([...grid.children].map((c) => c.className)).toEqual(['connect-list', 'connect-consent', 'connect-how', 'connect-first only-phone']);
   });
 
   it('makes connecting the main action while there is no inbox', async () => {
