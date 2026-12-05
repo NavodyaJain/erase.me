@@ -10,8 +10,13 @@ import type { CompanyContext, DraftRow } from './requests.repository.js';
  * an unresolved [OPEN] line.
  */
 /** Something that stops a request from being drafted, approved or sent, with words a person can act on. */
+/** A verified contact is due for a check after this many days, and stops approval and sending after the second (ADR 0013). */
+export const CONTACT_CHECK_DUE_DAYS = 180;
+export const CONTACT_STALE_DAYS = 365;
+const ageInDays = (day: string, now: Date): number => Math.floor((now.getTime() - new Date(`${day}T00:00:00Z`).getTime()) / 86_400_000);
+
 export interface Blocker {
-  code: 'company_excluded' | 'must_keep' | 'kept' | 'no_contact' | 'contact_bounced' | 'contact_changed' | 'use_form' | 'draft_integrity' | 'draft_unsafe';
+  code: 'contact_unreviewed' | 'contact_stale' | 'company_excluded' | 'must_keep' | 'kept' | 'no_contact' | 'contact_bounced' | 'contact_changed' | 'use_form' | 'draft_integrity' | 'draft_unsafe';
   status: number;
   message: string;
   findings?: SafetyFinding[];
@@ -45,13 +50,55 @@ export function contactBlocker(c: CompanyContext): Blocker | null {
   if (c.grievanceStatus === 'bounced') return { code: 'contact_bounced', status: 409, message: bouncedMessage(c.companyName) };
   const destination = destinationOf(c);
   const onExample = destination === null ? false : c.grievanceChannel === 'web_form' ? isExampleUrl(destination) : isExampleAddress(destination);
-  const verified =
-    c.grievanceStatus === 'verified' &&
+  // Enough to write a draft to: an `auto_found` contact too, which `approvalBlocker` then stops from being approved or sent.
+  const known =
+    (c.grievanceStatus === 'verified' ? c.grievanceVerifiedOn !== null : c.grievanceStatus === 'auto_found' && c.grievanceFoundOn !== null) &&
     destination !== null &&
     c.grievanceSource !== null &&
-    c.grievanceVerifiedOn !== null &&
     (c.isFictional ? onExample : !onExample);
-  return verified ? null : { code: 'no_contact', status: 409, message: noContactMessage(c.companyName) };
+  return known ? null : { code: 'no_contact', status: 409, message: noContactMessage(c.companyName) };
+}
+
+/**
+ * What stops a contact being approved or sent to, though a draft can be read: nobody has checked it, or the check is a
+ * year old (PRD F6-AC8, F6-AC12).
+ */
+export function approvalBlocker(c: CompanyContext, now: Date): Blocker | null {
+  if (c.grievanceStatus === 'auto_found') {
+    return { code: 'contact_unreviewed', status: 409, message: `The contact for ${c.companyName} was found automatically and no person has checked it yet, so nothing can be approved or sent to it.` };
+  }
+  if (c.grievanceStatus === 'verified' && c.grievanceVerifiedOn !== null && ageInDays(c.grievanceVerifiedOn, now) >= CONTACT_STALE_DAYS) {
+    return { code: 'contact_stale', status: 409, message: `The contact for ${c.companyName} was last checked more than a year ago, so it must be checked again before anything is sent.` };
+  }
+  return null;
+}
+
+/** What a person is told about a company's contact, with where it came from. Null when there is none to show. */
+export interface ContactInfo {
+  channel: 'email' | 'web_form';
+  email: string | null;
+  formUrl: string | null;
+  sourceUrl: string;
+  foundOn: string;
+  reviewed: boolean;
+  dueForCheck: boolean;
+}
+export function contactInfo(
+  c: Pick<CompanyContext, 'grievanceStatus' | 'grievanceChannel' | 'grievanceEmail' | 'grievanceFormUrl' | 'grievanceSource' | 'grievanceVerifiedOn' | 'grievanceFoundOn' | 'mustKeep'>,
+  now: Date,
+): ContactInfo | null {
+  const foundOn = c.grievanceVerifiedOn ?? c.grievanceFoundOn;
+  const destination = c.grievanceChannel === 'web_form' ? c.grievanceFormUrl : c.grievanceEmail;
+  if (c.mustKeep || (c.grievanceStatus !== 'verified' && c.grievanceStatus !== 'auto_found') || !destination || !c.grievanceSource || !foundOn) return null;
+  return {
+    channel: c.grievanceChannel,
+    email: c.grievanceChannel === 'email' ? c.grievanceEmail : null,
+    formUrl: c.grievanceChannel === 'web_form' ? c.grievanceFormUrl : null,
+    sourceUrl: c.grievanceSource,
+    foundOn,
+    reviewed: c.grievanceStatus === 'verified',
+    dueForCheck: ageInDays(foundOn, now) >= CONTACT_CHECK_DUE_DAYS,
+  };
 }
 
 /** A web-form company cannot be reached by email: approving or sending stops, and the form link is given instead. */
@@ -75,8 +122,10 @@ export function companyBlockers(c: CompanyContext): Blocker[] {
 }
 
 /** Everything that can block this exact draft. The same list drives the "can send" flag and the errors. */
-export function draftBlockers(c: CompanyContext, d: DraftRow): Blocker[] {
+export function draftBlockers(c: CompanyContext, d: DraftRow, now: Date): Blocker[] {
   const out = companyBlockers(c);
+  const contact = approvalBlocker(c, now);
+  if (contact) out.push(contact);
   const form = formBlocker(c);
   if (form) out.push(form);
   if (hashDraft({ to: d.toEmail, subject: d.subject, body: d.body }) !== d.draftHash) {
@@ -99,6 +148,10 @@ export function titleFor(code: Blocker['code']): string {
   switch (code) {
     case 'must_keep':
       return 'No deletion request is offered for this company';
+    case 'contact_unreviewed':
+      return 'The contact is not checked yet';
+    case 'contact_stale':
+      return 'The contact needs checking again';
     case 'no_contact':
     case 'contact_bounced':
       return 'No verified contact for this company';

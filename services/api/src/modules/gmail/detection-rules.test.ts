@@ -59,6 +59,7 @@ describe('toDetectionViews', () => {
       id: 'ucm_x',
       kept: false,
       activity: null,
+      contact: null,
       company: 'Brand',
       domain: 'brand.example',
       firstSeen: '2025-01-02',

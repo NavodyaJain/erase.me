@@ -3,6 +3,7 @@ import { newId } from '../../common/ids.js';
 import type { Db } from '../../db/client.js';
 import { companies, requests, userCompanies } from '../../db/schema/index.js';
 import type { CatalogEntry } from './catalog.js';
+import type { LocalContact } from './contacts-file.js';
 
 /** The only code that writes the canonical company records from the catalog. */
 export function createCompaniesRepository(db: Db) {
@@ -51,6 +52,44 @@ export function createCompaniesRepository(db: Db) {
     },
 
     /**
+     * Writes the local contacts onto the companies with the same domain, creating one a scan has not met yet. A must-keep
+     * company gets none, and a contact that bounced is not brought back. Returns how many were written.
+     */
+    async syncContacts(entries: LocalContact[]): Promise<number> {
+      let written = 0;
+      for (const e of entries) {
+        const contact = {
+          name: e.name,
+          category: e.category,
+          grievanceChannel: e.channel,
+          grievanceEmail: e.email,
+          grievanceFormUrl: e.formUrl,
+          grievanceSource: e.sourceUrl,
+          grievanceSourceNote: e.sourceNote,
+          grievanceFoundOn: e.foundOn,
+          // Only a person's check gives a verified date.
+          grievanceVerifiedOn: e.status === 'verified' ? e.foundOn : null,
+          grievanceStatus: e.status,
+          isFictional: e.fictional,
+        };
+        const [existing] = await db
+          .select({ id: companies.id, mustKeep: companies.mustKeep, status: companies.grievanceStatus })
+          .from(companies)
+          .where(arrayOverlaps(companies.domains, [e.domain]))
+          .orderBy(companies.createdAt)
+          .limit(1);
+        if (existing) {
+          if (existing.mustKeep || existing.status === 'bounced') continue;
+          await db.update(companies).set({ ...contact, updatedAt: sql`now()` }).where(eq(companies.id, existing.id));
+        } else {
+          await db.insert(companies).values({ id: newId('company'), slug: e.domain.replace(/[^a-z0-9]+/g, '-'), domains: [e.domain], ...contact }).onConflictDoNothing();
+        }
+        written += 1;
+      }
+      return written;
+    },
+
+    /**
      * Makes the companies table match the catalog: the display name, category, domains and must-keep flag.
      * A company the scan already created from a bare domain is updated in place (matched by domain), so a
      * placeholder name becomes the proper one. Idempotent. A grievance contact (an address or a web form) is
@@ -70,6 +109,7 @@ export function createCompaniesRepository(db: Db) {
               grievanceFormUrl: g.channel === 'web_form' ? g.form_url : null,
               grievanceSource: g.source_url,
               grievanceVerifiedOn: g.verified_on,
+              grievanceFoundOn: g.verified_on,
               grievanceStatus: 'verified' as const,
             }
           : {};

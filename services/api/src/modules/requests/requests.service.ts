@@ -11,7 +11,7 @@ import { isReportedOutcome, isWaiting, outcomeOfStatus, reportedOutcomeOf, statu
 import type { ClaimRow, DraftRow, EventRow, ReplySummary, RequestRow, RequestsRepository, RequestsTx } from './requests.repository.js';
 import { SenderOutcomeUnknownError, SenderRejectedError, type SenderChoice, type SentMessage } from './sender.js';
 import { assertTransition, eventFor, PRE_SEND_STATUSES, type RequestStatus } from './state-machine.js';
-import { assertEmailRequest, companyBlockers, destinationOf, draftBlockers, throwBlocker, titleFor, useFormMessage, type Blocker } from './request-guards.js';
+import { assertEmailRequest, companyBlockers, contactInfo, destinationOf, draftBlockers, throwBlocker, titleFor, useFormMessage, type Blocker } from './request-guards.js';
 export { destinationOf, draftBlockers, keptMessage, mustKeepMessage, type Blocker } from './request-guards.js';
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -37,7 +37,7 @@ export interface RequestView {
   request: { id: string; status: RequestStatus; channel: 'email' | 'web_form'; createdAt: Date; updatedAt: Date; sentAt: Date | null; dueAt: Date | null };
   company: { id: string; name: string; mustKeep: boolean; kept: boolean; selfServeUrl: string | null };
   /** How the company takes requests. For `web_form` the draft is for copy and paste and cannot be sent by email. */
-  contact: { channel: 'email' | 'web_form'; formUrl: string | null };
+  contact: { channel: 'email' | 'web_form'; formUrl: string | null; sourceUrl: string | null; foundOn: string | null; reviewed: boolean; dueForCheck: boolean };
   useForm: boolean;
   draft: { version: number; to: string; subject: string; body: string; hash: string; createdBy: string; createdAt: Date };
   approved: boolean;
@@ -181,6 +181,7 @@ export class RequestsService {
       id: r.id,
       status: r.status as RequestStatus,
       company: { name: r.companyName, mustKeep: r.mustKeep },
+      contactFound: ((c) => c !== undefined && contactInfo(c, now) !== null)(facts.contexts.get(r.id)),
       channel: r.channel,
       outcome: outcomeOfStatus(r.status as RequestStatus),
       createdAt: r.createdAt,
@@ -202,7 +203,7 @@ export class RequestsService {
     const events = await r.events(requestId);
     const approved = await r.hasUserApproval(requestId, draft.draftHash, draft.createdAt);
 
-    const blockers: RequestView['blockers'] = draftBlockers(ctx, draft).map((b) => ({
+    const blockers: RequestView['blockers'] = draftBlockers(ctx, draft, this.now()).map((b) => ({
       code: b.code,
       message: b.message,
       ...(b.findings ? { findings: b.findings } : {}),
@@ -220,7 +221,11 @@ export class RequestsService {
     return {
       request: { id: req.id, status: req.status, channel: req.channel, createdAt: req.createdAt, updatedAt: req.updatedAt, sentAt: req.sentAt, dueAt: req.dueAt },
       company: { id: ctx.companyId, name: ctx.companyName, mustKeep: ctx.mustKeep || ctx.riskLevel === 'must_keep', kept: ctx.keptAt !== null, selfServeUrl: ctx.selfServeUrl },
-      contact: { channel: ctx.grievanceChannel, formUrl: ctx.grievanceChannel === 'web_form' ? ctx.grievanceFormUrl : null },
+      contact: {
+        channel: ctx.grievanceChannel,
+        formUrl: ctx.grievanceChannel === 'web_form' ? ctx.grievanceFormUrl : null,
+        ...((c) => ({ sourceUrl: c?.sourceUrl ?? null, foundOn: c?.foundOn ?? null, reviewed: c?.reviewed ?? false, dueForCheck: c?.dueForCheck ?? false }))(contactInfo(ctx, this.now())),
+      },
       useForm: ctx.grievanceChannel === 'web_form',
       draft: { version: draft.version, to: draft.toEmail, subject: draft.subject, body: draft.body, hash: draft.draftHash, createdBy: draft.createdBy, createdAt: draft.createdAt },
       approved,
@@ -231,7 +236,7 @@ export class RequestsService {
       outcome: outcomeView(req.status, lastOutcomeEvent),
       canSetOutcome: TRACKING_STATUSES.includes(req.status),
       // The form blocker is the very reason to use the form, so it does not count against marking it as submitted.
-      canMarkSubmitted: useForm && PRE_SEND_STATUSES.includes(req.status) && draftBlockers(ctx, draft).every((b) => b.code === 'use_form'),
+      canMarkSubmitted: useForm && PRE_SEND_STATUSES.includes(req.status) && draftBlockers(ctx, draft, this.now()).every((b) => b.code === 'use_form'),
       followup: summariseFollowup({ req, ctx, firstDraft: draft, followups, draft: followupDraft, approved: followupApproved, now: this.now(), settings: this.followupSettings, sender: this.deps.sender }),
     };
   }
@@ -298,7 +303,7 @@ export class RequestsService {
       if (req.status !== 'approved') assertTransition(req.status, 'approved');
 
       // The guards run on every approval, including one that finds an approved request with no valid approval.
-      const blocker = draftBlockers(ctx, latest)[0];
+      const blocker = draftBlockers(ctx, latest, this.now())[0];
       if (blocker) throwBlocker(blocker);
 
       await tx.insertEvent({ requestId: req.id, type: 'approved', actorType: 'user', actorId: userId, draftHash: latest.draftHash, payload: { version: latest.version } });
@@ -391,7 +396,7 @@ export class RequestsService {
       if (!isDraftHash(draftHash) || draftHash !== latest.draftHash) {
         throw new AppError(409, 'draft_changed', 'The draft changed', 'The text you copied is not the latest version. Copy the latest draft before you say you submitted it.');
       }
-      const blocker = draftBlockers(ctx, latest).find((b) => b.code !== 'use_form');
+      const blocker = draftBlockers(ctx, latest, this.now()).find((b) => b.code !== 'use_form');
       if (blocker) throwBlocker(blocker);
 
       if (!(await tx.hasUserApproval(req.id, latest.draftHash, latest.createdAt))) {
@@ -469,7 +474,7 @@ export class RequestsService {
       if (!(await tx.hasUserApproval(req.id, draft.draftHash, draft.createdAt))) {
         throw new AppError(409, 'approval_required', 'Approval needed', 'The latest draft has not been approved. Review it and approve it before sending.');
       }
-      const blocker = draftBlockers(ctx, draft)[0];
+      const blocker = draftBlockers(ctx, draft, this.now())[0];
       if (blocker) throwBlocker(blocker);
 
       if (sender.mode === 'real') {

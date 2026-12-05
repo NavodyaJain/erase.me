@@ -32,3 +32,6 @@ apps/web/playwright-report/
 docs/audit/app/
 docs/audit/boards/
 docs/audit/side-by-side/
+
+# Real company contacts for local testing. Never committed.
+data/contacts/local/

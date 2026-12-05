@@ -1,6 +1,7 @@
 import { activityHint, DEFAULT_ACTIVITY, type ActivityConfig, type ActivityHint } from './activity.js';
 import { confidenceFor, isDeliveryDomain, MAILBOX_PROVIDERS, type Confidence, type ExcludeList } from './detection-rules.js';
 import type { DetectedCompany } from './gmail.repository.js';
+import { contactInfo, type ContactInfo } from '../requests/request-guards.js';
 
 /** What a person sees for one detected company. Company-level only. Wording stays hedged: "likely" or "possible". */
 export interface DetectionView {
@@ -25,6 +26,8 @@ export interface DetectionView {
    * Null when neither. A hint, not a decision.
    */
   activity: ActivityHint | null;
+  /** The grievance contact and where it came from, or null: no contact yet. */
+  contact: ContactInfo | null;
 }
 
 const day = (d: Date): string => d.toISOString().slice(0, 10);
@@ -74,6 +77,19 @@ export function toDetectionViews(
       selfServeUrl: r.mustKeep ? null : r.selfServeUrl,
       kept: r.keptAt !== null,
       activity: activityHint(r, activity.now, activity.config),
+      contact: contactInfo(
+        {
+          mustKeep: r.mustKeep,
+          grievanceStatus: r.grievanceStatus ?? 'unknown',
+          grievanceChannel: r.grievanceChannel === 'web_form' ? 'web_form' : 'email',
+          grievanceEmail: r.grievanceEmail ?? null,
+          grievanceFormUrl: r.grievanceFormUrl ?? null,
+          grievanceSource: r.grievanceSource ?? null,
+          grievanceVerifiedOn: r.grievanceVerifiedOn ?? null,
+          grievanceFoundOn: r.grievanceFoundOn ?? null,
+        },
+        activity.now,
+      ),
     }))
     .sort(
       (a, b) =>

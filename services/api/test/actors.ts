@@ -4,6 +4,8 @@ import type { TestDb } from './db-helper.js';
 import { connectInbox, signIn, type Harness, type Session } from './harness.js';
 
 /** Shared setup for integration tests: a signed-in user with a connected inbox, and detected companies to seed. */
+// Checked today, so a contact is never a year old by the time a test runs.
+const CHECKED = new Date().toISOString().slice(0, 10);
 export type Contact = 'fictional' | 'real' | 'none' | 'unverified' | 'bounced' | 'form' | 'realform';
 export interface SeedOptions {
   name?: string;
@@ -56,13 +58,13 @@ export function actorFactory(getDb: () => TestDb) {
         const domain = o.domainOverride ?? `${slug}.example`;
         const contact = o.contact ?? 'fictional';
         const cols = {
-          fictional: ['privacy@example.com', 'https://example.com/privacy', '2026-01-01', 'verified', true],
-          real: [`grievance@${domain}`, `https://${domain}/privacy`, '2026-01-01', 'verified', false],
+          fictional: ['privacy@example.com', 'https://example.com/privacy', CHECKED, 'verified', true],
+          real: [`grievance@${domain}`, `https://${domain}/privacy`, CHECKED, 'verified', false],
           none: [null, null, null, 'unknown', false],
-          unverified: [`grievance@${domain}`, `https://${domain}/privacy`, '2026-01-01', 'unknown', false],
-          bounced: [`grievance@${domain}`, `https://${domain}/privacy`, '2026-01-01', 'bounced', false],
-          form: [null, 'https://example.com/privacy', '2026-01-01', 'verified', true],
-          realform: [null, `https://${domain}/privacy`, '2026-01-01', 'verified', false],
+          unverified: [`grievance@${domain}`, `https://${domain}/privacy`, CHECKED, 'unknown', false],
+          bounced: [`grievance@${domain}`, `https://${domain}/privacy`, CHECKED, 'bounced', false],
+          form: [null, 'https://example.com/privacy', CHECKED, 'verified', true],
+          realform: [null, `https://${domain}/privacy`, CHECKED, 'verified', false],
         }[contact];
         const formUrl = contact === 'form' ? 'https://example.com/privacy/request' : contact === 'realform' ? `https://${domain}/privacy/request` : null;
         await t.owner.query(

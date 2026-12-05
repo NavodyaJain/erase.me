@@ -18,7 +18,7 @@ export const COMPANY_CATEGORIES = [
   'games',
   'other',
 ] as const;
-export const GRIEVANCE_STATUSES = ['unknown', 'verified', 'bounced'] as const;
+export const GRIEVANCE_STATUSES = ['unknown', 'verified', 'bounced', 'auto_found'] as const;
 export const USER_COMPANY_STATUSES = ['active', 'not_mine', 'requested'] as const;
 export const RISK_LEVELS = ['high', 'medium', 'low', 'must_keep'] as const;
 

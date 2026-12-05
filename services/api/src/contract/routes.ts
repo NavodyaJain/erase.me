@@ -101,7 +101,10 @@ const draftText = renderDraft({ userName: 'Asha Rao', userEmail: 'asha@example.c
 const DRAFT_HASH = hashDraft({ to: 'grievance@example.com', subject: draftText.subject, body: draftText.body });
 const OTHER_HASH = 'cd'.repeat(32);
 
+const companyContactExample = { channel: 'email', email: 'privacy@example.com', formUrl: null, sourceUrl: 'https://example.com/privacy', foundOn: '2026-11-01', reviewed: true, dueForCheck: false };
+
 const companyExample = {
+  contact: companyContactExample,
   id: exId('userCompany'),
   company: 'Sample Shop',
   domain: 'sampleshop.example',
@@ -120,7 +123,7 @@ const companyExample = {
 const requestViewExample = {
   request: { id: exId('request'), status: 'drafted', channel: 'email', createdAt: T1, updatedAt: T1, sentAt: null, dueAt: null },
   company: { id: exId('company'), name: 'Sample Shop', mustKeep: false, kept: false, selfServeUrl: SELF_SERVE },
-  contact: { channel: 'email', formUrl: null },
+  contact: { channel: 'email', formUrl: null, sourceUrl: 'https://example.com/privacy', foundOn: '2026-01-01', reviewed: true, dueForCheck: false },
   useForm: false,
   draft: {
     version: 1,
@@ -525,7 +528,7 @@ export const operations: OperationDoc[] = [
       200: {
         description: 'Requests, most recently changed first',
         schema: RequestList,
-        example: { requests: [{ id: exId('request'), status: 'drafted', company: { name: 'Sample Shop', mustKeep: false }, channel: 'email', outcome: null, createdAt: T1, updatedAt: T1, sentAt: null, dueAt: null, replies: { count: 0, automaticCount: 0 }, followup: { state: 'none', canCreate: false } }] },
+        example: { requests: [{ id: exId('request'), status: 'drafted', company: { name: 'Sample Shop', mustKeep: false }, contactFound: true, channel: 'email', outcome: null, createdAt: T1, updatedAt: T1, sentAt: null, dueAt: null, replies: { count: 0, automaticCount: 0 }, followup: { state: 'none', canCreate: false } }] },
       },
     },
   },
@@ -649,7 +652,7 @@ export const operations: OperationDoc[] = [
         example: {
           ...sentViewExample,
           request: { ...sentViewExample.request, channel: 'web_form' },
-          contact: { channel: 'web_form', formUrl: FORM },
+          contact: { channel: 'web_form', formUrl: FORM, sourceUrl: 'https://example.com/privacy', foundOn: '2026-01-01', reviewed: true, dueForCheck: false },
           useForm: true,
           draft: { ...sentViewExample.draft, to: FORM },
           events: [...sentViewExample.events.slice(0, 2), { type: 'submitted', actor: 'user', at: T1, payload: { version: 1 } }],

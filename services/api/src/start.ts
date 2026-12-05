@@ -10,6 +10,7 @@ import { HttpGoogleOAuthClient, type GoogleOAuthClient } from './modules/auth/go
 import { purgeTask } from './modules/purge/purge.service.js';
 import { loadCatalog } from './modules/companies/catalog.js';
 import { createCompaniesRepository } from './modules/companies/companies.repository.js';
+import { DEFAULT_CONTACTS_FILE, readContactsFile } from './modules/companies/contacts-file.js';
 import { HttpGmailClient, type GmailClient } from './modules/gmail/gmail.client.js';
 import { createHealthRepository } from './modules/health/health.repository.js';
 
@@ -23,7 +24,7 @@ export interface StartOptions {
   /** Extra plugins registered before listening (the dev helper). Never used by the production entry. */
   plugins?: Array<(ctx: StartContext) => Promise<void>>;
   /** Replaces the Google and Gmail clients, the clock and the catalog folder. Used only by the end-to-end entry (e2e/server.ts); the production entry never passes it. */
-  overrides?: { google?: GoogleOAuthClient; gmail?: GmailClient; catalogDir?: string; authRateLimitPerMinute?: number; now?: () => Date };
+  overrides?: { google?: GoogleOAuthClient; gmail?: GmailClient; catalogDir?: string; contactsFile?: string; authRateLimitPerMinute?: number; now?: () => Date };
   /** Where the browser lands after Google. Defaults to WEB_ORIGIN. */
   postAuthRedirect?: string;
 }
@@ -67,6 +68,15 @@ export async function start(opts: StartOptions = {}): Promise<void> {
   });
   const synced = await createCompaniesRepository(db).syncCatalog(catalog);
   app.log.info({ entries: catalog.length, ...synced }, 'catalog synced');
+  // The owner's local contacts file: development and test only, and never alongside another catalog unless named. Counts only.
+  const contactsFile = opts.overrides?.contactsFile ?? (opts.overrides?.catalogDir ? undefined : DEFAULT_CONTACTS_FILE);
+  if (contactsFile && (env.NODE_ENV === 'development' || env.NODE_ENV === 'test')) {
+    const local = readContactsFile(contactsFile);
+    if (local) {
+      const written = await createCompaniesRepository(db).syncContacts(local.contacts);
+      app.log.info({ written, rejected: local.rejected }, 'local contacts loaded');
+    }
+  }
   for (const plugin of opts.plugins ?? []) await plugin({ env, app, db });
 
   // Background tasks run inside this process, behind a Postgres lock so a second process skips a task already running.

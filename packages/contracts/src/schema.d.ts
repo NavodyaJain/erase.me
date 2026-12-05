@@ -629,6 +629,24 @@ export interface components {
                 /** @enum {string} */
                 status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "no_reply" | "closed" | "bounced";
             } | null;
+            /** @description The grievance contact, or null: no contact yet */
+            contact: {
+                /** @enum {string} */
+                channel: "email" | "web_form";
+                email: string | null;
+                formUrl: string | null;
+                /**
+                 * Format: uri
+                 * @description The company’s own page the contact came from
+                 */
+                sourceUrl: string;
+                /** @description Calendar date, YYYY-MM-DD */
+                foundOn: string;
+                /** @description A person has checked it. One that is not can be drafted but never approved or sent */
+                reviewed: boolean;
+                /** @description 180 days or older */
+                dueForCheck: boolean;
+            } | null;
         };
         CompanyList: {
             companies: components["schemas"]["CompanyItem"][];
@@ -662,7 +680,7 @@ export interface components {
              * @description Why a request was not made, when `outcome` is `blocked`
              * @enum {string}
              */
-            reason?: "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "use_form" | "draft_integrity" | "draft_unsafe" | "send_disabled" | "real_send_blocked" | "not_found";
+            reason?: "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "contact_unreviewed" | "contact_stale" | "use_form" | "draft_integrity" | "draft_unsafe" | "send_disabled" | "real_send_blocked" | "not_found";
             /** @description A sentence for the person: why it was blocked, kept or needs the form. Makes no promise about deletion. */
             message?: string;
             /** Format: uri */
@@ -748,7 +766,7 @@ export interface components {
              * @description A stable machine-readable code. Branch on this, not on `title` or `detail`.
              * @enum {string}
              */
-            code: "validation_failed" | "malformed_request" | "idempotency_key_required" | "idempotency_key_invalid" | "unauthorized" | "forbidden" | "deletion_pending" | "not_found" | "undo_window_closed" | "not_pending_deletion" | "inbox_limit" | "inbox_not_connected" | "already_sent" | "approval_required" | "draft_changed" | "fictional_company" | "invalid_transition" | "not_a_form_request" | "followup_not_due" | "followup_limit_reached" | "request_not_closable" | "request_not_editable" | "send_in_progress" | "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "use_form" | "draft_integrity" | "draft_unsafe" | "idempotency_key_reuse" | "rate_limited" | "daily_cap_reached" | "internal_error" | "send_failed" | "send_outcome_unknown" | "auth_not_configured" | "encryption_not_configured" | "send_disabled" | "real_send_blocked" | "not_ready";
+            code: "validation_failed" | "malformed_request" | "idempotency_key_required" | "idempotency_key_invalid" | "unauthorized" | "forbidden" | "deletion_pending" | "not_found" | "undo_window_closed" | "not_pending_deletion" | "inbox_limit" | "inbox_not_connected" | "already_sent" | "approval_required" | "draft_changed" | "fictional_company" | "invalid_transition" | "not_a_form_request" | "followup_not_due" | "followup_limit_reached" | "request_not_closable" | "request_not_editable" | "send_in_progress" | "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "contact_unreviewed" | "contact_stale" | "use_form" | "draft_integrity" | "draft_unsafe" | "idempotency_key_reuse" | "rate_limited" | "daily_cap_reached" | "internal_error" | "send_failed" | "send_outcome_unknown" | "auth_not_configured" | "encryption_not_configured" | "send_disabled" | "real_send_blocked" | "not_ready";
             /** @description A sentence a person can act on. Never contains draft text, addresses or tokens. */
             detail?: string;
             /** @description The request path, without the query string */
@@ -835,6 +853,8 @@ export interface components {
                 name: string;
                 mustKeep: boolean;
             };
+            /** @description The company has a grievance contact on file */
+            contactFound: boolean;
             /**
              * @description `email`: sent from the person’s Gmail. `web_form`: the person pasted it into the company’s web form.
              * @enum {string}
@@ -906,6 +926,10 @@ export interface components {
                 /** @enum {string} */
                 channel: "email" | "web_form";
                 formUrl: string | null;
+                sourceUrl: string | null;
+                foundOn: string | null;
+                reviewed: boolean;
+                dueForCheck: boolean;
             };
             useForm: boolean;
             draft: {
@@ -945,7 +969,7 @@ export interface components {
             /** @description Everything stopping this draft from being approved or sent right now */
             blockers: {
                 /** @enum {string} */
-                code: "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "use_form" | "draft_integrity" | "draft_unsafe" | "send_disabled" | "real_send_blocked";
+                code: "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "contact_unreviewed" | "contact_stale" | "use_form" | "draft_integrity" | "draft_unsafe" | "send_disabled" | "real_send_blocked";
                 message: string;
                 findings?: ("aadhaar" | "pan" | "passport" | "voter_id" | "gstin" | "card" | "open_placeholder")[];
                 /** Format: uri */
@@ -1015,7 +1039,7 @@ export interface components {
                 /** @description Everything stopping this follow-up right now */
                 blockers: {
                     /** @enum {string} */
-                    code: "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "use_form" | "draft_integrity" | "draft_unsafe" | "send_disabled" | "real_send_blocked";
+                    code: "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "contact_unreviewed" | "contact_stale" | "use_form" | "draft_integrity" | "draft_unsafe" | "send_disabled" | "real_send_blocked";
                     message: string;
                     findings?: ("aadhaar" | "pan" | "passport" | "voter_id" | "gstin" | "card" | "open_placeholder")[];
                     /** Format: uri */
@@ -1223,6 +1247,15 @@ export interface operations {
                      * @example {
                      *       "companies": [
                      *         {
+                     *           "contact": {
+                     *             "channel": "email",
+                     *             "email": "privacy@example.com",
+                     *             "formUrl": null,
+                     *             "sourceUrl": "https://example.com/privacy",
+                     *             "foundOn": "2026-11-01",
+                     *             "reviewed": true,
+                     *             "dueForCheck": false
+                     *           },
                      *           "id": "ucm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *           "company": "Sample Shop",
                      *           "domain": "sampleshop.example",
@@ -1295,6 +1328,15 @@ export interface operations {
                     /**
                      * @example {
                      *       "company": {
+                     *         "contact": {
+                     *           "channel": "email",
+                     *           "email": "privacy@example.com",
+                     *           "formUrl": null,
+                     *           "sourceUrl": "https://example.com/privacy",
+                     *           "foundOn": "2026-11-01",
+                     *           "reviewed": true,
+                     *           "dueForCheck": false
+                     *         },
                      *         "id": "ucm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *         "company": "Sample Shop",
                      *         "domain": "sampleshop.example",
@@ -1385,6 +1427,15 @@ export interface operations {
                     /**
                      * @example {
                      *       "company": {
+                     *         "contact": {
+                     *           "channel": "email",
+                     *           "email": "privacy@example.com",
+                     *           "formUrl": null,
+                     *           "sourceUrl": "https://example.com/privacy",
+                     *           "foundOn": "2026-11-01",
+                     *           "reviewed": true,
+                     *           "dueForCheck": false
+                     *         },
                      *         "id": "ucm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *         "company": "Sample Shop",
                      *         "domain": "sampleshop.example",
@@ -1553,6 +1604,15 @@ export interface operations {
                     /**
                      * @example {
                      *       "company": {
+                     *         "contact": {
+                     *           "channel": "email",
+                     *           "email": "privacy@example.com",
+                     *           "formUrl": null,
+                     *           "sourceUrl": "https://example.com/privacy",
+                     *           "foundOn": "2026-11-01",
+                     *           "reviewed": true,
+                     *           "dueForCheck": false
+                     *         },
                      *         "id": "ucm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *         "company": "Sample Shop",
                      *         "domain": "sampleshop.example",
@@ -2242,6 +2302,7 @@ export interface operations {
                      *             "name": "Sample Shop",
                      *             "mustKeep": false
                      *           },
+                     *           "contactFound": true,
                      *           "channel": "email",
                      *           "outcome": null,
                      *           "createdAt": "2026-11-22T10:00:00.000Z",
@@ -2419,7 +2480,11 @@ export interface operations {
                      *       },
                      *       "contact": {
                      *         "channel": "email",
-                     *         "formUrl": null
+                     *         "formUrl": null,
+                     *         "sourceUrl": "https://example.com/privacy",
+                     *         "foundOn": "2026-01-01",
+                     *         "reviewed": true,
+                     *         "dueForCheck": false
                      *       },
                      *       "useForm": false,
                      *       "draft": {
@@ -2569,7 +2634,11 @@ export interface operations {
                      *       },
                      *       "contact": {
                      *         "channel": "email",
-                     *         "formUrl": null
+                     *         "formUrl": null,
+                     *         "sourceUrl": "https://example.com/privacy",
+                     *         "foundOn": "2026-01-01",
+                     *         "reviewed": true,
+                     *         "dueForCheck": false
                      *       },
                      *       "useForm": false,
                      *       "draft": {
@@ -2717,7 +2786,11 @@ export interface operations {
                      *       },
                      *       "contact": {
                      *         "channel": "email",
-                     *         "formUrl": null
+                     *         "formUrl": null,
+                     *         "sourceUrl": "https://example.com/privacy",
+                     *         "foundOn": "2026-01-01",
+                     *         "reviewed": true,
+                     *         "dueForCheck": false
                      *       },
                      *       "useForm": false,
                      *       "draft": {
@@ -2880,7 +2953,11 @@ export interface operations {
                      *       },
                      *       "contact": {
                      *         "channel": "email",
-                     *         "formUrl": null
+                     *         "formUrl": null,
+                     *         "sourceUrl": "https://example.com/privacy",
+                     *         "foundOn": "2026-01-01",
+                     *         "reviewed": true,
+                     *         "dueForCheck": false
                      *       },
                      *       "useForm": false,
                      *       "draft": {
@@ -3036,7 +3113,11 @@ export interface operations {
                      *       },
                      *       "contact": {
                      *         "channel": "email",
-                     *         "formUrl": null
+                     *         "formUrl": null,
+                     *         "sourceUrl": "https://example.com/privacy",
+                     *         "foundOn": "2026-01-01",
+                     *         "reviewed": true,
+                     *         "dueForCheck": false
                      *       },
                      *       "useForm": false,
                      *       "draft": {
@@ -3224,7 +3305,11 @@ export interface operations {
                      *       },
                      *       "contact": {
                      *         "channel": "email",
-                     *         "formUrl": null
+                     *         "formUrl": null,
+                     *         "sourceUrl": "https://example.com/privacy",
+                     *         "foundOn": "2026-01-01",
+                     *         "reviewed": true,
+                     *         "dueForCheck": false
                      *       },
                      *       "useForm": false,
                      *       "draft": {
@@ -3417,7 +3502,11 @@ export interface operations {
                      *       },
                      *       "contact": {
                      *         "channel": "email",
-                     *         "formUrl": null
+                     *         "formUrl": null,
+                     *         "sourceUrl": "https://example.com/privacy",
+                     *         "foundOn": "2026-01-01",
+                     *         "reviewed": true,
+                     *         "dueForCheck": false
                      *       },
                      *       "useForm": false,
                      *       "draft": {
@@ -3732,7 +3821,11 @@ export interface operations {
                      *       },
                      *       "contact": {
                      *         "channel": "email",
-                     *         "formUrl": null
+                     *         "formUrl": null,
+                     *         "sourceUrl": "https://example.com/privacy",
+                     *         "foundOn": "2026-01-01",
+                     *         "reviewed": true,
+                     *         "dueForCheck": false
                      *       },
                      *       "useForm": false,
                      *       "draft": {
@@ -3924,7 +4017,11 @@ export interface operations {
                      *       },
                      *       "contact": {
                      *         "channel": "email",
-                     *         "formUrl": null
+                     *         "formUrl": null,
+                     *         "sourceUrl": "https://example.com/privacy",
+                     *         "foundOn": "2026-01-01",
+                     *         "reviewed": true,
+                     *         "dueForCheck": false
                      *       },
                      *       "useForm": false,
                      *       "draft": {
@@ -4225,7 +4322,11 @@ export interface operations {
                      *       },
                      *       "contact": {
                      *         "channel": "web_form",
-                     *         "formUrl": "https://example.com/privacy/request"
+                     *         "formUrl": "https://example.com/privacy/request",
+                     *         "sourceUrl": "https://example.com/privacy",
+                     *         "foundOn": "2026-01-01",
+                     *         "reviewed": true,
+                     *         "dueForCheck": false
                      *       },
                      *       "useForm": true,
                      *       "draft": {
