@@ -1,1 +1,10 @@
-{ "name": "@erase/product", "version": "0.0.0", "private": true, "description": "product.erase.me - public product thinking: roadmap, research, case studies, interviews, build log" }
+{
+  "name": "@erase/product",
+  "version": "0.0.0",
+  "private": true,
+  "description": "product.erase.me - public product thinking: roadmap, research, case studies, interviews, build log",
+  "scripts": {
+    "build": "node ../../scripts/boards/site.mjs product",
+    "dev": "node ../../scripts/boards/site.mjs product && node ../../scripts/boards/serve.mjs product"
+  }
+}

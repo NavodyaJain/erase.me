@@ -23,7 +23,7 @@ export function SideInboxes() {
         <ul>
           {live.map((i) => (
             <li key={i.id} data-status={i.status}>
-              {i.email} <VisuallyHidden>{copy.labels.inboxStatus[i.status]}</VisuallyHidden>
+              <span title={i.email}>{i.email}</span> <VisuallyHidden>{copy.labels.inboxStatus[i.status]}</VisuallyHidden>
             </li>
           ))}
         </ul>

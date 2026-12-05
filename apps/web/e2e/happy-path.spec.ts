@@ -7,7 +7,6 @@ test('sign in, connect, scan, draft, edit the open line out, approve the exact d
   await expect(page.getByText('E2E Bank', { exact: true })).toBeVisible();
   await expect(page.getByText(copy.labels.confidence.high).first()).toBeVisible();
   await expect(page.getByText(copy.labels.activity.looks_in_use).first()).toBeVisible();
-  await expect(page.getByRole('link', { name: copy.overview.company.selfServe('E2E Bank') })).toHaveAttribute('href', 'https://example.com/e2e-bank/delete-account');
   await expect(page.getByLabel(copy.overview.cards.control)).toContainText('0');
 
   // Draft one request.
@@ -49,7 +48,7 @@ test('sign in, connect, scan, draft, edit the open line out, approve the exact d
   // It shows as Sent in Requests and counts on the Overview.
   await page.goto('/requests');
   const row = page.getByRole('listitem').filter({ hasText: 'E2E Bank' });
-  await expect(row.getByText(copy.labels.requestStatus.sent, { exact: true })).toBeVisible();
+  await expect(row.getByText(copy.tracker.chip.waiting, { exact: true })).toBeVisible();
   await page.goto('/overview');
   await expect(page.getByLabel(copy.overview.cards.control)).toContainText('1');
 });

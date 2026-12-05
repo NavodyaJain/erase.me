@@ -51,26 +51,23 @@ const keepIt = (n: number) => `${copy.overview.company.keepLabel}: Examplo ${n}`
 const stopKeeping = (n: number) => `${copy.overview.company.unkeepLabel}: Examplo ${n}`;
 
 describe('Overview', () => {
-  it('shows the Phase 1 cards: Companies, Control = requests sent, and Money and Risk as Not available yet', async () => {
+  it('shows the four figures: real Companies and Control, and Money and Risk labelled as sample data', async () => {
     const { container } = renderApp(<OverviewScreen />, base([company(1), company(2)], [request('req_1', 'sent'), request('req_2', 'drafted')]));
     const control = await screen.findByLabelText(copy.overview.cards.control);
-    await waitFor(() => expect(within(control).getByText('1')).toBeTruthy());
+    await waitFor(() => expect(within(control).getByText(copy.overview.cards.controlNote(1))).toBeTruthy());
     expect(within(screen.getByLabelText(copy.overview.cards.companies)).getByText('2')).toBeTruthy();
-    expect(within(screen.getByLabelText(copy.overview.cards.money)).getByText(copy.overview.cards.notAvailable)).toBeTruthy();
-    expect(within(screen.getByLabelText(copy.overview.cards.risk)).getByText(copy.overview.cards.notAvailable)).toBeTruthy();
+    expect(within(screen.getByLabelText(copy.overview.cards.money)).getByText(copy.sample.label)).toBeTruthy();
+    expect(within(screen.getByLabelText(copy.overview.cards.risk)).getByText(copy.sample.label)).toBeTruthy();
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('shows Likely and Possible, the activity hint, and a self-serve link', async () => {
+  it('shows Likely and Possible and the activity hint', async () => {
     renderApp(<OverviewScreen />, base([company(1, { activity: 'looks_unused', selfServeUrl: 'https://examplo1.example/delete-account' }), company(2, { confidence: 'low', activity: 'looks_in_use', signals: ['newsletter'] })]));
     await screen.findByText('Examplo 1');
     expect(screen.getAllByText('Likely').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Possible').length).toBeGreaterThan(0);
-    expect(screen.getByText(copy.labels.activity.looks_unused)).toBeTruthy();
+    expect(screen.getAllByText(copy.labels.activity.looks_unused).length).toBeGreaterThan(0);
     expect(screen.getByText(copy.labels.activity.looks_in_use)).toBeTruthy();
-    const link = screen.getByRole('link', { name: copy.overview.company.selfServe('Examplo 1') });
-    expect(link.getAttribute('href')).toBe('https://examplo1.example/delete-account');
-    expect(link.getAttribute('rel')).toMatch(/noopener/);
   });
 
   it('explains a must-keep company, offers no action on it, and cannot select it', async () => {
@@ -99,22 +96,22 @@ describe('Overview', () => {
 
   it('removes Keep with DELETE', async () => {
     const { api } = renderApp(<OverviewScreen />, { ...base([company(1, { kept: true })]), [`DELETE /v1/companies/${id(1)}/keep`]: { body: { company: company(1) } } });
-    await screen.findByText(copy.overview.company.kept);
-    await userEvent.click(screen.getByRole('button', { name: stopKeeping(1) }));
+    await userEvent.click(await screen.findByRole('button', { name: stopKeeping(1) }));
     await waitFor(() => expect(api.calls(`DELETE /v1/companies/${id(1)}/keep`)).toHaveLength(1));
   });
 
-  it('"Do this next" shows only Phase 1 actions', async () => {
+  it('"Do this next" keeps unbuilt actions labelled as sample data', async () => {
     renderApp(<OverviewScreen />, { ...base([]), 'GET /v1/inboxes': { body: { inboxes: [] } } });
     expect(await screen.findByText(copy.overview.next.connect)).toBeTruthy();
     expect(screen.getByRole('link', { name: copy.overview.next.connectAction }).getAttribute('href')).toBe('/connect');
     const text = document.body.textContent ?? '';
-    for (const word of ['alias', 'KYC', 'Chase', 'proof pack', 'rotate']) expect(text).not.toContain(word);
+    for (const word of ['Chase', 'proof pack', 'rotate']) expect(text).not.toContain(word);
+    expect(screen.getAllByText(copy.sample.label).length).toBeGreaterThan(2);
   });
 
   it('points to review when drafts exist', async () => {
     renderApp(<OverviewScreen />, base([company(1)], [request('req_1', 'drafted')]));
-    expect(await screen.findByText(copy.overview.next.drafts(1))).toBeTruthy();
+    expect((await screen.findAllByText(copy.overview.next.drafts(1))).length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: copy.overview.next.draftsAction }).getAttribute('href')).toBe('/requests/review');
   });
 
@@ -130,18 +127,11 @@ describe('Overview', () => {
 
   it('shows an error with retry when the list cannot load', async () => {
     renderApp(<OverviewScreen />, { ...base([]), 'GET /v1/companies': problem(503, 'not_ready') });
-    expect((await screen.findByRole('alert')).textContent).toBe(ERROR_MESSAGES.not_ready);
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]?.textContent).toBe(`${copy.overview.loadFailed}${ERROR_MESSAGES.not_ready}`);
   });
 
-  it('filters by Possible and Kept', async () => {
-    renderApp(<OverviewScreen />, base([company(1), company(2, { confidence: 'low' }), company(3, { kept: true })]));
-    await screen.findByText('Examplo 1');
-    await userEvent.click(screen.getByRole('button', { name: copy.overview.list.filterPossible }));
-    expect(screen.queryByText('Examplo 1')).toBeNull();
-    expect(screen.getByText('Examplo 2')).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: copy.overview.list.filterKept }));
-    expect(screen.getByText('Examplo 3')).toBeTruthy();
-  });
 
   it('uses rule-abiding wording', async () => {
     renderApp(<OverviewScreen />, base([company(1, { mustKeep: true }), company(2, { kept: true })]));

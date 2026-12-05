@@ -48,7 +48,7 @@ export async function draftFor(page: Page, company: string): Promise<void> {
 
 /** The id of the one request on screen, read from its link. */
 export async function firstRequestId(page: Page): Promise<string> {
-  const href = await page.getByRole('link', { name: copy.overview.draft.open }).first().getAttribute('href');
+  const href = await page.getByRole('link', { name: copy.overview.draft.open, exact: true }).first().getAttribute('href');
   return (href ?? '').split('/').pop() ?? '';
 }
 

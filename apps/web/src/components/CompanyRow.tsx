@@ -84,7 +84,7 @@ export function CompanyRow({
         <div className="company-body">
           <div className="company-name">{name}</div>
           <div className="muted company-meta">
-            {company.domain} · {(copy.labels.category as Record<string, string>)[company.category] ?? copy.labels.category.other} · {c.firstLast(formatMonth(company.firstSeen), formatMonth(company.lastSeen))}
+            {company.domain} · {(copy.labels.category as Record<string, string>)[company.category] ?? copy.labels.category.other} · {c.lastSeen(formatMonth(company.lastSeen))}
           </div>
           <div className="chips">
             <Chip tone={company.confidence === 'high' ? 'info' : 'neutral'}>{copy.labels.confidence[company.confidence]}</Chip>
@@ -97,19 +97,7 @@ export function CompanyRow({
               </Chip>
             ) : null}
           </div>
-          <div className="muted company-meta">
-            {copy.labels.confidenceHelp[company.confidence]}
-            {company.signals.length ? ` ${company.signals.map((s) => copy.labels.signals[s]).join(', ')}.` : ''}
-          </div>
-          {company.mustKeep ? <div className="company-meta">{c.mustKeep(name)}</div> : company.kept ? <div className="company-meta">{c.kept}</div> : null}
-          {company.selfServeUrl ? (
-            <div className="company-meta">
-              <a className="ui-link" href={company.selfServeUrl} target="_blank" rel="noopener noreferrer">
-                {c.selfServe(name)}
-              </a>
-              <div className="muted">{c.selfServeNote}</div>
-            </div>
-          ) : null}
+          {company.mustKeep ? <VisuallyHidden>{c.mustKeep(name)}</VisuallyHidden> : null}
           {company.mustKeep && !company.openRequest ? null : (
             <div className="company-links">
               {blocked ? null : (

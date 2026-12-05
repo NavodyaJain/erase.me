@@ -31,7 +31,7 @@ const LIST = [
   item(6, 'sent', { followup: { state: 'not_due', canCreate: false } }),
 ];
 const list = () => ({ 'GET /v1/requests': { body: { requests: LIST } } });
-const names = () => within(screen.getByRole('list')).getAllByRole('link').map((l) => l.textContent);
+const names = () => [...screen.getByRole('list').querySelectorAll('.request-name')].map((l) => l.textContent);
 const total = (label: string) => within(screen.getByLabelText(copy.tracker.summaryLabel)).getByText(label).parentElement?.querySelector('dd')?.textContent;
 
 /** A filter button is its label followed by how many requests it shows. */
@@ -74,7 +74,7 @@ describe('the request list', () => {
   it('offers the follow-up in a banner, and says in words what each row is doing', async () => {
     renderApp(<RequestsList />, list());
     expect(await screen.findByText(copy.tracker.followupBanner('Examplo 3'))).toBeTruthy();
-    expect(screen.getByRole('link', { name: copy.tracker.followupBannerAction }).getAttribute('href')).toBe('/requests/req_3');
+    expect(within(document.querySelector('.followup-banner') as HTMLElement).getByRole('link', { name: copy.tracker.followupBannerAction }).getAttribute('href')).toBe('/requests/req_3');
     expect(screen.getByText(copy.tracker.rowFollowupDue)).toBeTruthy();
     expect(screen.getByText(new RegExp(copy.tracker.rowAutomatic))).toBeTruthy();
     expect(screen.getByText(new RegExp(copy.tracker.rowDue('21 Dec 2026')))).toBeTruthy();
@@ -108,9 +108,9 @@ describe('Overview with tracking', () => {
   it('Control counts everything ever sent, whatever happened since, links to the requests, and notes reports', async () => {
     renderApp(<OverviewScreen />, routes(LIST));
     const control = await screen.findByLabelText(copy.overview.cards.control);
-    await waitFor(() => expect(within(control).getByText('5')).toBeTruthy());
+    await waitFor(() => expect(within(control).getByText(copy.overview.cards.controlNote(5))).toBeTruthy());
     expect(within(control).getByRole('link', { name: copy.overview.cards.control }).getAttribute('href')).toBe('/requests');
-    expect(within(control).getByText(copy.overview.cards.controlErased(1))).toBeTruthy();
+    expect(within(control).getByText('1')).toBeTruthy(); // reported erased
     expect(within(screen.getByLabelText(copy.overview.cards.companies)).getByRole('link').getAttribute('href')).toBe('#companies');
   });
 
@@ -125,7 +125,7 @@ describe('Overview with tracking', () => {
     const { container } = renderApp(<OverviewScreen />, routes(requests, [{ ...INBOX, status: 'error' }]));
     const n = copy.overview.next;
     await screen.findByText(n.reconnect(1));
-    const text = container.textContent ?? '';
+    const text = container.querySelector('.next-card')?.textContent ?? '';
     const order = [n.reconnect(1), n.drafts(1), n.followupDrafts(1, 'Examplo 7'), n.replies(1, 'Examplo 2'), n.moreInfo(1, 'Examplo 4'), n.followupDue(1, 'Examplo 3')].map((s) => text.indexOf(s));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);

@@ -23,9 +23,10 @@ describe('the four figures (G3.2, G3.4)', () => {
 
 describe('"Do this next" (G3.6)', () => {
   it('counts the actions and gives each an icon and, where there is somewhere to go, a button', async () => {
-    const { container } = renderApp(<OverviewScreen />, inboxes(inbox(1, 'error')));
+    const { container } = renderApp(<OverviewScreen />, { ...inboxes(inbox(1, 'error')), 'GET /v1/requests': { body: { requests: [] } } });
     await screen.findByText(copy.overview.next.reconnect(1));
-    const items = [...container.querySelectorAll('.next-row')];
+    // The rows with real actions; the sample rows of unbuilt features carry their label.
+    const items = [...container.querySelectorAll('.next-row')].filter((row) => !row.querySelector('.sample-label'));
     expect(items.length).toBeGreaterThan(0);
     for (const item of items) expect(item.querySelector('.next-icon svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(screen.getByText(copy.overview.next.count(items.length))).toBeTruthy();

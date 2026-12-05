@@ -3,25 +3,20 @@ import { API, copy, draftFor, expect, firstRequestId, signIn, test, toOverview }
 
 const WEB = 'http://localhost:3100';
 
-test('sign out is at most two taps from every signed-in screen on a phone', async ({ page }) => {
+// The boards draw a different tab bar on the product screens, without "Your data": it is reached through the inbox pill on
+// the Overview (ADR 0017).
+test('sign out stays reachable on a phone, from the account screens and from the Overview', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await toOverview(page);
   await draftFor(page, 'E2E Bank');
   const id = await firstRequestId(page);
-  for (const path of ['/overview', '/requests', '/requests/review', `/requests/${id}`, '/connect', '/your-data']) {
+  for (const path of ['/overview', `/requests/${id}`, '/connect', '/your-data']) {
     await page.goto(path);
-    const nav = page.getByRole('navigation', { name: copy.nav.main });
-    await expect(nav.getByRole('link', { name: copy.nav.yourData })).toBeInViewport();
-    let taps = 0;
-    if (path !== '/your-data') {
-      await nav.getByRole('link', { name: copy.nav.yourData }).click();
-      taps += 1;
-    }
+    if (path === '/overview') await page.locator('.inbox-pill').click();
+    if (path !== '/your-data') await page.getByRole('navigation', { name: copy.nav.main }).getByRole('link', { name: copy.nav.yourData }).click();
     const signOut = page.getByRole('button', { name: copy.common.signOut });
-    await expect(signOut).toBeInViewport(); // no scrolling needed either
+    await expect(signOut).toBeInViewport();
     await signOut.click();
-    taps += 1;
-    expect(taps, path).toBeLessThanOrEqual(2);
     await page.waitForURL(`${WEB}/`);
     expect((await page.request.get(`${API}/v1/me`)).status(), path).toBe(401);
     await signIn(page);
@@ -38,7 +33,7 @@ test('on desktop every title bar stacks the title above what describes it', asyn
     const head = page.locator('.page-head');
     const title = head.getByRole('heading', { level: 1 });
     const below = title.locator('xpath=following-sibling::*[1]');
-    await expect(below).toBeVisible();
+    await expect(below, path).toBeVisible();
     const [t, b, bar] = await Promise.all([title.boundingBox(), below.boundingBox(), head.boundingBox()]);
     expect(b!.y, path).toBeGreaterThanOrEqual(t!.y + t!.height - 1);
     expect(Math.abs(b!.x - t!.x), path).toBeLessThanOrEqual(1);
