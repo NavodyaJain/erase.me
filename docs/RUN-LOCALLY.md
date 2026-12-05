@@ -48,6 +48,7 @@ cd D:\erase-me
 pnpm --filter @erase/web dev
 ```
 Success: `Ready`; open <http://localhost:3000>. Stop: `Ctrl+C`.
+`next dev` writes an `apps/web/AGENTS.md` file on its own; leave it uncommitted or delete it.
 
 ## Check everything is running
 ```powershell
