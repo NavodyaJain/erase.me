@@ -21,7 +21,18 @@ export const useDeletedNotice = () => useContext(DeletedContext);
 /** Where "Delete my data" stands. */
 export function useDeletion(enabled = true) {
   const api = useApi();
-  return useQuery({ queryKey: ['deletion'], queryFn: () => api.account.deletion(), enabled });
+  // Once it has failed, only "Try again" asks again. The gate hides the screens while it is pending, and the screens ask
+  // too: refetching when one of them is shown again would hide it, show it, and ask without end. The client's own retries
+  // (twice, with a growing delay, never for a 4xx) still apply to each attempt.
+  return useQuery({
+    queryKey: ['deletion'],
+    queryFn: () => api.account.deletion(),
+    enabled,
+    retryOnMount: false,
+    refetchOnMount: (query) => query.state.status !== 'error',
+    refetchOnWindowFocus: (query) => query.state.status !== 'error',
+    refetchOnReconnect: (query) => query.state.status !== 'error',
+  });
 }
 
 /** True once deletion has been asked for: the account is paused and only the "Your data" screen works. */

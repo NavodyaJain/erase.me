@@ -136,7 +136,8 @@ export function OverviewScreen() {
 
   const loading = companies.isPending || inboxes.isPending;
   // Ranked once everything is known, so the list does not reshuffle while it loads.
-  const actions = loading || requests.isPending ? [] : nextActions({ inboxes: inboxes.data ?? [], requests: requests.data ?? [], companies: list.length });
+  const failed = companies.isError || inboxes.isError || requests.isError;
+  const actions = loading || requests.isPending || failed ? [] : nextActions({ inboxes: inboxes.data ?? [], requests: requests.data ?? [], companies: list.length });
 
   return (
     <div className="page">
@@ -157,7 +158,7 @@ export function OverviewScreen() {
             <a className="stat-label ui-link" href="#companies">
               {copy.overview.cards.companies}
             </a>
-            <span className="stat-value">{loading ? '–' : list.length}</span>
+            <span className="stat-value">{loading || companies.isError ? '–' : list.length}</span>
             <span className="muted">{copy.overview.cards.companiesNote}</span>
           </div>
         </Card>
@@ -176,7 +177,7 @@ export function OverviewScreen() {
             <Link className="stat-label ui-link" href="/requests">
               {copy.overview.cards.control}
             </Link>
-            <span className="stat-value">{requests.isPending ? '–' : summary.sent}</span>
+            <span className="stat-value">{requests.isPending || requests.isError ? '–' : summary.sent}</span>
             <span className="muted">{copy.overview.cards.controlNote}</span>
             {summary.reportedErased > 0 ? <span className="muted">{copy.overview.cards.controlErased(summary.reportedErased)}</span> : null}
           </div>
@@ -199,7 +200,20 @@ export function OverviewScreen() {
             {actions.map((a) => (
               <NextRow key={a.kind} action={a} />
             ))}
-            {!loading && !requests.isPending && actions.length === 0 ? (
+            {failed ? (
+              <li>
+                <ErrorNotice
+                  title={copy.overview.loadFailed}
+                  error={companies.error ?? inboxes.error ?? requests.error}
+                  onRetry={() => {
+                    void companies.refetch();
+                    void inboxes.refetch();
+                    void requests.refetch();
+                  }}
+                />
+              </li>
+            ) : null}
+            {!loading && !requests.isPending && !failed && actions.length === 0 ? (
               <li>
                 <div className="muted">{copy.overview.next.allClear}</div>
               </li>

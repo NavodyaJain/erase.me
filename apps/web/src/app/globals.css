@@ -106,7 +106,8 @@ img { max-width: 100%; }
 @media (min-width: 1024px) {
   .side-inboxes { display: grid; gap: var(--space-2); margin-top: auto; }
   .side-inboxes-title { padding: 0 var(--space-3); font-size: var(--fs-11); font-weight: var(--fw-semibold); text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-muted); }
-  .side-inboxes li { display: flex; align-items: center; gap: var(--space-2); padding: 3px var(--space-3); font-size: var(--fs-12); overflow-wrap: anywhere; }
+  .side-inboxes li { display: flex; align-items: center; gap: var(--space-2); padding: 3px var(--space-3); font-size: var(--fs-13); min-width: 0; }
+  .side-inboxes li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .side-inboxes li::before { content: ''; width: 7px; height: 7px; flex: none; border-radius: var(--radius-chip); background: var(--status-good-fg); }
   .side-inboxes li[data-status='error']::before { background: var(--color-warning-bar); }
 }
@@ -233,3 +234,5 @@ body:has(.app-nav) .pwa-chrome { bottom: calc(72px + env(safe-area-inset-bottom)
 .progress-steps span.is-done { background: var(--color-accent); }
 .progress-steps[data-step='1'] span.is-done { background: var(--color-warning-bar); }
 .progress-steps[data-step='3'] span.is-done { background: var(--status-good-fg); }
+
+.gate-notice { padding: var(--space-3) var(--space-4); }

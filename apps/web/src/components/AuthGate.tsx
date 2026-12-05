@@ -46,5 +46,15 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  return <>{children}</>;
+  // The screens still open: only whether deletion is pending is unknown, and the API refuses what a paused account may not do.
+  return (
+    <>
+      {deletion.isError ? (
+        <div className="gate-notice">
+          <ErrorNotice error={deletion.error} onRetry={() => void deletion.refetch()} />
+        </div>
+      ) : null}
+      {children}
+    </>
+  );
 }

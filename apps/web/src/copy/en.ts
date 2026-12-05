@@ -96,6 +96,7 @@ export const copy = {
   overview: {
     title: 'Overview',
     sub: 'Hints from message headers, not statements of fact.',
+    loadFailed: 'The list could not be loaded',
     foundAcross: (n: number) => `Found across ${n} ${n === 1 ? 'inbox' : 'inboxes'}`,
     cards: {
       companies: 'Companies',
