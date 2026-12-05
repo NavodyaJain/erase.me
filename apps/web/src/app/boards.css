@@ -189,3 +189,22 @@ h1 { line-height: 34px; }
 @media (max-width: 1023px) { .overview-page > .page-head .page-head-actions, .requests-page > .page-head .page-head-actions { display: none; } }
 @media (max-width: 1023px) { .figure { padding: var(--space-2) 5px; overflow-wrap: normal; } .figure-value { font-size: 17px; } .figure .sample-label { padding: 1px 4px; } }
 .figure .sample-label { align-self: flex-start; }
+
+/* The inbox address ends in an ellipsis inside the side bar, however long it is. */
+.side-foot, .side-foot .side-inboxes, .side-foot .side-inboxes ul { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.side-foot { width: 100%; overflow: hidden; }
+
+/* ---------- real companies ---------- */
+.paid-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; column-gap: var(--space-3); align-items: center; padding: 10px 0; border-top: var(--border-width) solid var(--color-line-soft); }
+.paid-list .next-title { overflow-wrap: anywhere; }
+.paid-amount { font-size: var(--fs-12); color: var(--color-muted); text-align: right; }
+.sample-block { display: grid; gap: var(--space-2); }
+.sample-block > h2 { font-size: var(--fs-15); display: flex; align-items: center; gap: var(--space-2); }
+.contact-source { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); font-size: var(--fs-13); }
+.contact-source a { display: inline-flex; align-items: center; min-height: var(--touch-target-min); }
+.company-name a { display: inline-flex; align-items: center; min-height: var(--touch-target-min); color: var(--color-ink); text-decoration: none; }
+.your-data-link { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: var(--border-width) solid var(--color-line); border-radius: var(--radius-chip); background: var(--color-surface); color: var(--color-ink); }
+.your-data-link .app-nav-icon { width: 18px; height: 18px; }
+.phone-brand-end { display: flex; gap: var(--space-2); }
+.request-latest > span { display: block; }
+.request-contact { font-size: var(--fs-11); }

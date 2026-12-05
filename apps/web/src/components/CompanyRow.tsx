@@ -82,14 +82,17 @@ export function CompanyRow({
           {name.charAt(0).toUpperCase()}
         </span>
         <div className="company-body">
-          <div className="company-name">{name}</div>
+          <div className="company-name">
+            <Link href={`/overview/company/${company.id}`}>{name}</Link>
+          </div>
           <div className="muted company-meta">
-            {company.domain} · {(copy.labels.category as Record<string, string>)[company.category] ?? copy.labels.category.other} · {c.lastSeen(formatMonth(company.lastSeen))}
+            {company.domain} · {(copy.labels.category as Record<string, string>)[company.category] ?? copy.labels.category.other} · {c.firstLast(formatMonth(company.firstSeen), formatMonth(company.lastSeen))}
           </div>
           <div className="chips">
             <Chip tone={company.confidence === 'high' ? 'info' : 'neutral'}>{copy.labels.confidence[company.confidence]}</Chip>
             {company.activity ? <Chip tone={company.activity === 'looks_in_use' ? 'good' : 'warn'}>{copy.labels.activity[company.activity]}</Chip> : null}
             {company.mustKeep ? <Chip tone="neutral">{c.mustKeepChip}</Chip> : null}
+            {company.mustKeep ? null : <Chip tone={company.contact ? 'good' : 'neutral'}>{company.contact ? c.contactFound : c.noContact}</Chip>}
             {company.kept ? <Chip tone="neutral">{c.keptChip}</Chip> : null}
             {status ? (
               <Chip tone="info">
@@ -97,7 +100,19 @@ export function CompanyRow({
               </Chip>
             ) : null}
           </div>
-          {company.mustKeep ? <VisuallyHidden>{c.mustKeep(name)}</VisuallyHidden> : null}
+          <div className="muted company-meta">
+            {copy.labels.confidenceHelp[company.confidence]}
+            {company.signals.length ? ` ${company.signals.map((s) => copy.labels.signals[s]).join(', ')}.` : ''}
+          </div>
+          {company.mustKeep ? <div className="company-meta">{c.mustKeep(name)}</div> : company.kept ? <div className="company-meta">{c.kept}</div> : null}
+          {company.selfServeUrl ? (
+            <div className="company-meta">
+              <a className="row-link" href={company.selfServeUrl} target="_blank" rel="noopener noreferrer">
+                {c.selfServe(name)}
+              </a>
+              <div className="muted">{c.selfServeNote}</div>
+            </div>
+          ) : null}
           {company.mustKeep && !company.openRequest ? null : (
             <div className="company-links">
               {blocked ? null : (

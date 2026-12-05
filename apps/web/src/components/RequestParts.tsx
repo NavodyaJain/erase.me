@@ -3,6 +3,7 @@
 import type { RequestView } from '@erase/contracts';
 import { Alert, Button, Chip, CopyButton } from '@erase/ui';
 import { copy } from '@/copy/en';
+import { ContactSource } from './ContactSource';
 import { ERROR_MESSAGES } from '@/copy/errors';
 import { formatDay } from '@/lib/format';
 import { replyDueDate } from '@/lib/tracking';
@@ -38,6 +39,7 @@ export function Blockers({ blockers }: { blockers: Blocker[] }) {
 export function DraftText({ view }: { view: RequestView }) {
   const d = view.draft;
   return (
+    <>
     <dl className="stack" style={{ margin: 0 }}>
       <div>
         <dt className="muted">{view.useForm ? copy.requests.useFormTitle : copy.requests.to}</dt>
@@ -52,6 +54,8 @@ export function DraftText({ view }: { view: RequestView }) {
         <dd style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{d.body}</dd>
       </div>
     </dl>
+    <ContactSource {...view.contact} />
+    </>
   );
 }
 

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { copy, plural } from '@/copy/en';
 import { CompanyRow } from './CompanyRow';
+import { PaidPlans, sentReceipts } from './PaidPlans';
 import { formatDay } from '@/lib/format';
 import { useWide } from '@/lib/wide';
 import { SAMPLE_OVERVIEW } from '@/sample/data';
@@ -24,6 +25,8 @@ function ScanProgress({ inboxId, email }: { inboxId: string; email: string }) {
   if (!scan || !isScanActive(scan.status)) return null;
   return <ProgressBar label={`${copy.connect.scanProgress} ${email}`} value={scan.progressPct} detail={`${copy.connect.scanProgress} ${email} · ${plural(scan.foundCount, 'company', 'companies')} so far`} />;
 }
+
+type Filter = 'all' | 'likely' | 'possible' | 'kept';
 
 /** One thing to do next, with the way to do it. Choosing companies happens on this screen, so it has no link. */
 function NextRow({ action }: { action: NextAction }) {
@@ -59,6 +62,11 @@ function NextRow({ action }: { action: NextAction }) {
           <div style={{ fontWeight: 600 }}>{words.title}</div>
           <div className="muted">{words.body}</div>
         </div>
+        {action.kind === 'choose' ? (
+          <a href="#companies" className={buttonClass('secondary')} aria-label={words.title}>
+            {n.chooseAction}
+          </a>
+        ) : null}
         {words.link && action.kind !== 'choose' ? (
           <Link href={action.href} className={buttonClass(action.kind === 'drafts' || action.kind === 'connect' ? 'primary' : 'secondary')}>
             {words.link}
@@ -71,6 +79,8 @@ function NextRow({ action }: { action: NextAction }) {
 
 /** Overview (PRD F3, Home and Desktop boards): the numbers Phase 1 has, what to do next, and the companies. */
 export function OverviewScreen() {
+  const [filter, setFilter] = useState<Filter>('all');
+  const [picked, setPicked] = useState('');
   const companies = useCompanies();
   const inboxes = useInboxes();
   const requests = useRequests();
@@ -145,44 +155,34 @@ export function OverviewScreen() {
   const updated = live.map((i) => i.lastScanAt).filter((x): x is string => x !== null).sort().at(-1);
   const found = [live.length ? o.foundAcross(live.length) : null, updated ? o.updated(formatDay(updated)) : null].filter(Boolean).join(' · ') || o.sub;
   const share = (n: number) => (summary.sent ? `${Math.round((n / summary.sent) * 100)}%` : '0%');
-  const [moneySample, aadhaarSample, aliasSample] = SAMPLE_OVERVIEW.actions;
+  const paid = sentReceipts(list);
+  const unused = list.filter((c) => c.activity === 'looks_unused' && !c.mustKeep && !c.kept && c.openRequest === null);
+  const unusedAskable = unused.filter((c) => Boolean(c.contact));
+  const shown = list.filter((c) => (filter === 'all' ? true : filter === 'likely' ? c.confidence === 'high' : filter === 'possible' ? c.confidence === 'low' : c.kept));
+  const alias = SAMPLE_OVERVIEW.alias;
 
-  const sampleRow = (a: (typeof SAMPLE_OVERVIEW.actions)[number] | undefined, href: string | null) =>
-    a ? (
-      <li>
-        <div className="next-row">
-          <span className="next-icon">
-            <svg className="app-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d={a.d} />
-            </svg>
-          </span>
-          <div className="grow">
-            <div className="next-title">{a.title}</div>
-            <div className="next-sub">
-              {a.sub} <SampleLabel />
-            </div>
-          </div>
-          {href ? (
-            <Link href={href} className="next-cta" aria-label={a.title}>
-              {a.cta}
-            </Link>
-          ) : (
-            <button type="button" className="next-cta" aria-label={a.title} onClick={inert.say}>
-              {a.cta}
-            </button>
-          )}
-        </div>
-      </li>
-    ) : null;
+  /** Ticks them in the list; the person still reads and drafts them. Ten can be drafted at a time. */
+  function selectUnused() {
+    const first = unusedAskable.slice(0, 10).map((c) => c.id);
+    setSelected(new Set(first));
+    setFilter('all');
+    setPicked(o.next.unusedSelected(first.length, unusedAskable.length));
+    document.getElementById('companies')?.scrollIntoView?.();
+  }
 
   return (
     <div className="page overview-page">
       <div className="phone-brand-row">
         <Brand />
         {/* The way to the inboxes and, from there, to "Your data": always shown. */}
+        <span className="phone-brand-end">
         <Link href="/connect" className="inbox-pill" data-attention={!live.length || live.some((i) => i.status === 'error')}>
           {plural(live.length, 'inbox', 'inboxes')}
         </Link>
+          <Link href="/your-data" className="your-data-link" aria-label={copy.nav.yourData}>
+            <NavIcon name="lock" />
+          </Link>
+        </span>
       </div>
 
       <PageHead
@@ -208,17 +208,12 @@ export function OverviewScreen() {
         </div>
         <Link className="figure" href="/money" aria-label={o.cards.money}>
           <span className="figure-label">{o.cards.money}</span>
-          <span className="figure-value">{SAMPLE_OVERVIEW.money.num}</span>
-          <span className="figure-note">{SAMPLE_OVERVIEW.money.sub}</span>
-          <SampleLabel />
+          <span className="figure-value">{known ? paid.length : '–'}</span>
+          <span className="figure-note">{o.cards.moneyNote(paid.length)}</span>
         </Link>
         <Link className="figure" href="/exposure" aria-label={o.cards.risk}>
           <span className="figure-label">{o.cards.risk}</span>
-          <span className="figure-value" data-tone="bad">
-            {SAMPLE_OVERVIEW.risk.num}
-          </span>
-          <span className="figure-note">{SAMPLE_OVERVIEW.risk.sub}</span>
-          <SampleLabel />
+          <span className="figure-note">{o.cards.notAvailable}</span>
         </Link>
         <div className="figure" role="group" aria-label={o.cards.control}>
           <Link className="figure-label" href="/requests">
@@ -249,8 +244,6 @@ export function OverviewScreen() {
             <Card title={o.next.title}>
               {actions.length ? <p className="muted next-count">{o.next.count(actions.length)}</p> : null}
               <ul className="list">
-                {sampleRow(moneySample, null)}
-                {sampleRow(aadhaarSample, '/exposure')}
                 {actions.map((a) => (
                   <NextRow key={a.kind} action={a} />
                 ))}
@@ -271,7 +264,38 @@ export function OverviewScreen() {
                     <div className="muted">{o.next.allClear}</div>
                   </li>
                 ) : null}
-                {sampleRow(aliasSample, '/aliases')}
+                {!failed && unusedAskable.length > 0 ? (
+                  <li>
+                    <div className="next-row">
+                      <span className="next-icon">
+                        <NavIcon name="send" />
+                      </span>
+                      <div className="grow">
+                        <div className="next-title">{o.next.unused(unusedAskable.length)}</div>
+                        <div className="next-sub">{o.next.unusedBody(unused.length - unusedAskable.length)}</div>
+                      </div>
+                      <button type="button" className="next-cta" aria-label={o.next.unused(unusedAskable.length)} onClick={selectUnused}>
+                        {o.next.unusedAction}
+                      </button>
+                    </div>
+                  </li>
+                ) : null}
+                <li>
+                  <div className="next-row">
+                    <span className="next-icon">
+                      <NavIcon name="at" />
+                    </span>
+                    <div className="grow">
+                      <div className="next-title">{alias.title}</div>
+                      <div className="next-sub">
+                        {alias.sub} <SampleLabel />
+                      </div>
+                    </div>
+                    <Link href="/aliases" className="next-cta" aria-label={alias.title}>
+                      {alias.cta}
+                    </Link>
+                  </div>
+                </li>
               </ul>
             </Card>
           </div>
@@ -293,9 +317,13 @@ export function OverviewScreen() {
             </Link>
           ) : null}
 
+          <div className="only-desktop">
+            <PaidPlans companies={list} />
+          </div>
+
           <div className="sample-card only-desktop">
             <div className="sample-card-head">
-              <h2>{o.panels.subscriptions}</h2>
+              <h2>{o.paid.sampleTitle}</h2>
               <SampleLabel />
               <Link href="/money" className="card-link">
                 {o.panels.seeAll}
@@ -399,6 +427,24 @@ export function OverviewScreen() {
       <div id="companies" />
       <Card title={known ? `${o.list.title} · ${list.length}` : o.list.title}>
         <p className="muted list-note">{o.list.note}</p>
+        <div className="row" role="group" aria-label={o.list.filterLabel} style={{ marginBottom: 'var(--space-3)' }}>
+          {(
+            [
+              ['all', o.list.filterAll],
+              ['likely', o.list.filterLikely],
+              ['possible', o.list.filterPossible],
+              ['kept', o.list.filterKept],
+            ] as const
+          ).map(([value, label]) => (
+            <Button key={value} variant={filter === value ? 'primary' : 'secondary'} aria-pressed={filter === value} onClick={() => setFilter(value)}>
+              {label}
+            </Button>
+          ))}
+        </div>
+        <p role="status" className={picked ? 'muted company-meta' : 'sr-status'}>
+          {picked}
+        </p>
+
         {loading ? (
           <div role="status" className="stack">
             <VisuallyHidden>{copy.common.loading}</VisuallyHidden>
@@ -410,9 +456,11 @@ export function OverviewScreen() {
           <ErrorNotice title={o.loadFailed} error={companies.error} onRetry={() => void companies.refetch()} />
         ) : list.length === 0 ? (
           <p className="muted">{live.length ? o.list.emptyScanned : o.list.empty}</p>
+        ) : shown.length === 0 ? (
+          <p className="muted">{o.list.noneMatch}</p>
         ) : (
           <ul className="list">
-            {list.map((c) => (
+            {shown.map((c) => (
               <CompanyRow
                 key={c.id}
                 company={c}

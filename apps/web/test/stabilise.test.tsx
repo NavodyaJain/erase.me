@@ -28,8 +28,8 @@ describe('the company list keeps up with a scan', () => {
         return scan(n < 3 ? 'running' : 'done', found);
       },
     });
-    expect(await screen.findByText('Examplo 1', {}, { timeout: 4000 })).toBeTruthy(); // while still running
-    expect(await screen.findByText('Examplo 2', {}, { timeout: 4000 })).toBeTruthy(); // once it ended
+    expect((await screen.findAllByText('Examplo 1', {}, { timeout: 4000 }))[0]).toBeTruthy(); // while still running
+    expect((await screen.findAllByText('Examplo 2', {}, { timeout: 4000 }))[0]).toBeTruthy(); // once it ended
     const calls = api.calls('GET /v1/companies').length;
     await new Promise((r) => setTimeout(r, 2000));
     expect(api.calls('GET /v1/companies')).toHaveLength(calls); // finished: no more asking
@@ -44,7 +44,7 @@ describe('the company list keeps up with a scan', () => {
         return scan('done', 1);
       },
     });
-    expect(await screen.findByText('Examplo 1', {}, { timeout: 4000 })).toBeTruthy();
+    expect((await screen.findAllByText('Examplo 1', {}, { timeout: 4000 }))[0]).toBeTruthy();
   });
 
   it('is not disturbed when an inbox has never been scanned', async () => {

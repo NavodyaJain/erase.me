@@ -32,6 +32,8 @@ export const ERROR_MESSAGES: Record<Known, string> = {
   followup_limit_reached: 'This request has had the follow-up it is allowed, so no more are offered.',
   request_not_closable: 'This request has already been sent, so it cannot be closed here.',
   request_not_editable: 'This request can no longer be edited.',
+  contact_unreviewed: 'No person has checked this contact yet, so it cannot be approved or sent to.',
+  contact_stale: 'This contact was last checked more than a year ago. It must be checked again first.',
   send_in_progress: 'A send for this request is already running, or its result is not known. Check the Sent folder in Gmail before trying again.',
   company_excluded: 'You marked this company as not yours, so no request can be made for it.',
   must_keep: 'This company is needed to keep your account working, so Erase.me does not offer a deletion request for it.',

@@ -7,16 +7,16 @@ export const SAMPLE = {
     "phone": {
       "subs": [
         {
-          "initial": "M",
-          "name": "MindfulMe",
+          "initial": "S",
+          "name": "Sample Meditation",
           "sub": "Renews Dec 4 · yearly",
           "price": "₹3,599",
           "unused": true,
           "border": "none"
         },
         {
-          "initial": "L",
-          "name": "LinguaGo",
+          "initial": "S",
+          "name": "Sample Language App",
           "sub": "UPI autopay · monthly",
           "price": "₹799",
           "unused": true,
@@ -24,23 +24,23 @@ export const SAMPLE = {
         },
         {
           "initial": "S",
-          "name": "StreamBox",
+          "name": "Sample Streaming",
           "sub": "Renews Nov 29 · monthly",
           "price": "₹299",
           "unused": false,
           "border": "1px solid #EEF0F4"
         },
         {
-          "initial": "C",
-          "name": "CloudVault",
+          "initial": "S",
+          "name": "Sample Cloud",
           "sub": "Renews Jan 12 · yearly",
           "price": "₹1,900",
           "unused": true,
           "border": "1px solid #EEF0F4"
         },
         {
-          "initial": "F",
-          "name": "FitTrack Pro",
+          "initial": "S",
+          "name": "Sample Fitness",
           "sub": "Renews Feb 2 · yearly",
           "price": "₹2,400",
           "unused": false,
@@ -81,7 +81,7 @@ export const SAMPLE = {
           "isHeader": false,
           "isRow": true,
           "initial": "Q",
-          "name": "QuickCash",
+          "name": "Sample Loan App",
           "sub": "Loan app · last used 2022",
           "risk": "High risk",
           "fg": "#C62828",
@@ -96,7 +96,7 @@ export const SAMPLE = {
           "isHeader": false,
           "isRow": true,
           "initial": "P",
-          "name": "PayNest",
+          "name": "Sample Wallet",
           "sub": "Wallet · last used 2021",
           "risk": "High risk",
           "fg": "#C62828",
@@ -111,7 +111,7 @@ export const SAMPLE = {
           "isHeader": false,
           "isRow": true,
           "initial": "T",
-          "name": "TradeLeaf",
+          "name": "Sample Broker",
           "sub": "Broker · last used 2023",
           "risk": "Medium",
           "fg": "#8A5A00",
@@ -126,7 +126,7 @@ export const SAMPLE = {
           "isHeader": false,
           "isRow": true,
           "initial": "W",
-          "name": "WorkNook",
+          "name": "Sample Workspace",
           "sub": "Co-working · last used 2023",
           "risk": "Medium",
           "fg": "#8A5A00",
@@ -147,7 +147,7 @@ export const SAMPLE = {
           "isHeader": false,
           "isRow": true,
           "initial": "H",
-          "name": "Horizon Bank",
+          "name": "Sample Bank",
           "sub": "Law requires records · active",
           "risk": "Must keep",
           "fg": "#5B6475",
@@ -167,24 +167,24 @@ export const SAMPLE = {
     "phone": {
       "aliases": [
         {
-          "initial": "T",
-          "name": "TicketLy",
-          "addr": "riya.ticketly@alias.example.com",
+          "initial": "S",
+          "name": "Sample Tickets",
+          "addr": "riya.sample-tickets@alias.example.com",
           "status": "May have leaked",
           "fg": "#C62828",
           "bg": "#FDECEC"
         },
         {
-          "initial": "Q",
-          "name": "QuickBite",
-          "addr": "riya.quickbite@alias.example.com",
+          "initial": "S",
+          "name": "Sample Food",
+          "addr": "riya.sample-food@alias.example.com",
           "status": "Watch",
           "fg": "#8A5A00",
           "bg": "#FFF3D6"
         },
         {
-          "initial": "F",
-          "name": "FitTrack Pro",
+          "initial": "S",
+          "name": "Sample Fitness",
           "addr": "riya.fittrack@alias.example.com",
           "status": "Clean",
           "fg": "#14733F",
@@ -192,8 +192,8 @@ export const SAMPLE = {
         },
         {
           "initial": "S",
-          "name": "ShopHive",
-          "addr": "riya.shophive@alias.example.com",
+          "name": "Sample Shop",
+          "addr": "riya.sample-shop@alias.example.com",
           "status": "Clean",
           "fg": "#14733F",
           "bg": "#E6F4EC"
@@ -208,7 +208,7 @@ export const SAMPLE = {
       "cos": [
         {
           "rank": "1",
-          "name": "ShopHive",
+          "name": "Sample Shop",
           "sub": "Replies in 3 days · 41 requests",
           "rate": "94%",
           "pct": "94%",
@@ -217,7 +217,7 @@ export const SAMPLE = {
         },
         {
           "rank": "2",
-          "name": "PayNest",
+          "name": "Sample Wallet",
           "sub": "Replies in 6 days · 28 requests",
           "rate": "88%",
           "pct": "88%",
@@ -226,7 +226,7 @@ export const SAMPLE = {
         },
         {
           "rank": "3",
-          "name": "TradeLeaf",
+          "name": "Sample Broker",
           "sub": "Replies in 12 days · 19 requests",
           "rate": "61%",
           "pct": "61%",
@@ -235,7 +235,7 @@ export const SAMPLE = {
         },
         {
           "rank": "4",
-          "name": "WorkNook",
+          "name": "Sample Workspace",
           "sub": "Replies in 19 days · 14 requests",
           "rate": "43%",
           "pct": "43%",
@@ -244,7 +244,7 @@ export const SAMPLE = {
         },
         {
           "rank": "5",
-          "name": "QuickCash",
+          "name": "Sample Loan App",
           "sub": "Often no reply · 33 requests",
           "rate": "18%",
           "pct": "18%",
@@ -283,47 +283,17 @@ export const SAMPLE = {
 } as const;
 
 export const SAMPLE_OVERVIEW = {
-  "item": "2.1 (money), 2.3 and 2.4 (risk), 2C (aliases)",
-  "money": {
-    "href": "Money.dc.html",
-    "label": "Money",
-    "num": "₹11,400",
-    "sub": "leaking per year",
-    "color": "#0B1220",
-    "bar": false
+  "item": "2.1 (amounts), 2.3 and 2.4 (documents), 2C (aliases)",
+  "alias": {
+    "title": "Sample Tickets may have shared your email",
+    "sub": "Its alias got 3 spam emails",
+    "cta": "View",
+    "d": "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"
   },
-  "risk": {
-    "href": "KYC.dc.html",
-    "label": "Risk",
-    "num": "8",
-    "sub": "likely hold your Aadhaar",
-    "color": "#C62828",
-    "bar": false
-  },
-  "actions": [
-    {
-      "title": "Cancel MindfulMe",
-      "sub": "₹3,599 renews Dec 4 · looks unused",
-      "cta": "Cancel",
-      "d": "M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14.5h.01"
-    },
-    {
-      "title": "Remove your Aadhaar",
-      "sub": "4 inactive companies likely hold it",
-      "cta": "Review",
-      "d": "M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"
-    },
-    {
-      "title": "TicketLy may have shared your email",
-      "sub": "Its alias got 3 spam emails",
-      "cta": "View",
-      "d": "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"
-    }
-  ],
   "subscriptions": [
     {
-      "initial": "M",
-      "name": "MindfulMe",
+      "initial": "S",
+      "name": "Sample Meditation",
       "renews": "Dec 4 · yearly",
       "status": "Looks unused",
       "price": "₹3,599",
@@ -331,8 +301,8 @@ export const SAMPLE_OVERVIEW = {
       "fg": "#8A5A00"
     },
     {
-      "initial": "L",
-      "name": "LinguaGo",
+      "initial": "S",
+      "name": "Sample Language App",
       "renews": "UPI autopay · monthly",
       "status": "Looks unused",
       "price": "₹799",
@@ -341,7 +311,7 @@ export const SAMPLE_OVERVIEW = {
     },
     {
       "initial": "S",
-      "name": "StreamBox",
+      "name": "Sample Streaming",
       "renews": "Nov 29 · monthly",
       "status": "In use",
       "price": "₹299",
@@ -349,8 +319,8 @@ export const SAMPLE_OVERVIEW = {
       "fg": "#14733F"
     },
     {
-      "initial": "C",
-      "name": "CloudVault",
+      "initial": "S",
+      "name": "Sample Cloud",
       "renews": "Jan 12 · yearly",
       "status": "Looks unused",
       "price": "₹1,900",
@@ -358,8 +328,8 @@ export const SAMPLE_OVERVIEW = {
       "fg": "#8A5A00"
     },
     {
-      "initial": "F",
-      "name": "FitTrack Pro",
+      "initial": "S",
+      "name": "Sample Fitness",
       "renews": "Feb 2 · yearly",
       "status": "In use",
       "price": "₹2,400",

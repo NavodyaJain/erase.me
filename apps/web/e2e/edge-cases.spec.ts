@@ -150,7 +150,7 @@ test('when real sending is not available, send says so and the request stays uns
 
 test('signing out leaves no personal data on the device, and the offline page still works', async ({ page, context }) => {
   await toOverview(page);
-  await expect(page.getByText('E2E Bank', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'E2E Bank', exact: true })).toBeVisible();
   // Something to clear: the worker's own shell cache (waited for, so it cannot be written after the clear), a stored key,
   // and a planted cache entry holding personal text.
   await page.evaluate(async () => {

@@ -87,9 +87,9 @@ function values(board) {
 const home = boardValues(readBoard('Home').script);
 const desk = boardValues(readBoard('Desktop').script);
 const overview = {
-  item: '2.1 (money), 2.3 and 2.4 (risk), 2C (aliases)',
-  money: home.tiles[1], risk: home.tiles[2],
-  actions: home.actions.filter((a) => a.cta !== 'Approve').map((a) => ({ title: a.title, sub: a.sub, cta: a.cta, d: a.d })),
+  item: '2.1 (amounts), 2.3 and 2.4 (documents), 2C (aliases)',
+  // Only the alias action: the other things to do are worked out from real companies.
+  alias: (({ title, sub, cta, d }) => ({ title, sub, cta, d }))(home.actions.at(-1)),
   subscriptions: desk.subs,
   documents: desk.docs,
 };

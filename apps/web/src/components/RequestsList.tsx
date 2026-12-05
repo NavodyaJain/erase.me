@@ -200,7 +200,10 @@ export function RequestsList() {
                       <Link id={`name-${r.id}`} className="request-name" href={`/requests/${r.id}`}>
                         {r.company.name}
                       </Link>
-                      <span className="request-latest">{rowNote(r)}</span>
+                      <span className="request-latest">
+                        <span>{rowNote(r)}</span>
+                        <span className="request-contact">{r.contactFound ? copy.overview.company.contactFound : copy.overview.company.noContact}</span>
+                      </span>
                       <span className="request-progress">
                         <Progress item={r} />
                       </span>
