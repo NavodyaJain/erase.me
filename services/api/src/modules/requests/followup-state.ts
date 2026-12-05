@@ -1,7 +1,7 @@
 import { hashDraft } from './draft-hash.js';
 import { explainFindings, findSafetyIssues, type SafetyFinding } from './draft-safety.js';
 import { FOLLOWUP_WORDING } from './followup-template.js';
-import { approvalBlocker, companyBlockers, destinationOf, type Blocker } from './request-guards.js';
+import { approvalBlocker, companyBlockers, destinationOf, stopsFormRecord, type Blocker } from './request-guards.js';
 import type { CompanyContext, DraftRow, FollowupRow, RequestRow } from './requests.repository.js';
 import type { SenderChoice } from './sender.js';
 
@@ -124,7 +124,8 @@ export function summariseFollowup(i: FollowupSummaryInput): FollowupSummary {
     ...extra,
   ];
 
-  const draftReady = (state === 'drafted' || state === 'approved') && blockers.length === 0;
+  // A web-form follow-up is the person's own act: an unchecked or old contact does not stop them recording it.
+  const draftReady = (state === 'drafted' || state === 'approved') && blockers.every((b) => isForm && !stopsFormRecord(b.code));
   return {
     state,
     dueAt: state === 'none' && ctx.userCompanyStatus === 'not_mine' ? null : dueAt,

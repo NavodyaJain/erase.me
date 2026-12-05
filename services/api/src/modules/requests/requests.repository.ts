@@ -384,6 +384,30 @@ function methods(x: Executor) {
       };
     },
 
+    /** The latest message from the company's domain not yet set aside by the person. Ids, a time and a domain only. */
+    async possibleReply(requestId: string): Promise<{ receivedAt: Date; senderDomain: string | null } | null> {
+      const result = await x.execute<{ received_at: Date; sender_domain: string | null }>(sql`
+        SELECT p.received_at, p.sender_domain FROM request_replies p
+         WHERE p.request_id = ${requestId} AND NOT p.automatic
+           AND p.created_at > COALESCE((SELECT max(e.created_at) FROM request_events e WHERE e.request_id = ${requestId} AND e.type = 'reply_dismissed'), '-infinity'::timestamptz)
+         ORDER BY p.received_at DESC LIMIT 1`);
+      const row = result.rows[0];
+      return row ? { receivedAt: new Date(row.received_at), senderDomain: row.sender_domain } : null;
+    },
+
+    /** Which of a person's web-form requests have such a message. */
+    async possibleReplyRequests(userId: string): Promise<string[]> {
+      const result = await x.execute<{ id: string }>(sql`
+        SELECT DISTINCT r.id FROM requests r JOIN request_replies p ON p.request_id = r.id AND NOT p.automatic
+         WHERE r.user_id = ${userId} AND r.channel = 'web_form'
+           AND p.created_at > COALESCE((SELECT max(e.created_at) FROM request_events e WHERE e.request_id = r.id AND e.type = 'reply_dismissed'), '-infinity'::timestamptz)`);
+      return result.rows.map((row) => row.id);
+    },
+
+    async markReplyConfirmed(requestId: string, firstAt: Date): Promise<void> {
+      await x.update(requests).set({ status: 'reply_received', firstReplyAt: firstAt, updatedAt: sql`now()` }).where(eq(requests.id, requestId));
+    },
+
     async latestDraft(requestId: string): Promise<DraftRow | undefined> {
       const [row] = await x
         .select(draftColumns)

@@ -356,7 +356,7 @@ export const copy = {
     unknownCheck: 'Check your Sent folder before trying again.',
     submitTitle: 'Submitted it yourself?',
     submitHelp: 'After you paste this exact draft into the company’s form, mark it as submitted. Nothing is sent from here.',
-    submitAction: 'Mark as submitted',
+    submitAction: 'I submitted this',
     submitChanged: 'The draft changed. Copy the latest version before marking it as submitted.',
     submittedOn: (d: string) => `You marked it as submitted ${d}`,
     closeTrackedBody: 'Closing ends tracking for this request. You can draft another request later.',
@@ -373,7 +373,7 @@ export const copy = {
     automaticAside: (n: number, alsoReply: boolean) =>
       `${n === 1 ? 'An automatic reply was' : `${n} automatic replies were`} ${alsoReply ? 'also ' : ''}found, such as an out-of-office notice. It does not count as an answer.`,
     otherDomain: 'The first reply came from a domain other than the company’s. Check who sent it before you rely on it.',
-    webForm: 'Replies to a web form are not checked. When you hear back, record the answer below.',
+    webForm: 'A form leaves no mail thread. Erase.me looks for mail from the company’s domain, from its headers only, and asks you whether it is a reply.',
   },
 
   outcome: {
@@ -407,6 +407,25 @@ export const copy = {
     sentOn: (d: string) => `Follow-up sent ${d}.`,
     submittedOn: (d: string) => `You marked the follow-up as submitted ${d}.`,
     formBody: 'Copy the follow-up, paste it into the company’s form, then mark it as submitted. Nothing is sent from here.',
+  },
+
+  form: {
+    status: 'Submitted by you (form)',
+    possibleTitle: (company: string) => `Possible reply from ${company}`,
+    possibleBody: (day: string, domain: string) => `A message from ${domain} arrived on ${day}. Erase.me has not read it. Open it in Gmail, then say whether it answers your request.`,
+    yes: 'Yes, it is a reply',
+    no: 'No, it is not',
+    reminderTitle: '30 days since you submitted',
+    reminderBody: (company: string) => `No reply from ${company} is confirmed. Check your inbox, or prepare a follow-up.`,
+    onContactTitle: 'Submitted it on their page?',
+    onContactBody: 'This is your draft. If you filled in the form with it, record that here. Nothing is sent by Erase.me.',
+    notReady: 'The draft has a line to finish first.',
+    openDraft: 'Open the draft',
+    submittedOn: (day: string) => `You submitted this on ${day}.`,
+    nextPossible: (company: string) => `Possible reply from ${company}`,
+    nextPossibleBody: 'Say whether it answers your request.',
+    nextReminder: (company: string) => `30 days since you submitted to ${company}`,
+    nextReminderBody: 'No reply is confirmed yet.',
   },
 
   tracker: {
@@ -552,6 +571,7 @@ export const copy = {
       followup_approved: 'You approved the follow-up',
       followup_sent: 'Follow-up sent',
       submitted: 'Marked as submitted',
+      reply_dismissed: 'You said a message was not a reply',
     },
     scanStatus: { queued: 'Waiting to scan', running: 'Scanning', done: 'Scan finished', failed: 'Scan did not finish' },
     inboxStatus: { connected: 'Connected', disconnected: 'Disconnected', error: 'Needs reconnecting' },

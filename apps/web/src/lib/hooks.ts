@@ -315,3 +315,15 @@ export function useApproveAndSendFollowup() {
   };
 }
 
+
+/** The person's answer to "is this a reply?". Then everything that shows the request is read again. */
+export function useAnswerPossibleReply(id: string) {
+  const api = useApi();
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: (isReply: boolean) => api.requests.answerPossibleReply(id, isReply),
+    onSettled: () => {
+      for (const key of ['request', 'requests']) void queries.invalidateQueries({ queryKey: [key] });
+    },
+  });
+}

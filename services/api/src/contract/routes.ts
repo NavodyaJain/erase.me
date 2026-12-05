@@ -8,6 +8,7 @@ import {
   ApproveBody,
   CallbackQuery,
   CompanyList,
+  PossibleReplyBody,
   ExcludedCompanyResponse,
   CompanyParams,
   CompanyResponse,
@@ -147,6 +148,8 @@ const requestViewExample = {
   replies: { count: 0, automaticCount: 0, firstAt: null, lastAt: null, senderMatch: null },
   outcome: null,
   canSetOutcome: false,
+  possibleReply: null,
+  reminderDue: false,
   canMarkSubmitted: false,
   followup: { state: 'none', dueAt: null, remaining: 1, sequence: null, sentAt: null, draft: null, approved: false, canCreate: false, canSend: false, canMarkSubmitted: false, blockers: [] },
 };
@@ -528,7 +531,7 @@ export const operations: OperationDoc[] = [
       200: {
         description: 'Requests, most recently changed first',
         schema: RequestList,
-        example: { requests: [{ id: exId('request'), status: 'drafted', company: { name: 'Sample Shop', mustKeep: false }, contactFound: true, channel: 'email', outcome: null, createdAt: T1, updatedAt: T1, sentAt: null, dueAt: null, replies: { count: 0, automaticCount: 0 }, followup: { state: 'none', canCreate: false } }] },
+        example: { requests: [{ id: exId('request'), status: 'drafted', company: { name: 'Sample Shop', mustKeep: false }, contactFound: true, channel: 'email', outcome: null, createdAt: T1, updatedAt: T1, sentAt: null, dueAt: null, replies: { count: 0, automaticCount: 0 }, followup: { state: 'none', canCreate: false }, possibleReply: false, reminderDue: false }] },
       },
     },
   },
@@ -586,6 +589,24 @@ export const operations: OperationDoc[] = [
       404: { description: 'No such request for this user', problems: [NOT_FOUND] },
       409: { description: 'Not approvable now', problems: [DRAFT_CHANGED, MUST_KEEP, KEPT, NO_CONTACT, USE_FORM, prob('invalid_transition', 'This request cannot move to that state', 'A request that is closed cannot become approved.')] },
       422: { description: 'The draft cannot be used yet', problems: [DRAFT_UNSAFE] },
+    },
+  },
+  {
+    operationId: 'answerPossibleReply',
+    method: 'post',
+    path: '/v1/requests/:id/possible-reply',
+    tag: 'Requests',
+    summary: 'Say whether a message is a reply to a web-form request',
+    description:
+      'A web form leaves no mail thread, so a message from the company domain received after submitting is only possible. `isReply: true` moves the request to reply received, as the person’s own word. `false` sets it aside. Message headers only.',
+    auth: true,
+    params: RequestParams,
+    body: PossibleReplyBody,
+    bodyExample: { isReply: true },
+    responses: {
+      200: { description: 'The request', schema: RequestView, example: requestViewExample },
+      404: { description: 'No such request for this user', problems: [NOT_FOUND] },
+      409: { description: 'Nothing is waiting to be answered', problems: [prob('invalid_transition', 'There is no possible reply to answer', 'Reload the request: it may already be answered.')] },
     },
   },
   {

@@ -15,7 +15,8 @@ export type RequestEventType =
   | 'followup_drafted'
   | 'followup_approved'
   | 'followup_sent'
-  | 'submitted';
+  | 'submitted'
+  | 'reply_dismissed';
 
 /**
  * The request state machine (PRD F7), in one place.

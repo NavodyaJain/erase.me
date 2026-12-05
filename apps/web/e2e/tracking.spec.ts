@@ -201,7 +201,7 @@ test('a web-form request: copy the draft, mark it as submitted, and nothing is s
   expect(calls).toEqual(['submitted']);
   // The API recorded a submission and no send, and there is no Gmail thread to check.
   expect((await personData(page.request, { email: FIRST_EMAIL })).deliveries).toEqual(['submitted']);
-  expect(await runJob(page.request, 'poll-replies')).toMatchObject({ checked: 0 });
+  expect(await runJob(page.request, 'poll-replies')).toMatchObject({ checked: 1, newReplies: 0, replied: 0 }); // the inbox is searched by domain; nothing from this company
 });
 
 test('sending from the request page confirms it there, and the list, request and review pages link to each other', async ({ page }) => {

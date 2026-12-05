@@ -309,6 +309,8 @@ export const RequestListItem = component(
     status: z.enum(REQUEST_STATUSES),
     company: z.object({ name: z.string(), mustKeep: z.boolean() }),
     contactFound: z.boolean().describe('The company has a grievance contact on file'),
+    possibleReply: z.boolean().describe('Web form only: a message from the company domain waits for the person to confirm it'),
+    reminderDue: z.boolean().describe('Web form only: 30 days since submitting with no confirmed reply'),
     channel: z.enum(REQUEST_CHANNELS).describe('`email`: sent from the person’s Gmail. `web_form`: the person pasted it into the company’s web form.'),
     outcome: z.enum(OUTCOME_VALUES).nullable().describe('What the person reported (never inferred). `no_answer_yet` while waiting. Null before the request is sent.'),
     createdAt: isoDateTime,
@@ -400,6 +402,8 @@ export const RequestView = component(
       })
       .nullable()
       .describe('What the person reports the company answered. Never inferred from a reply. `no_answer_yet` while waiting. Null before the request is sent, and after it bounced.'),
+    possibleReply: z.object({ receivedAt: isoDateTime, senderDomain: z.string().nullable() }).nullable().describe('Web form only: a message from the company domain waiting for the person to confirm, from headers'),
+    reminderDue: z.boolean().describe('Web form only: 30 days since submitting with no confirmed reply'),
     canSetOutcome: z.boolean().describe('True once the request is sent'),
     canMarkSubmitted: z.boolean().describe('True for a web-form request whose draft is ready: the person can say they pasted it into the form'),
     followup: z
@@ -459,6 +463,7 @@ export const ApproveBody = z.object({ draftHash: draftHash.describe('The hash of
 export const OutcomeBody = z
   .object({ outcome: z.enum(OUTCOME_VALUES).describe('What the company answered, as the person reports it. `no_answer_yet` takes it back.') })
   .strict();
+export const PossibleReplyBody = component('PossibleReplyBody', z.object({ isReply: z.boolean() }));
 export const SubmittedBody = z
   .object({ draftHash: draftHash.describe('The hash of the version the person copied into the form. If it is no longer the latest the call is refused (409 `draft_changed`).') })
   .strict();

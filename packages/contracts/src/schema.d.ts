@@ -528,6 +528,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/requests/{id}/possible-reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say whether a message is a reply to a web-form request
+         * @description A web form leaves no mail thread, so a message from the company domain received after submitting is only possible. `isReply: true` moves the request to reply received, as the person’s own word. `false` sets it aside. Message headers only.
+         */
+        post: operations["answerPossibleReply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/requests/{id}/send": {
         parameters: {
             query?: never;
@@ -756,6 +776,9 @@ export interface components {
             /** @description Send this in the `x-csrf-token` header on every POST, PUT, PATCH and DELETE */
             csrfToken: string;
         };
+        PossibleReplyBody: {
+            isReply: boolean;
+        };
         /** @description RFC 9457 problem details. Some codes add fields: `use_form` adds `formUrl` and `selfServeUrl` (see ProblemUseForm), `draft_unsafe` adds `findings` (ProblemDraftUnsafe), `validation_failed` adds `errors` (ProblemValidation). */
         Problem: {
             /** @description `urn:erase:problem:<code>` */
@@ -855,6 +878,10 @@ export interface components {
             };
             /** @description The company has a grievance contact on file */
             contactFound: boolean;
+            /** @description Web form only: a message from the company domain waits for the person to confirm it */
+            possibleReply: boolean;
+            /** @description Web form only: 30 days since submitting with no confirmed reply */
+            reminderDue: boolean;
             /**
              * @description `email`: sent from the person’s Gmail. `web_form`: the person pasted it into the company’s web form.
              * @enum {string}
@@ -952,7 +979,7 @@ export interface components {
             approved: boolean;
             events: {
                 /** @enum {string} */
-                type: "drafted" | "edited" | "approved" | "sent" | "bounced" | "reply_label" | "followup_drafted" | "closed" | "reply_received" | "outcome_set" | "followup_approved" | "followup_sent" | "submitted";
+                type: "drafted" | "edited" | "approved" | "sent" | "bounced" | "reply_label" | "followup_drafted" | "closed" | "reply_received" | "outcome_set" | "followup_approved" | "followup_sent" | "submitted" | "reply_dismissed";
                 /** @enum {string} */
                 actor: "user" | "system" | "admin";
                 /**
@@ -994,6 +1021,17 @@ export interface components {
                 setByUser: boolean;
                 at: string | null;
             } | null;
+            /** @description Web form only: a message from the company domain waiting for the person to confirm, from headers */
+            possibleReply: {
+                /**
+                 * Format: date-time
+                 * @description UTC timestamp, ISO 8601
+                 */
+                receivedAt: string;
+                senderDomain: string | null;
+            } | null;
+            /** @description Web form only: 30 days since submitting with no confirmed reply */
+            reminderDue: boolean;
             /** @description True once the request is sent */
             canSetOutcome: boolean;
             /** @description True for a web-form request whose draft is ready: the person can say they pasted it into the form */
@@ -2316,7 +2354,9 @@ export interface operations {
                      *           "followup": {
                      *             "state": "none",
                      *             "canCreate": false
-                     *           }
+                     *           },
+                     *           "possibleReply": false,
+                     *           "reminderDue": false
                      *         }
                      *       ]
                      *     }
@@ -2527,6 +2567,8 @@ export interface operations {
                      *       },
                      *       "outcome": null,
                      *       "canSetOutcome": false,
+                     *       "possibleReply": null,
+                     *       "reminderDue": false,
                      *       "canMarkSubmitted": false,
                      *       "followup": {
                      *         "state": "none",
@@ -2673,6 +2715,8 @@ export interface operations {
                      *       },
                      *       "outcome": null,
                      *       "canSetOutcome": false,
+                     *       "possibleReply": null,
+                     *       "reminderDue": false,
                      *       "canMarkSubmitted": false,
                      *       "followup": {
                      *         "state": "none",
@@ -2833,6 +2877,8 @@ export interface operations {
                      *       },
                      *       "outcome": null,
                      *       "canSetOutcome": false,
+                     *       "possibleReply": null,
+                     *       "reminderDue": false,
                      *       "canMarkSubmitted": false,
                      *       "followup": {
                      *         "state": "none",
@@ -3000,6 +3046,8 @@ export interface operations {
                      *       },
                      *       "outcome": null,
                      *       "canSetOutcome": false,
+                     *       "possibleReply": null,
+                     *       "reminderDue": false,
                      *       "canMarkSubmitted": false,
                      *       "followup": {
                      *         "state": "none",
@@ -3173,6 +3221,8 @@ export interface operations {
                      *         "at": null
                      *       },
                      *       "canSetOutcome": true,
+                     *       "possibleReply": null,
+                     *       "reminderDue": false,
                      *       "canMarkSubmitted": false,
                      *       "followup": {
                      *         "state": "drafted",
@@ -3365,6 +3415,8 @@ export interface operations {
                      *         "at": null
                      *       },
                      *       "canSetOutcome": true,
+                     *       "possibleReply": null,
+                     *       "reminderDue": false,
                      *       "canMarkSubmitted": false,
                      *       "followup": {
                      *         "state": "approved",
@@ -3562,6 +3614,8 @@ export interface operations {
                      *         "at": null
                      *       },
                      *       "canSetOutcome": true,
+                     *       "possibleReply": null,
+                     *       "reminderDue": false,
                      *       "canMarkSubmitted": false,
                      *       "followup": {
                      *         "state": "drafted",
@@ -3881,6 +3935,8 @@ export interface operations {
                      *         "at": null
                      *       },
                      *       "canSetOutcome": true,
+                     *       "possibleReply": null,
+                     *       "reminderDue": false,
                      *       "canMarkSubmitted": false,
                      *       "followup": {
                      *         "state": "submitted",
@@ -4087,6 +4143,8 @@ export interface operations {
                      *         "at": "2026-11-22T10:00:00.000Z"
                      *       },
                      *       "canSetOutcome": true,
+                     *       "possibleReply": null,
+                     *       "reminderDue": false,
                      *       "canMarkSubmitted": false,
                      *       "followup": {
                      *         "state": "none",
@@ -4143,6 +4201,170 @@ export interface operations {
                 };
             };
             /** @description There is no outcome to report for this request yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    answerPossibleReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed ULID (`req_` followed by 26 characters) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "isReply": true
+                 *     }
+                 */
+                "application/json": {
+                    isReply: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The request */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "request": {
+                     *         "id": "req_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *         "status": "drafted",
+                     *         "channel": "email",
+                     *         "createdAt": "2026-11-22T10:00:00.000Z",
+                     *         "updatedAt": "2026-11-22T10:00:00.000Z",
+                     *         "sentAt": null,
+                     *         "dueAt": null
+                     *       },
+                     *       "company": {
+                     *         "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *         "name": "Sample Shop",
+                     *         "mustKeep": false,
+                     *         "kept": false,
+                     *         "selfServeUrl": "https://example.com/account/delete"
+                     *       },
+                     *       "contact": {
+                     *         "channel": "email",
+                     *         "formUrl": null,
+                     *         "sourceUrl": "https://example.com/privacy",
+                     *         "foundOn": "2026-01-01",
+                     *         "reviewed": true,
+                     *         "dueForCheck": false
+                     *       },
+                     *       "useForm": false,
+                     *       "draft": {
+                     *         "version": 1,
+                     *         "to": "grievance@example.com",
+                     *         "subject": "Request to erase my personal data",
+                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\n[OPEN: statute citation and commencement date pending verification. To verify: Section 12(3) (erasure) and Section 11(1) (summary of data held) of the Digital Personal Data Protection Act, 2023; rights provisions to commence about 13 May 2027 (18 months from 13 November 2025). Replace this paragraph with the verified wording before approving.]\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
+                     *         "hash": "bd1846c2691753b07d2be225d203cb429652d079f9611c873d5680d6dc69d349",
+                     *         "createdBy": "template",
+                     *         "createdAt": "2026-11-22T10:00:00.000Z"
+                     *       },
+                     *       "approved": false,
+                     *       "events": [
+                     *         {
+                     *           "type": "drafted",
+                     *           "actor": "system",
+                     *           "at": "2026-11-22T10:00:00.000Z",
+                     *           "payload": {
+                     *             "version": 1,
+                     *             "createdBy": "template"
+                     *           }
+                     *         }
+                     *       ],
+                     *       "canSend": false,
+                     *       "blockers": [
+                     *         {
+                     *           "code": "draft_unsafe",
+                     *           "message": "The text still has an [OPEN] placeholder. Replace it with the wording you want to send, or remove the line.",
+                     *           "findings": [
+                     *             "open_placeholder"
+                     *           ]
+                     *         }
+                     *       ],
+                     *       "replies": {
+                     *         "count": 0,
+                     *         "automaticCount": 0,
+                     *         "firstAt": null,
+                     *         "lastAt": null,
+                     *         "senderMatch": null
+                     *       },
+                     *       "outcome": null,
+                     *       "canSetOutcome": false,
+                     *       "possibleReply": null,
+                     *       "reminderDue": false,
+                     *       "canMarkSubmitted": false,
+                     *       "followup": {
+                     *         "state": "none",
+                     *         "dueAt": null,
+                     *         "remaining": 1,
+                     *         "sequence": null,
+                     *         "sentAt": null,
+                     *         "draft": null,
+                     *         "approved": false,
+                     *         "canCreate": false,
+                     *         "canSend": false,
+                     *         "canMarkSubmitted": false,
+                     *         "blockers": []
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["RequestView"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or wrong CSRF token, a request from another origin, or deletion pending */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such request for this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Nothing is waiting to be answered */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -4381,6 +4603,8 @@ export interface operations {
                      *         "at": null
                      *       },
                      *       "canSetOutcome": true,
+                     *       "possibleReply": null,
+                     *       "reminderDue": false,
                      *       "canMarkSubmitted": false,
                      *       "followup": {
                      *         "state": "none",

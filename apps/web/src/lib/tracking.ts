@@ -18,7 +18,7 @@ export const hasFollowupDraft = (r: RequestListItem): boolean => r.followup.stat
 
 /** Something only the person can move on: a draft to approve, a reply to read, more information asked for, or a follow-up. */
 export const needsYou = (r: RequestListItem): boolean =>
-  isUnsent(r.status) || r.status === 'reply_received' || r.status === 'replied_info_requested' || hasFollowupDraft(r) || r.followup.canCreate;
+  isUnsent(r.status) || Boolean(r.possibleReply) || Boolean(r.reminderDue) || r.status === 'reply_received' || r.status === 'replied_info_requested' || hasFollowupDraft(r) || r.followup.canCreate;
 
 export type Filter = 'all' | 'needs_you' | 'waiting' | 'erased';
 
@@ -54,6 +54,8 @@ export type NextAction =
   | { kind: 'replies'; count: number; company: string; href: string }
   | { kind: 'more_info'; count: number; company: string; href: string }
   | { kind: 'followup_due'; count: number; company: string; href: string }
+  | { kind: 'possible_reply'; count: number; company: string; href: string }
+  | { kind: 'form_reminder'; count: number; company: string; href: string }
   | { kind: 'connect'; href: string }
   | { kind: 'choose'; href: string };
 
@@ -64,7 +66,7 @@ export type NextAction =
 export function nextActions(input: { inboxes: Inbox[]; requests: RequestListItem[]; companies: number }): NextAction[] {
   const { inboxes, requests, companies } = input;
   const out: NextAction[] = [];
-  const group = (kind: 'followup_drafts' | 'replies' | 'more_info' | 'followup_due', list: RequestListItem[]) => {
+  const group = (kind: 'followup_drafts' | 'replies' | 'more_info' | 'followup_due' | 'possible_reply' | 'form_reminder', list: RequestListItem[]) => {
     const first = list[0];
     if (first) out.push({ kind, count: list.length, company: first.company.name, href: list.length === 1 ? `/requests/${first.id}` : '/requests' });
   };
@@ -76,10 +78,13 @@ export function nextActions(input: { inboxes: Inbox[]; requests: RequestListItem
   if (drafts) out.push({ kind: 'drafts', count: drafts, href: '/requests/review' });
   group('followup_drafts', requests.filter(hasFollowupDraft));
 
+  group('possible_reply', requests.filter((r) => r.possibleReply));
   group('replies', requests.filter((r) => r.status === 'reply_received'));
   group('more_info', requests.filter((r) => r.status === 'replied_info_requested'));
 
-  group('followup_due', requests.filter((r) => r.followup.canCreate));
+  // A form's 30 days are said as such, once: not again as a follow-up due.
+  group('form_reminder', requests.filter((r) => r.reminderDue && !r.possibleReply));
+  group('followup_due', requests.filter((r) => r.followup.canCreate && !r.reminderDue));
 
   if (inboxes.every((i) => i.status === 'disconnected')) out.push({ kind: 'connect', href: '/connect' });
   else if (companies > 0 && drafts === 0) out.push({ kind: 'choose', href: '/overview' });

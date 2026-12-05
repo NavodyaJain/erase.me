@@ -55,6 +55,8 @@ export const REQUEST_EVENT_TYPES = [
   'followup_approved',
   'followup_sent',
   'submitted',
+  // The person said a possible reply to a web-form request was not one.
+  'reply_dismissed',
 ] as const;
 export const ACTOR_TYPES = ['user', 'system', 'admin'] as const;
 export const REPLY_LABELS = ['deleted', 'info_requested', 'refused', 'other'] as const;

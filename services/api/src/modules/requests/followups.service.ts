@@ -5,7 +5,7 @@ import { hashDraft, isDraftHash } from './draft-hash.js';
 import { explainFindings, findSafetyIssues, ID_FINDINGS } from './draft-safety.js';
 import { contactChangedBlocker, followupDraftBlockers, followupDueAt, isWaitingForAnswer, REAL_FOLLOWUP_BLOCKED, type FollowupSettings } from './followup-state.js';
 import { renderFollowup } from './followup-template.js';
-import { companyBlockers, throwBlocker, titleFor, type Blocker } from './request-guards.js';
+import { companyBlockers, stopsFormRecord, throwBlocker, titleFor, type Blocker } from './request-guards.js';
 import type { ClaimRow, CompanyContext, DraftRow, FollowupRow, RequestRow, RequestsRepository, RequestsTx } from './requests.repository.js';
 import { SenderOutcomeUnknownError, SenderRejectedError, type SenderChoice, type SentMessage } from './sender.js';
 import { assertTransition, eventFor } from './state-machine.js';
@@ -241,7 +241,7 @@ export class FollowupsService {
       const latest = await tx.latestFollowupDraft(followup.id);
       if (!latest) throw Problems.notFound();
       if (!isDraftHash(draftHash) || draftHash !== latest.draftHash) throw new AppError(409, 'draft_changed', 'The draft changed', 'The text you copied is not the latest version. Copy the latest follow-up before you say you submitted it.');
-      const blocker = followupDraftBlockers(ctx, req.channel, firstDraft.toEmail, latest, this.now())[0];
+      const blocker = followupDraftBlockers(ctx, req.channel, firstDraft.toEmail, latest, this.now()).find((b) => stopsFormRecord(b.code));
       if (blocker) throwBlocker(blocker);
       if (!(await tx.hasFollowupApproval(req.id, latest.draftHash, latest.createdAt))) {
         await tx.insertEvent({ requestId: req.id, type: 'followup_approved', actorType: 'user', actorId: userId, draftHash: latest.draftHash, payload: { sequence: followup.sequence, version: latest.version, forForm: true } });
