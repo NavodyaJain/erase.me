@@ -64,13 +64,13 @@ async function created(a: Actor, o: SeedOptions = {}) {
   return { ...c, id: result.requestId, outcome: result.outcome };
 }
 
-/** Removes the unresolved [OPEN] line (the owner's job once the citation is verified) so the draft can be used. */
+/** A user's edit of the draft: it has no [OPEN] line now, so the edit adds a courteous line (and drops an [OPEN] line if a test put one there). */
 async function resolved(a: Actor, id: string): Promise<View> {
   const v = (await A.get(a.s, id)).json<View>();
-  const body = v.draft.body
+  const body = `${v.draft.body
     .split('\n')
     .filter((l) => !l.startsWith('[OPEN'))
-    .join('\n');
+    .join('\n')}\nThank you for your help.`;
   const res = await A.edit(a.s, id, v.draft.hash, v.draft.subject, body);
   expect(res.statusCode).toBe(200);
   return res.json<View>();
@@ -372,10 +372,12 @@ describe('POST /v1/requests/:id/submitted: the draft was pasted into the web for
     expect((await A.outcome(a.s, r.id, { outcome: 'needs_more_info' })).json<View>().request.status).toBe('replied_info_requested');
   });
 
-  it('refuses while the unresolved [OPEN] line is still in the draft (422 draft_unsafe), and says so in canMarkSubmitted', async () => {
+  it('refuses while an [OPEN] line is in the draft (422 draft_unsafe), and says so in canMarkSubmitted', async () => {
     const a = await actor(h, 'sub-open');
     const r = await created(a, { contact: 'form' });
-    const v = (await A.get(a.s, r.id)).json<View>();
+    const first = (await A.get(a.s, r.id)).json<View>();
+    expect(first.canMarkSubmitted).toBe(true); // the draft has no [OPEN] line
+    const v = (await A.edit(a.s, r.id, first.draft.hash, first.draft.subject, `${first.draft.body}\n[OPEN: a line still to finish]`)).json<View>();
     expect(v.canMarkSubmitted).toBe(false);
     expect(v.blockers.map((b) => b.code)).toContain('draft_unsafe');
     const res = await A.submitted(a.s, r.id, { draftHash: v.draft.hash });

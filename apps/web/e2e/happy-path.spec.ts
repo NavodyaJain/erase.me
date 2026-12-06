@@ -15,13 +15,14 @@ test('sign in, connect, scan, draft, edit the open line out, approve the exact d
   const id = await firstRequestId(page);
   expect(id).toMatch(/^req_/);
 
-  // The draft still has the [OPEN] line, so it cannot be approved yet. Edit it out.
+  // The draft carries the signed-off statute paragraph and no [OPEN] line. Edit it, as a person would, and save.
   await page.goto(`/requests/${id}`);
-  await expect(page.getByText(copy.requests.placeholderBody)).toBeVisible();
+  await expect(page.getByText(copy.requests.placeholderBody)).toHaveCount(0);
   const message = page.getByLabel(copy.requests.message);
   const withOpenLine = await message.inputValue();
-  expect(withOpenLine).toContain('[OPEN');
-  await message.fill(withOpenLine.replace(/\[OPEN[\s\S]*?(\n\n|$)/, ''));
+  expect(withOpenLine).not.toContain('[OPEN');
+  expect(withOpenLine).toContain('sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023');
+  await message.fill(`${withOpenLine}\n\nThank you for your help.`);
   await page.getByRole('button', { name: copy.requests.save }).click();
   await expect(page.getByText(copy.requests.saved)).toBeVisible();
   await expect(page.getByText(copy.requests.placeholderBody)).toHaveCount(0);

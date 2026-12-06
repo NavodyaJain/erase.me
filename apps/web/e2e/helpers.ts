@@ -52,10 +52,10 @@ export async function firstRequestId(page: Page): Promise<string> {
   return (href ?? '').split('/').pop() ?? '';
 }
 
-/** The draft text without its unfinished [OPEN] paragraph. */
-export const removeOpenLine = (text: string): string => text.replace(/\[OPEN[\s\S]*?(\n\n|$)/, '');
+/** The draft text without an unfinished [OPEN] paragraph (the signed-off draft has none), plus one courteous line, so saving it is a real edit. */
+export const removeOpenLine = (text: string): string => `${text.replace(/\[OPEN[\s\S]*?(\n\n|$)/, '')}\n\nThank you for your help.`;
 
-/** Opens a request's edit page and removes the unfinished [OPEN] paragraph, saving the draft. */
+/** Opens a request's edit page and saves an edit of the draft (any [OPEN] paragraph is removed). */
 export async function resolveOpenLine(page: Page, id: string): Promise<void> {
   await page.goto(`/requests/${id}`);
   const message = page.getByLabel(copy.requests.message);

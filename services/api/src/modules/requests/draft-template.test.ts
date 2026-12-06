@@ -7,6 +7,8 @@ import { BANNED_WORDS, LEGAL_DEMAND_PHRASES } from '../../../test/wording.js';
 
 const input = { userName: 'Asha Rao', userEmail: 'asha@example.test', companyName: 'Sample Shop', signals: ['welcome', 'list_unsubscribe'] };
 const verified = { ...STATUTE_CITATION, verified: true };
+const unverified = { ...STATUTE_CITATION, verified: false };
+const PARAGRAPH = STATUTE_CITATION.paragraph;
 
 describe('renderDraft', () => {
   const d = renderDraft(input);
@@ -85,50 +87,69 @@ describe('renderDraft', () => {
   });
 
   it.each([
-    ['unverified', renderDraft(input)],
+    ['unverified', renderDraft(input, unverified)],
     ['verified', renderDraft(input, verified)],
   ])('passes the banned-word lint and contains no legal-demand language (%s)', (_label, draft) => {
     const text = `${draft.subject}\n${draft.body}`;
     expect(text).not.toMatch(BANNED_WORDS);
-    for (const [label, re] of LEGAL_DEMAND_PHRASES) expect(text, label).not.toMatch(re);
+    // The owner's paragraph quotes the Act's exception ("to comply with a law"); it is checked on its own below.
+    for (const [label, re] of LEGAL_DEMAND_PHRASES) expect(text.replace(PARAGRAPH, ''), label).not.toMatch(re);
     expect(text).not.toContain('!');
     expect(text).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
   });
 
   describe('the statute wording is gated by one flag', () => {
+    it('is signed off, so the default draft carries the paragraph and no [OPEN] line', () => {
+      expect(STATUTE_CITATION.verified).toBe(true);
+      expect(d.body).not.toContain('[OPEN');
+      expect(d.body.split('\n')).toContain(PARAGRAPH);
+      expect(findSafetyIssues(d.subject, d.body)).toEqual([]);
+    });
+
     it('shows one [OPEN] paragraph, and no section number or date anywhere else, while unverified', () => {
-      expect(STATUTE_CITATION.verified).toBe(false);
-      const lines = d.body.split('\n');
+      const open = renderDraft(input, unverified);
+      const lines = open.body.split('\n');
       const marker = lines.filter((l) => l.startsWith('[OPEN'));
       expect(marker).toHaveLength(1);
       expect(marker[0]).toContain('statute citation and commencement date pending verification');
       expect(marker[0]).toContain('Section 12(3)');
       expect(marker[0]).toContain('Section 11(1)');
       const rest = lines.filter((l) => !l.startsWith('[OPEN')).join('\n');
-      expect(rest).not.toMatch(/Section \d|2027|Digital Personal Data|\bAct\b/);
-      expect(findSafetyIssues(d.body)).toEqual(['open_placeholder']);
+      expect(rest).not.toMatch(/[Ss]ection \d|2027|Digital Personal Data|Act/);
+      expect(findSafetyIssues(open.body)).toEqual(['open_placeholder']);
     });
 
-    it('uses the verified sentences, and no marker, once the flag is set', () => {
-      const v = renderDraft(input, verified);
-      expect(v.body).toContain('Section 12(3) of the Digital Personal Data Protection Act, 2023');
-      expect(v.body).toContain('Section 11(1) of the Act');
-      expect(v.body).toContain('notified to come into force in May 2027, so I am making this as a request now');
-      expect(v.body).not.toContain('[OPEN');
-      expect(findSafetyIssues(v.subject, v.body)).toEqual([]);
+    it('states the sections, the staged start and the request as hedged understanding, not as a duty', () => {
+      expect(PARAGRAPH).toContain('sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023');
+      expect(PARAGRAPH).toContain('under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law');
+      expect(PARAGRAPH).toContain('due to take effect in stages, from about May 2027');
+      expect(PARAGRAPH).toContain('I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy');
+      expect(PARAGRAPH).not.toMatch(/(must|required|obliged|shall|violat|breach|penalt|fine)/i);
+      expect(PARAGRAPH).not.toMatch(BANNED_WORDS);
     });
 
-    it('states the commencement as a reason this is a request, not as a duty on the company', () => {
-      const v = renderDraft(input, verified);
-      const sentence = v.body.split('\n').find((l) => l.includes('May 2027')) ?? '';
-      expect(sentence).toMatch(/so I am making this as a request now/);
-      expect(sentence).not.toMatch(/\b(must|required|obliged)\b/i);
+    it('passes every wording rule, apart from quoting the Act’s exception ("to comply with a law")', () => {
+      expect(PARAGRAPH).not.toMatch(BANNED_WORDS);
+      expect(PARAGRAPH).not.toMatch(/\d{4} ?\d{4} ?\d{4}|[A-Z]{5}\d{4}[A-Z]/); // no ID number
+      for (const [label, re] of LEGAL_DEMAND_PHRASES) {
+        if (label === 'compliance language') expect(PARAGRAPH.match(new RegExp(re.source, 'gi'))).toEqual(['comply']);
+        else expect(PARAGRAPH, label).not.toMatch(re);
+      }
+      expect(PARAGRAPH.replace('to comply with a law', '')).not.toMatch(/compl/i);
+    });
+
+    it('is part of the approved draft: the fingerprint changes with it', () => {
+      const withText = renderDraft(input, verified);
+      const without = renderDraft(input, unverified);
+      const to = 'privacy@sample.example';
+      expect(hashDraft({ to, subject: withText.subject, body: withText.body })).not.toBe(hashDraft({ to, subject: without.subject, body: without.body }));
+      expect(hashDraft({ to, subject: withText.subject, body: withText.body.replace(PARAGRAPH, 'Changed.') })).not.toBe(hashDraft({ to, subject: withText.subject, body: withText.body }));
     });
 
     it('gates the date with the citation: a citation set verified is the only way either appears', () => {
-      const partial = renderDraft(input, { ...STATUTE_CITATION, verified: false, erasureLine: 'Section 12(3) is cited here', commencementLine: 'In May 2027 it starts' });
+      const partial = renderDraft(input, { ...STATUTE_CITATION, verified: false, paragraph: 'Section 12(3) is cited here, and in May 2027 it starts' });
       expect(partial.body).not.toContain('Section 12(3) is cited here');
-      expect(partial.body).not.toContain('In May 2027 it starts');
+      expect(partial.body).not.toContain('in May 2027 it starts');
     });
   });
 
@@ -140,7 +161,7 @@ describe('renderDraft', () => {
     expect(form.body.replace('I am submitting this through your web form. Please reply to the email address above.', '')).toBe(
       email.body.replace('I am sending this from the email address above. Please reply to it.', ''),
     );
-    for (const [label, re] of LEGAL_DEMAND_PHRASES) expect(form.body, label).not.toMatch(re);
+    for (const [label, re] of LEGAL_DEMAND_PHRASES) expect(form.body.replace(PARAGRAPH, ''), label).not.toMatch(re);
   });
 
   it('never carries an ID number', () => {

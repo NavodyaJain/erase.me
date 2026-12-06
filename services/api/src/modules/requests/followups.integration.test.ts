@@ -5,6 +5,7 @@ import { actorFactory, type Actor, type SeedOptions } from '../../../test/actors
 import { newId } from '../../common/ids.js';
 import { BANNED_WORDS } from '../../../test/wording.js';
 import { authed, buildHarness, type Harness, type Session } from '../../../test/harness.js';
+import { STATUTE_CITATION } from './draft-citation.js';
 import { FakeGmailSender, SenderOutcomeUnknownError, SenderRejectedError, type OutgoingMessage, type RequestSender, type SentMessage } from './sender.js';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -88,7 +89,8 @@ async function created(a: Actor, o: SeedOptions = {}, harness = h) {
   if (!r?.requestId) throw new Error(`no request created: ${JSON.stringify(r)}`);
   return { ...c, id: r.requestId };
 }
-const resolveOpen = (text: string): string => text.split('\n').filter((l) => !l.startsWith('[OPEN')).join('\n');
+/** A user's edit: the draft carries the signed-off statute paragraph and no [OPEN] line, so the edit adds a courteous line, and drops an [OPEN] line if a test put one there. */
+const resolveOpen = (text: string): string => `${text.split('\n').filter((l) => !l.startsWith('[OPEN')).join('\n')}\nThank you for your help.`;
 
 /** A request sent by email through the API with the fake sender, on the base date. */
 async function sentRequest(a: Actor, o: SeedOptions = {}, harness = h, who = A) {
@@ -178,8 +180,10 @@ describe('when a follow-up is offered', () => {
     expect(draft?.body).not.toMatch(BANNED_WORDS);
     expect(draft?.body).not.toMatch(/deadline|overdue|you must/i);
     expect(draft?.createdBy).toBe('template');
-    // The statute paragraph is behind the same gate as the first request: the [OPEN] line stops approval until resolved.
-    expect(v.followup.blockers).toEqual([expect.objectContaining({ code: 'draft_unsafe', findings: ['open_placeholder'] })]);
+    // It carries the same signed-off statute paragraph as the first request, and no [OPEN] line, so nothing blocks it.
+    expect(draft?.body).not.toContain('[OPEN');
+    expect(draft?.body.split('\n')).toContain(STATUTE_CITATION.paragraph);
+    expect(v.followup.blockers).toEqual([]);
 
     expect(await events(r.id, 'reply_label')).toEqual([expect.objectContaining({ actor_type: 'user', payload: expect.objectContaining({ from: 'sent', to: 'no_reply', reason: 'followup_day' }) })]);
     expect(await events(r.id, 'followup_drafted')).toEqual([expect.objectContaining({ actor_type: 'user', draft_hash: draft?.hash, payload: { sequence: 1, version: 1 } })]);
@@ -334,23 +338,24 @@ describe('the guards run when the follow-up is prepared', () => {
 // ---------- edit and approve ----------
 
 describe('editing and approving the follow-up', () => {
-  it('cannot be approved while the [OPEN] line is in it (422 draft_unsafe), and can once it is resolved', async () => {
+  it('cannot be approved while an [OPEN] line is in it (422 draft_unsafe), and can once it is resolved', async () => {
     const a = await actor(h, 'fu-open');
     const r = await sentRequest(a);
     await advance(31);
     const v = (await A.fCreate(a.s, r.id)).json<View>();
     const draft = v.followup.draft;
-    const blocked = await A.fApprove(a.s, r.id, draft?.hash as string);
+    const marked = (await A.fEdit(a.s, r.id, draft?.hash as string, draft?.subject as string, `${draft?.body}\n[OPEN: a line still to finish]`)).json<View>();
+    const blocked = await A.fApprove(a.s, r.id, marked.followup.draft?.hash as string);
     expect(blocked.statusCode).toBe(422);
     expect(blocked.json()).toMatchObject({ code: 'draft_unsafe', findings: ['open_placeholder'] });
     expect(await events(r.id, 'followup_approved')).toEqual([]);
-    const edited = (await A.fEdit(a.s, r.id, draft?.hash as string, draft?.subject as string, resolveOpen(draft?.body as string))).json<View>();
+    const edited = (await A.fEdit(a.s, r.id, marked.followup.draft?.hash as string, draft?.subject as string, resolveOpen(marked.followup.draft?.body as string))).json<View>();
     expect(edited.followup).toMatchObject({ state: 'drafted', blockers: [] });
-    expect(edited.followup.draft).toMatchObject({ version: 2, createdBy: 'user' });
+    expect(edited.followup.draft).toMatchObject({ version: 3, createdBy: 'user' });
     const ok = await A.fApprove(a.s, r.id, edited.followup.draft?.hash as string);
     expect(ok.statusCode).toBe(200);
     expect(ok.json<View>().followup).toMatchObject({ state: 'approved', approved: true, canSend: true });
-    expect(await events(r.id, 'followup_approved')).toEqual([expect.objectContaining({ actor_type: 'user', draft_hash: edited.followup.draft?.hash, payload: { sequence: 1, version: 2 } })]);
+    expect(await events(r.id, 'followup_approved')).toEqual([expect.objectContaining({ actor_type: 'user', draft_hash: edited.followup.draft?.hash, payload: { sequence: 1, version: 3 } })]);
     expect((await followups(r.id))[0]).toMatchObject({ status: 'approved', approved_hash: edited.followup.draft?.hash });
   });
 
@@ -616,7 +621,7 @@ describe('real sending stays behind the same gates as the first request, and beh
   let capped: Harness;
   const cappedSender = new RealLikeSender();
   beforeAll(async () => {
-    real = await buildHarness(t, { sender: { kind: 'ready', sender: realSender } });
+    real = await buildHarness(t, { sender: { kind: 'ready', sender: realSender }, followupWordingSignedOff: false });
     signedOff = await buildHarness(t, { sender: { kind: 'ready', sender: signedOffSender }, followupWordingSignedOff: true });
     capped = await buildHarness(t, { sender: { kind: 'ready', sender: cappedSender }, followupWordingSignedOff: true, envOverrides: { REAL_SEND_DAILY_CAP: '3' } });
     unavailable = await buildHarness(t, { sender: { kind: 'unavailable', code: 'real_send_blocked', detail: 'Real sending stays off until the statute citation in the draft template has been verified.' } });
@@ -741,7 +746,7 @@ describe('a web-form request has a copy-only follow-up', () => {
     expect(created.statusCode).toBe(200);
     const v = created.json<View>();
     expect(v.request.channel).toBe('web_form');
-    expect(v.followup).toMatchObject({ state: 'drafted', canSend: false, canMarkSubmitted: false }); // the [OPEN] line is still in it
+    expect(v.followup).toMatchObject({ state: 'drafted', canSend: false, canMarkSubmitted: true }); // no [OPEN] line: the draft is ready to copy
     expect(v.followup.draft?.body).toContain('I am following up on my request through your web form on 22 November 2026');
     expect(v.followup.draft?.body).toContain('I am submitting this through your web form.');
 

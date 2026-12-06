@@ -3,12 +3,12 @@ import { STATUTE_CITATION, type StatuteCitation } from './draft-citation.js';
 import { oneLine, statuteParagraph, SUBJECT } from './draft-template.js';
 
 /**
- * The follow-up wording needs the owner's sign-off before it can go out for real, like the statute wording does. Until
- * `signedOff` is true a real follow-up is refused (503 `real_send_blocked`); in development and tests the fake sender
- * labels every follow-up as not sent. The owner flips this after reading the wording below, as with
- * `STATUTE_CITATION.verified`. It is a plain constant on purpose: nothing in the environment can switch it on.
+ * The follow-up wording needs the owner's sign-off before it can go out for real, like the statute wording does. The
+ * owner signed it off on 2026-12-06 (roadmap 1.10). If this is set back to false, a real follow-up is refused (503
+ * `real_send_blocked`); in development and tests the fake sender labels every follow-up as not sent. It is a plain
+ * constant on purpose: nothing in the environment can switch it on or off.
  */
-export const FOLLOWUP_WORDING = { signedOff: false } as const;
+export const FOLLOWUP_WORDING = { signedOff: true } as const;
 
 export interface FollowupInput {
   userName: string;
@@ -68,7 +68,7 @@ export function renderFollowup(input: FollowupInput, citation: StatuteCitation =
     '',
     'If you have already replied, thank you. Please point me to your answer, as I may have missed it.',
     '',
-    statuteParagraph({ ...citation, summaryLine: citation.followupSummaryLine }),
+    statuteParagraph(citation),
     '',
     'I am also making this request under any erasure process described in your privacy policy.',
     '',

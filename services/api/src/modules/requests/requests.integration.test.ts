@@ -4,6 +4,7 @@ import { createTestDb, pgError, type TestDb } from '../../../test/db-helper.js';
 import { actorFactory, type Actor, type SeedOptions } from '../../../test/actors.js';
 import { authed, buildHarness, type Harness, type Session } from '../../../test/harness.js';
 import { newId } from '../../common/ids.js';
+import { STATUTE_CITATION } from './draft-citation.js';
 import { hashDraft } from './draft-hash.js';
 import { verhoeffCheckDigit } from './draft-safety.js';
 import { FakeGmailSender, SenderOutcomeUnknownError, SenderRejectedError, type RequestSender } from './sender.js';
@@ -67,13 +68,16 @@ async function newRequest(harness: Harness, a: Actor, o: SeedOptions = {}) {
   return { ...c, id: result.requestId, view };
 }
 
-/** Removes the unresolved [OPEN] line (the owner's job once the citation is verified) so the draft can be approved. */
+/**
+ * A user edit of the draft (a new version with a new hash): the draft now carries the signed-off statute paragraph and no
+ * [OPEN] line, so the edit adds one courteous line, and still removes an [OPEN] line if a test put one there.
+ */
 async function resolveMarker(harness: Harness, a: Actor, id: string): Promise<View> {
   const v = (await A(harness).get(a.s, id)).json<View>();
-  const body = v.draft.body
+  const body = `${v.draft.body
     .split('\n')
     .filter((l) => !l.startsWith('[OPEN'))
-    .join('\n');
+    .join('\n')}\nThank you for your help.`;
   const res = await A(harness).edit(a.s, id, v.draft.hash, v.draft.subject, body);
   expect(res.statusCode).toBe(200);
   return res.json<View>();
@@ -103,10 +107,11 @@ describe('create a request and its draft', () => {
     expect(r.view.draft.body).toContain(`Name: ${a.name}`);
     expect(r.view.draft.body).toContain(`Email address: ${a.email}`);
     expect(r.view.draft.body).toMatch(/likely holds/);
-    expect(r.view.draft.body).toContain('[OPEN: statute citation and commencement date pending verification.');
+    expect(r.view.draft.body).not.toContain('[OPEN');
+    expect(r.view.draft.body.split('\n')).toContain(STATUTE_CITATION.paragraph);
     expect(r.view.events.map((e) => e.type)).toEqual(['drafted']);
-    expect(r.view.canSend).toBe(false);
-    expect(r.view.blockers.map((b) => b.code)).toContain('draft_unsafe');
+    expect(r.view.canSend).toBe(false); // not approved yet
+    expect(r.view.blockers.map((b) => b.code)).not.toContain('draft_unsafe');
   });
 
   it('is idempotent per company: a second create returns the open request', async () => {
@@ -695,7 +700,9 @@ describe('ID-number guard (rules only)', () => {
   it('blocks approval while the [OPEN] placeholder is still in the text', async () => {
     const a = await actor(h, 'safe3');
     const r = await newRequest(h, a);
-    const res = await A(h).approve(a.s, r.id, r.view.draft.hash);
+    const marked = await A(h).edit(a.s, r.id, r.view.draft.hash, r.view.draft.subject, `${r.view.draft.body}\n[OPEN: a line still to finish]`);
+    expect(marked.statusCode).toBe(200);
+    const res = await A(h).approve(a.s, r.id, marked.json<View>().draft.hash);
     expect(res.statusCode).toBe(422);
     expect(res.json()).toMatchObject({ code: 'draft_unsafe', findings: ['open_placeholder'] });
     expect((await requestRow(r.id))?.status).toBe('drafted');
@@ -1051,9 +1058,10 @@ describe('real sending is off by default', () => {
     expect(selectSender(devOn, { citationVerified: false, real: () => real })).toMatchObject({ kind: 'unavailable', code: 'real_send_blocked' });
     const verified = selectSender(devOn, { citationVerified: true, real: () => real });
     expect(verified.kind === 'ready' && verified.sender.mode).toBe('real');
-    // The shipped constant is unverified, so with the shipped code the second case cannot happen yet.
-    const { STATUTE_CITATION } = await import('./draft-citation.js');
-    expect(STATUTE_CITATION.verified).toBe(false);
+    // The citation was signed off on 2026-12-06 (roadmap 1.10). Real sending is still off by default: ALLOW_REAL_SEND is false.
+    expect(STATUTE_CITATION.verified).toBe(true);
+    expect(loadEnv(base).ALLOW_REAL_SEND).toBe(true);
+    expect(loadEnv({ ...base, ALLOW_REAL_SEND: undefined }).ALLOW_REAL_SEND).toBe(false);
   });
 
   it('answers 503 and sends nothing when sending is unavailable, and says so on the request', async () => {

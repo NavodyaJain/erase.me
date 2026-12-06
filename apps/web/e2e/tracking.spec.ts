@@ -132,9 +132,10 @@ test('31 days later: "Follow up", read the draft, approve and send it as a label
   await expect(page.getByText(copy.followup.createHelp)).toBeVisible();
   await page.getByRole('button', { name: copy.followup.create }).click();
 
-  // The draft is there to be read. Nothing has been sent, and the unfinished line keeps it from being approved.
+  // The draft is there to be read, with the signed-off statute paragraph. Nothing has been sent, and it has not been read yet.
   await expect(page.getByLabel(copy.requests.message)).toHaveValue(/I am following up on my email of /);
-  await expect(page.getByLabel(copy.requests.message)).toHaveValue(/\[OPEN/);
+  await expect(page.getByLabel(copy.requests.message)).toHaveValue(/sections 11\(1\) and 12 of the Digital Personal Data Protection Act, 2023/);
+  await expect(page.getByLabel(copy.requests.message)).not.toHaveValue(/\[OPEN/);
   await expect(followUpButton(page)).toBeDisabled();
   expect((await personData(page.request, { email: FIRST_EMAIL })).deliveries).toEqual(['sent']);
   await finishFollowup(page);
