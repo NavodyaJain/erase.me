@@ -9,7 +9,7 @@ import { ERROR_MESSAGES } from '@/copy/errors';
 import { formatDay } from '@/lib/format';
 import { type StepResult, useApproveAndSendFollowup, useCreateFollowup, useEditFollowup, useMarkFollowupSubmitted } from '@/lib/hooks';
 import { ErrorNotice } from './ErrorNotice';
-import { Blockers, FakeNotice } from './RequestParts';
+import { Blockers, FakeNotice, RealSentNotice } from './RequestParts';
 
 type Followup = RequestView['followup'];
 type FollowupDraft = NonNullable<Followup['draft']>;
@@ -59,6 +59,7 @@ export function FollowupPanel({ id, view }: { id: string; view: RequestView }) {
               <>
                 <Alert tone="good">{copy.followup.resultSent}</Alert>
                 {result.delivery === 'fake' ? <FakeNotice /> : null}
+                {result.delivery === 'real' ? <RealSentNotice /> : null}
               </>
             ) : null}
             {f.draft ? <ReadOnly draft={f.draft} /> : null}

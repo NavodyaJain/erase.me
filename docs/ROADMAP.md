@@ -81,7 +81,7 @@ users are invited and nothing, including the portfolio site, says the need is co
 | --- | --- | --- |
 | P0.1 | Run 8 to 10 interviews; log each | Owner |
 | P0.2 | Send 5 requests by hand from your own Gmail; log every reply | Owner |
-| P0.3 | Verify DPDP wording and commencement dates. **Dates done** (Act and Rules, PRD section 13). Left: read the citation paragraph and the draft wording | Owner |
+| P0.3 | Verify DPDP wording and commencement dates. **Dates done** (Act and Rules, PRD section 13). **Citation paragraph and draft wording signed off by the owner on 2026-12-06 (1.10)**; the assistant did not check them against the official Act text (the official sites refused automated access, ADR 0020) | Done |
 | P0.4 | Write down whether the need is confirmed, and on what evidence | Owner |
 
 **Keep filled logs outside the repository.** Use codes, never names, email addresses, phone numbers, company contacts, ID
@@ -134,10 +134,11 @@ Depends on: nothing. **Boards first (D.6):** 1.8 and the contact states of 1.9 h
 | 1.7 | Installable app and offline page | F14 | 1.1 | Partly (device checks in 2A) |
 | 1.8 | "Not mine" **[board]** | F2-AC3 | 1.2. The API may start now; the web part waits for D.1 and its board (D.6) | Done |
 | 1.9 | Real contacts through the directory: local catalog file, each with source and date. **No lender or broker until 2.2** **[board]** for the contact and no-contact states | F2, F6, ADR 0007 | Screens wait for D.1 and their boards (D.6) | Loader, states and screens done; owner checks each contact |
-| 1.10 | Read the citation paragraph, then flip `STATUTE_CITATION.verified` (dates verified, PRD section 13); request wording reviewed; follow-up wording signed off | F6, F7 | P0.3 | Owner |
-| 1.11 | Turn on real sending for the owner only | F6 | 1.9, 1.10 | Owner |
+| 1.10 | Read the citation paragraph, then flip `STATUTE_CITATION.verified` (dates verified, PRD section 13); request wording reviewed; follow-up wording signed off. **Signed off by the owner on 2026-12-06:** `STATUTE_CITATION.verified` and `FOLLOWUP_WORDING.signedOff` are true in code; the paragraph is in every draft and in the approved hash (ADR 0020) | F6, F7 | P0.3 | Done |
+| 1.11 | Turn on real sending for the owner only. **Built (ADR 0020):** `ALLOW_REAL_SEND` plus the account email on `REAL_SEND_ALLOWLIST`, a verified email contact, the exact approved hash and both wording gates; "Real send" banner; asks the owner to reconnect Gmail if the send permission is missing. **The owner switches it on after merge**, in the git-ignored `.env` | F6 | 1.9, 1.10 | Built; owner switch on after merge |
 | 1.12 | **Gate 1:** a real send from your own inbox; full flow works, reply seen | §5 | 1.11 | To do |
 | 1.13 | Scan again, last scanned and new since last scan; automatic rescan every 6, 12 or 24 hours or off (default 24), with a locked scheduler, back-off and a one-time notice (ADR 0019) | F2, TRD 6.5 | 1.1, 1.2 | Done |
+| 1.14 | Web-form tracking: "I submitted this" records the date, status "Submitted by you (form)" under Waiting, header-only possible replies by sender domain for the person to confirm, a 30-day reminder (ADR 0018) | F6, F7 | 1.4, 1.5 | Done |
 
 ## Stage D: design alignment
 
@@ -150,11 +151,11 @@ shell and PWA screens.
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
 | D.1 | **First.** Audit the existing screens against `docs/design/source`: side-by-side screenshots, list of differences, **severity** (blocks use / looks wrong / minor), **reason** (not built yet / built differently on purpose / board outdated per `design/BOARD-UPDATES.md`). Retaken on current `main` | ADR 0014 | 1.1 to 1.7. No new user-app screen starts before it is done | Done (`audit/DESIGN-ALIGNMENT.md`; other states in D.1b) |
-| D.5 | Fix boards that are wrong or outdated, and draw boards for **built** screens that have none, **before** the screens (`design/BOARD-UPDATES.md`, P1 and P2; shared with PF.5) | ADR 0014 | D.1 | To do |
+| D.5 | Fix boards that are wrong or outdated, and draw boards for **built** screens that have none, **before** the screens (`design/BOARD-UPDATES.md`, P1 and P2; shared with PF.5). **Partly:** the account screens' boards and the Not mine page were corrected and approved (PR #17, ADR 0017); the other P1 and P2 items in `design/BOARD-UPDATES.md` remain | ADR 0014 | D.1 | Partly |
 | D.2 | One pull request per screen group to fix the differences, with board and built screenshots **[board]** | PRD 4.5 | D.1, D.5 | Done for the built screens; stage D differences still "not built yet" belong to their items |
 | D.3 | Standing rule in the PRD, the agents README and the pull request template | ADR 0014 | - | Done |
 | D.4 | Screenshots attached to the pull request, never committed; working screenshots git-ignored | ADR 0014 | - | Partly (audit folders ignored) |
-| D.6 | Draw boards for **planned** screens that have none, **before the stage that builds them starts** (list in `design/BOARDS.md`). Existing boards, including admin, are not redrawn | ADR 0014 | per stage | To do |
+| D.6 | Draw boards for **planned** screens that have none, **before the stage that builds them starts** (list in `design/BOARDS.md`). Existing boards, including admin, are not redrawn. **Partly:** boards for the stage 1 screens (Not mine, the contact states) and for the 3A states (no verified contact, being looked for, add, stale, report) are drawn and approved; the list in `design/BOARDS.md` shows what is still to draw, starting with "check due soon" | ADR 0014 | per stage | Partly |
 
 D is complete for test users when D.1 to D.5 are done and the D.6 boards for stages up to 3A exist.
 
@@ -165,7 +166,7 @@ Depends on: stage 1; new screens wait for D.1. Runs alongside D and 3A, and cont
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
-| 2.1 | Money: subscriptions, yearly total, renewals, cancel links **[board]** | F4 | 1.2 | To do |
+| 2.1 | Money: subscriptions, yearly total, renewals, cancel links **[board]**. **Partly:** the real "May have a paid plan" list (companies that sent receipts, last seen, no amount) is on the Overview and the Money screen, beside a labelled sample board. Amounts, yearly total, renewals and cancel links are not built | F4 | 1.2 | Partly |
 | 2.2 | "May have to keep records": second flag, reviewed wording, request allowed **[board]** | 4.3.4, F5, F6 | 1.10 | To do |
 | 2.3 | Outcome "Company cited a legal record-keeping reason" **[board]** | F7, ADR 0011 | 1.5 | To do |
 | 2.4 | Risk and KYC: holdings, risk levels, screen **[board]** | F5 | 2.2 | To do |
@@ -205,6 +206,7 @@ Depends on: test users under way (2B.3); inbound mail on its own domain. Runs al
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
+| 2C.0 | **Owner:** buy the erase.me domain before stage 2C starts (aliases and inbound mail need it; the staging and static hosts in 2A and PF.1 use its subdomains) | F8 | - | Owner |
 | 2C.1 | Aliases and leak trace, including the leak action on the overview **[board]** | F8, F3 | 2B.3, inbound mail, decision on what is kept | To do |
 
 ## Stage 3: admin platform and CMS
@@ -234,7 +236,7 @@ discovery retrieves with citations, and stage 9 builds on that retrieval.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
-| 3A.4 | Directory statuses `verified`, `auto_found`, `user_added`, `unknown`, `stale` (`bounced` stays). Check due at **180 days**; `stale` at **365 days**, which **blocks sending** until re-checked. Boards still to draw: "check due soon" (D.6) | F6, F11 | 3.3 | To do |
+| 3A.4 | Directory statuses `verified`, `auto_found`, `user_added`, `unknown`, `stale` (`bounced` stays). Check due at **180 days**; `stale` at **365 days**, which **blocks sending** until re-checked. Boards still to draw: "check due soon" (D.6). **Partly:** `verified`, `auto_found` and `bounced` exist for the local contacts file (1.9); a checked contact is flagged at 180 days and blocked at 365; an `auto_found` contact is never approved or sent to. `user_added`, `unknown` and the admin directory (3.3) are not built | F6, F11 | 3.3 | Partly |
 | 3A.1 | Demand queue: domain and count only, no personal data; **what people see**: counts under 5 show as "fewer than 5" with the domain hidden. Personal-looking domains skipped | F2 | 3.3 | To do |
 | 3A.2 | Rule-based discovery for **every** queued domain, public company sites only (privacy, grievance, rights pages), keeping source URL and snippet; safe fetching; personal-looking domains skipped | F6, TRD 8.5 | 3A.1, 3A.4 | To do |
 | 3A.3 | Admin review queue: approve, edit, reject **[board]** | F11 | 3A.2, 3.1 | To do |
@@ -362,9 +364,23 @@ The registry may launch showing "Not enough requests yet": a company needs 10 or
 
 ## Where the build stands
 
-Stage 1 is mostly built; Gate 1 is not met. Some earlier branches called reply tracking and account deletion "Phase 2": in
-these terms they are stage 1. The day-30 follow-up belongs to the Gate 3 contents and was built early. The built screens do
-not match their boards yet (stage D). The F13 track, Phase 0, stage D and stages 2 onward have not started.
+2026-12-06. **Stage 1 is built and is waiting on the owner for Gate 1.** Done: sign-in and inboxes, the header-only scan,
+Overview, drafts and approval by hash, the tracker with day-30 follow-ups, Your data and deletion, "Not mine" (1.8), scan
+again and automatic rescan (1.13, ADR 0019), and web-form tracking (1.14, ADR 0018). The local contacts loader, its
+states and screens are done (1.9): the contacts in the owner's local file are all `auto_found`, so each needs the owner's check against its
+company page before it can be approved or sent to. The wording was signed off on 2026-12-06 (1.10), and real sending for
+the owner's account is built (1.11, ADR 0020) and off until the owner switches it on in `.env`. **Gate 1 (1.12) is next: one
+real request, to Coursera, from the owner's own inbox.**
+
+**Stage D has started.** D.1 and D.1b are done; the built screens were rebuilt from the boards (ADR 0017), with labelled
+sample data for what is not built (Money amounts, Exposure, Aliases, Registry and the contact states still to come); the
+account boards were corrected (PR #17). D.5 and D.6 are partly done. The portfolio-site pages, landing page and help
+centre are generated from their boards, but nothing is published and the pre-publish check (PF.2) is not done. Phase 0
+(interviews, hand-sent requests) is the owner's, and Gate 0 is not met. Stage 2 has begun only with the real "May have a
+paid plan" list (2.1, partly); stages 2A, 3, 3A (apart from the status rules in 3A.4), 4 to 12 and 14 have not started.
+
+**Owner tasks open:** check the contacts in the local file (1.9); switch on real sending and run Gate 1 (1.11, 1.12); Phase 0 (P0.1,
+P0.2, P0.4); approve each publication (PF.9); buy the erase.me domain before stage 2C (2C.0).
 
 ## Coverage
 

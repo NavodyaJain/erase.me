@@ -14,7 +14,7 @@ import { ContactSource } from './ContactSource';
 import { ErrorNotice } from './ErrorNotice';
 import { FollowupPanel } from './FollowupPanel';
 import { FormTracking } from './FormTracking';
-import { Blockers, DraftText, FakeNotice, SentDates, UseFormPanel } from './RequestParts';
+import { Blockers, DraftText, FakeNotice, RealSendBanner, RealSentNotice, SentDates, UseFormPanel } from './RequestParts';
 import { OutcomePanel, RepliesPanel } from './TrackingPanels';
 import { PageHead } from './PageHead';
 
@@ -73,6 +73,7 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
 
   const editable = isUnsent(view.request.status);
   const sentByFake = view.events.some((e) => e.payload?.delivery === 'fake');
+  const sentByReal = view.events.some((e) => e.payload?.delivery === 'real');
   // For a web form the form itself is the way to send, so that blocker is not shown as something wrong.
   const blockers = view.useForm ? view.blockers.filter((b) => b.code !== 'use_form') : view.blockers;
   const dirty = subject !== view.draft.subject || body !== view.draft.body;
@@ -168,10 +169,12 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
           <Alert tone="good">{copy.requests.resultSent}</Alert>
           {/* The history shows the test-send notice below; this covers the moment before it does. */}
           {result.delivery === 'fake' && !sentByFake ? <FakeNotice /> : null}
+          {result.delivery === 'real' && !sentByReal ? <RealSentNotice /> : null}
         </>
       ) : null}
 
       {view.useForm && editable ? <UseFormPanel view={view} /> : null}
+      {editable && !view.useForm && view.sendMode === 'real' ? <RealSendBanner /> : null}
       {editable ? <Blockers blockers={blockers} /> : null}
 
       {/* Once the person has reported an answer it leads; until then what was found comes first. The keys keep each panel's
@@ -296,6 +299,7 @@ function Loaded({ id, view }: { id: string; view: RequestView }) {
       ) : null}
 
       {sentByFake ? <FakeNotice /> : null}
+      {sentByReal ? <RealSentNotice /> : null}
 
       {canEmail ? null : closeControl}
       {view.request.status === 'closed' ? <Alert tone="info">{copy.requests.closed}</Alert> : null}

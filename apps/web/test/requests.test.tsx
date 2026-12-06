@@ -21,6 +21,7 @@ const view = (n: number, over: Record<string, unknown> = {}, draft: Record<strin
   events: [{ type: 'drafted', actor: 'system', at: '2026-11-20T09:00:00.000Z', payload: {} }],
   // As the API reports it: true only once the draft is approved.
   canSend: false,
+  sendMode: 'test',
   blockers: [],
   replies: { count: 0, automaticCount: 0, firstAt: null, lastAt: null, senderMatch: null },
   outcome: null,

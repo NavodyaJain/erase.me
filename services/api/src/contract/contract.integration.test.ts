@@ -3,7 +3,7 @@ import type { LightMyRequestResponse } from 'fastify';
 import { actorFactory, type Actor } from '../../test/actors.js';
 import { problemSchemaFor, spec, validateAgainst, type Json } from '../../test/contract.js';
 import { createTestDb, type TestDb } from '../../test/db-helper.js';
-import { authed, buildHarness, connectInbox, signIn, type Harness } from '../../test/harness.js';
+import { ALL_TEST_ACCOUNTS, authed, buildHarness, connectInbox, signIn, type Harness } from '../../test/harness.js';
 import { FakeGmailSender, SenderOutcomeUnknownError, SenderRejectedError, type RequestSender } from '../modules/requests/sender.js';
 
 /**
@@ -215,9 +215,11 @@ describe('responses match the document', () => {
     const unsafe = await checked('PATCH', `/v1/requests/${id}/draft`, authed(a.s), { baseHash: view.draft.hash, subject: 'S', body: 'My PAN is ABCDE1234F' });
     expect(unsafe.code).toBe('draft_unsafe');
     expect(unsafe.res.json<{ findings: string[] }>().findings).toEqual(['pan']);
-    expect((await checked('POST', `/v1/requests/${id}/approve`, authed(a.s), { draftHash: view.draft.hash })).code).toBe('draft_unsafe'); // the [OPEN] marker
-    const body = view.draft.body.split('\n').filter((l) => !l.startsWith('[OPEN')).join('\n');
-    const edited = (await checked('PATCH', `/v1/requests/${id}/draft`, authed(a.s), { baseHash: view.draft.hash, subject: view.draft.subject, body })).res.json<{ draft: { hash: string } }>();
+    // The draft carries the signed-off statute paragraph, so it has no [OPEN] line. One put there by an edit stops approval.
+    const marked = (await checked('PATCH', `/v1/requests/${id}/draft`, authed(a.s), { baseHash: view.draft.hash, subject: view.draft.subject, body: `${view.draft.body}\n[OPEN: a line still to finish]` })).res.json<{ draft: { hash: string } }>();
+    expect((await checked('POST', `/v1/requests/${id}/approve`, authed(a.s), { draftHash: marked.draft.hash })).code).toBe('draft_unsafe'); // the [OPEN] marker
+    const body = `${view.draft.body}\nThank you for your help.`;
+    const edited = (await checked('PATCH', `/v1/requests/${id}/draft`, authed(a.s), { baseHash: marked.draft.hash, subject: view.draft.subject, body })).res.json<{ draft: { hash: string } }>();
 
     // Not approved yet, then approved, then kept and cleared.
     expect((await checked('POST', `/v1/requests/${id}/send`, { ...authed(a.s), 'idempotency-key': key() })).code).toBe('approval_required');
@@ -280,7 +282,7 @@ describe('responses match the document', () => {
     const unavailable = await buildHarness(t, { sender: { kind: 'unavailable', code: 'real_send_blocked', detail: 'Real sending stays off until the statute citation in the draft template has been verified.' } });
     const disabled = await buildHarness(t, { sender: { kind: 'unavailable', code: 'send_disabled', detail: 'Sending is not switched on in this environment.' } });
     const real: RequestSender = { mode: 'real', send: () => Promise.resolve({ threadId: 't', messageId: 'm', delivery: 'real' }) };
-    const capped = await buildHarness(t, { sender: { kind: 'ready', sender: real }, envOverrides: { REAL_SEND_DAILY_CAP: '1' } });
+    const capped = await buildHarness(t, { sender: { kind: 'ready', sender: real }, realSendAllowedFor: ALL_TEST_ACCOUNTS, envOverrides: { REAL_SEND_DAILY_CAP: '1' } });
     const noGoogle = await buildHarness(t, { withGoogle: false });
     const limited = await buildHarness(t, { authRateLimitPerMinute: 2 });
     try {
@@ -347,8 +349,11 @@ describe('responses match the document', () => {
     const form = await a.seed({ contact: 'form' });
     const created = (await checked('POST', '/v1/requests/drafts', authed(a.s), { userCompanyIds: [form.ucId] })).res.json<{ results: Array<{ requestId: string }> }>();
     const formId = created.results[0]?.requestId as string;
+    const first = (await checked('GET', `/v1/requests/${formId}`, { cookie: a.s.cookie })).res.json<{ draft: { hash: string; subject: string; body: string }; canMarkSubmitted: boolean }>();
+    expect(first.canMarkSubmitted).toBe(true); // the draft has no [OPEN] line
+    await checked('PATCH', `/v1/requests/${formId}/draft`, authed(a.s), { baseHash: first.draft.hash, subject: first.draft.subject, body: `${first.draft.body}\n[OPEN: a line still to finish]` });
     const view = (await checked('GET', `/v1/requests/${formId}`, { cookie: a.s.cookie })).res.json<{ draft: { hash: string; subject: string; body: string }; canMarkSubmitted: boolean }>();
-    expect(view.canMarkSubmitted).toBe(false); // the [OPEN] line is still there
+    expect(view.canMarkSubmitted).toBe(false); // an [OPEN] line is in it
     const submitted = (hash: string) => checked('POST', `/v1/requests/${formId}/submitted`, authed(a.s), { draftHash: hash });
     const open = await submitted(view.draft.hash);
     expect(open.code).toBe('draft_unsafe');
@@ -381,7 +386,7 @@ describe('responses match the document', () => {
       await t.owner.query(`UPDATE sessions SET expires_at = '2100-01-01T00:00:00Z' WHERE revoked_at IS NULL`); // the person keeps using the app
     };
     const f = (id: string, route: string) => `/v1/requests/${id}/followup${route}`;
-    const resolve = (body: string) => body.split('\n').filter((l) => !l.startsWith('[OPEN')).join('\n');
+    const resolve = (body: string) => `${body.split('\n').filter((l) => !l.startsWith('[OPEN')).join('\n')}\nThank you for your help.`;
 
     // An email request, sent. It is not due yet.
     const r = await makeApproved(a, { contact: 'fictional' });
@@ -398,10 +403,11 @@ describe('responses match the document', () => {
     expect(created.followup.state).toBe('drafted');
     const draft = created.followup.draft;
     expect((await checked('POST', f(r.id, ''), authed(a.s))).res.statusCode).toBe(200); // asking again answers the same draft
-    expect((await checked('POST', f(r.id, '/approve'), authed(a.s), { draftHash: draft.hash })).code).toBe('draft_unsafe'); // the [OPEN] line
     expect((await checked('PATCH', f(r.id, '/draft'), authed(a.s), { baseHash: 'ab'.repeat(32), subject: 'S', body: 'B' })).code).toBe('draft_changed');
     expect((await checked('PATCH', f(r.id, '/draft'), authed(a.s), { baseHash: draft.hash, subject: 'S', body: 'My card is 4111 1111 1111 1111' })).code).toBe('draft_unsafe');
-    const edited = (await checked('PATCH', f(r.id, '/draft'), authed(a.s), { baseHash: draft.hash, subject: draft.subject, body: resolve(draft.body) })).res.json<{ followup: { draft: { hash: string } } }>();
+    const marked = (await checked('PATCH', f(r.id, '/draft'), authed(a.s), { baseHash: draft.hash, subject: draft.subject, body: `${draft.body}\n[OPEN: a line still to finish]` })).res.json<{ followup: { draft: { hash: string; body: string } } }>();
+    expect((await checked('POST', f(r.id, '/approve'), authed(a.s), { draftHash: marked.followup.draft.hash })).code).toBe('draft_unsafe'); // the [OPEN] line
+    const edited = (await checked('PATCH', f(r.id, '/draft'), authed(a.s), { baseHash: marked.followup.draft.hash, subject: draft.subject, body: resolve(marked.followup.draft.body) })).res.json<{ followup: { draft: { hash: string } } }>();
     const hash = edited.followup.draft.hash;
     expect((await checked('POST', f(r.id, '/submitted'), authed(a.s), { draftHash: hash })).code).toBe('not_a_form_request'); // an email company: send it instead
     expect((await checked('POST', f(r.id, '/send'), { ...authed(a.s), 'idempotency-key': key() })).code).toBe('approval_required');

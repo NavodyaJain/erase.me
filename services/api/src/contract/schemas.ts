@@ -55,6 +55,7 @@ export const BLOCKER_CODES = [
   'draft_unsafe',
   'send_disabled',
   'real_send_blocked',
+  'send_permission_missing',
 ] as const;
 
 // ---------- errors (RFC 9457 problem details) ----------
@@ -76,6 +77,7 @@ export const PROBLEM_CODES = [
   'not_pending_deletion',
   'inbox_limit',
   'inbox_not_connected',
+  'send_permission_missing',
   'already_sent',
   'approval_required',
   'draft_changed',
@@ -387,6 +389,9 @@ export const RequestView = component(
       }),
     ),
     canSend: z.boolean(),
+    sendMode: z
+      .enum(['real', 'test', 'unavailable'])
+      .describe('What a send of this request would be for this account: `real` (an email from the person’s own Gmail), `test` (a labelled test send, nothing leaves the machine) or `unavailable`. Real needs the account on the owner’s allowlist (ADR 0020).'),
     blockers: z
       .array(
         z.object({

@@ -39,7 +39,7 @@ export function statuteParagraph(c: StatuteCitation): string {
   if (!c.verified) {
     return `[OPEN: statute citation and commencement date pending verification. To verify: ${c.candidate}. Replace this paragraph with the verified wording before approving.]`;
   }
-  return [c.erasureLine, c.summaryLine, c.commencementLine].join(' ');
+  return c.paragraph;
 }
 
 /**

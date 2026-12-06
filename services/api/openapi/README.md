@@ -39,6 +39,7 @@ Branch on `code`. `title` and `detail` are sentences for a person; they never co
 | 403 | `deletion_pending` | The person asked to delete their data and the undo period has not ended. Only `GET /v1/me`, `DELETE /v1/me` and the `/v1/me/deletion` routes work; everything else, including sending, answers this. Show the “Your data” screen and offer Undo. |
 | 404 | `not_found` | No such resource for this user. Another user's resource looks the same. |
 | 409 | `draft_changed` | **Stale hash.** The draft changed since the person saw it (edit, or approve with an old `draftHash`). Reload the request and show the latest version. |
+| 409 | `send_permission_missing` | **Gmail has not allowed sending** from the inbox this company was found in. Tell the person to reconnect Gmail on the Inboxes page and allow sending. |
 | 409 | `use_form` | **Web-form company.** It cannot be sent by email. Show the draft to copy and link to `formUrl`. |
 | 409 | `followup_not_due` | **Too early.** The follow-up is offered `FOLLOWUP_AFTER_DAYS` (30 by default) after the message was sent. The `detail` gives the date; `followup.dueAt` has it too. Show it as a date, not as a fault of the company. |
 | 409 | `followup_limit_reached` | The request has had its follow-ups (`FOLLOWUP_MAX`, one by default), or follow-ups are switched off. Do not offer another. |
@@ -56,7 +57,7 @@ Branch on `code`. `title` and `detail` are sentences for a person; they never co
 | 500 | `internal_error` | Something failed on our side. Nothing in the answer is about the person's data. Try again later, and give support the `requestId`. |
 | 502 | `send_failed` | Gmail did not accept the message; nothing was sent. Retrying with the same key is safe. |
 | 502 | `send_outcome_unknown` | Gmail did not confirm. The request is **not** marked sent and is **not** retried automatically. Tell the person to check the Sent folder in Gmail. |
-| 503 | `real_send_blocked`, `send_disabled` | Sending is switched off here (real sending is off until it is enabled and the statute wording is verified). The draft can still be edited and approved. |
+| 503 | `real_send_blocked`, `send_disabled` | Sending is switched off here (real sending is off until it is enabled, the statute wording is verified and the follow-up wording is signed off, and only for accounts on the owner's allowlist). The draft can still be edited and approved. |
 | 503 | `auth_not_configured`, `encryption_not_configured`, `not_ready` | The server is missing configuration. |
 
 ### New in Phase 2: reporting an outcome and marking a form request as submitted

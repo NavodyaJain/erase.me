@@ -9,7 +9,7 @@ import { FOLLOWUP_WORDING } from './followup-template.js';
 import { summariseFollowup, type FollowupSettings, type FollowupSummary } from './followup-state.js';
 import { isReportedOutcome, isWaiting, outcomeOfStatus, reportedOutcomeOf, statusForOutcome, TRACKING_STATUSES, type OutcomeValue } from './outcomes.js';
 import type { ClaimRow, DraftRow, EventRow, ReplySummary, RequestRow, RequestsRepository, RequestsTx } from './requests.repository.js';
-import { SenderOutcomeUnknownError, SenderRejectedError, type SenderChoice, type SentMessage } from './sender.js';
+import { SEND_PERMISSION_MESSAGE, senderForAccount, SenderOutcomeUnknownError, SenderRejectedError, type RealSendPolicy, type SenderChoice, type SentMessage } from './sender.js';
 import { assertTransition, eventFor, PRE_SEND_STATUSES, type RequestStatus } from './state-machine.js';
 import { assertEmailRequest, companyBlockers, contactInfo, stopsFormRecord, destinationOf, draftBlockers, throwBlocker, titleFor, useFormMessage, type Blocker } from './request-guards.js';
 export { destinationOf, draftBlockers, keptMessage, mustKeepMessage, type Blocker } from './request-guards.js';
@@ -43,6 +43,8 @@ export interface RequestView {
   approved: boolean;
   events: Array<{ type: string; actor: string; at: Date; payload: Record<string, unknown> }>;
   canSend: boolean;
+  /** What a send of this request would be for this account: a real email, a labelled test send, or not available. */
+  sendMode: 'real' | 'test' | 'unavailable';
   blockers: Array<{ code: string; message: string; findings?: SafetyFinding[]; formUrl?: string }>;
   /** Replies seen on the Gmail thread, from message headers only: counts and times, never what they said. */
   replies: ReplySummary;
@@ -78,6 +80,8 @@ export interface RequestsServiceDeps {
   audit: AuditRepository;
   inboxes: Pick<InboxService, 'accessTokenFor'>;
   sender: SenderChoice;
+  /** Who may send for real, on top of `sender` being real (ADR 0020). */
+  realSend: RealSendPolicy;
   realSendDailyCap: number;
   now?: () => Date;
   /** Days after sending before a request counts as overdue (FOLLOWUP_AFTER_DAYS). Default 30. */
@@ -198,6 +202,13 @@ export class RequestsService {
     }));
   }
 
+  /** The sender this account gets: real only when the process allows it and this account is on the allowlist (ADR 0020). */
+  private async senderFor(userId: string): Promise<SenderChoice> {
+    if (this.deps.sender.kind !== 'ready' || this.deps.sender.sender.mode !== 'real') return this.deps.sender;
+    const profile = await this.deps.repo.profile(userId);
+    return senderForAccount(this.deps.sender, this.deps.realSend, profile?.email ?? '');
+  }
+
   async get(userId: string, requestId: string): Promise<RequestView> {
     return this.view(this.deps.repo, userId, requestId);
   }
@@ -216,7 +227,15 @@ export class RequestsService {
       ...(b.findings ? { findings: b.findings } : {}),
       ...(typeof b.extra?.formUrl === 'string' ? { formUrl: b.extra.formUrl } : {}),
     }));
-    if (this.deps.sender.kind === 'unavailable') blockers.push({ code: this.deps.sender.code, message: this.deps.sender.detail });
+    const choice = await this.senderFor(userId);
+    if (choice.kind === 'unavailable') blockers.push({ code: choice.code, message: choice.detail });
+    // Gmail must have let Erase.me send from the inbox this company was found in. If not, say how to fix it.
+    if (ctx.grievanceChannel !== 'web_form' && PRE_SEND_STATUSES.includes(req.status)) {
+      const inbox = await r.inbox(ctx.inboxId);
+      if (inbox && inbox.userId === userId && inbox.status === 'connected' && !inbox.scopes.includes('gmail.send')) {
+        blockers.push({ code: 'send_permission_missing', message: SEND_PERMISSION_MESSAGE });
+      }
+    }
     const canSend = req.status === 'approved' && approved && blockers.length === 0;
     const found = await r.replySummary(req.id);
     // On a web-form request a message from the company's domain is only possible: it counts once the person says so.
@@ -250,7 +269,8 @@ export class RequestsService {
       reminderDue: waitingForm && formReminderDue(req.sentAt, this.now()),
       // The form blocker is the very reason to use the form, so it does not count against marking it as submitted.
       canMarkSubmitted: useForm && PRE_SEND_STATUSES.includes(req.status) && draftBlockers(ctx, draft, this.now()).every((b) => !stopsFormRecord(b.code)),
-      followup: summariseFollowup({ req, ctx, firstDraft: draft, followups, draft: followupDraft, approved: followupApproved, now: this.now(), settings: this.followupSettings, sender: this.deps.sender }),
+      followup: summariseFollowup({ req, ctx, firstDraft: draft, followups, draft: followupDraft, approved: followupApproved, now: this.now(), settings: this.followupSettings, sender: choice }),
+      sendMode: choice.kind === 'unavailable' ? 'unavailable' : choice.sender.mode === 'real' ? 'real' : 'test',
     };
   }
 
@@ -465,10 +485,11 @@ export class RequestsService {
    * An unknown outcome (a timeout) leaves the claim in progress and the request unsent, on purpose.
    */
   async send(userId: string, requestId: string, key: string): Promise<{ status: number; body: SendResponse }> {
-    if (this.deps.sender.kind === 'unavailable') {
-      throw new AppError(503, this.deps.sender.code, 'Sending is not available', this.deps.sender.detail);
+    const choice = await this.senderFor(userId);
+    if (choice.kind === 'unavailable') {
+      throw new AppError(503, choice.code, 'Sending is not available', choice.detail);
     }
-    const sender = this.deps.sender.sender;
+    const sender = choice.sender;
 
     // Phase A: check everything and claim the send, in one transaction holding the request lock.
     const phaseA = await this.deps.repo.transaction(async (tx) => {
@@ -515,6 +536,10 @@ export class RequestsService {
 
       if (sender.mode === 'real') {
         if (ctx.isFictional) throw new AppError(409, 'fictional_company', 'Sample company', 'This is a sample company. It cannot be sent for real.');
+        // A real send goes only to a contact a person has checked, by email. Never an auto-found or stale one, never a web form.
+        if (ctx.grievanceStatus !== 'verified' || ctx.grievanceChannel !== 'email') {
+          throw new AppError(409, 'contact_unreviewed', 'Contact not checked', 'A real send needs an email contact that a person has checked.');
+        }
         const startOfDay = new Date(Date.UTC(this.now().getUTCFullYear(), this.now().getUTCMonth(), this.now().getUTCDate()));
         if ((await tx.countRealSendsSince(userId, startOfDay)) >= this.deps.realSendDailyCap) {
           throw new AppError(429, 'daily_cap_reached', 'Daily limit reached', 'You have reached the daily limit for sent requests. Try again tomorrow.');
@@ -522,9 +547,10 @@ export class RequestsService {
       }
 
       const inbox = await tx.inbox(ctx.inboxId);
-      if (!inbox || inbox.userId !== userId || inbox.status !== 'connected' || !inbox.scopes.includes('gmail.send')) {
+      if (!inbox || inbox.userId !== userId || inbox.status !== 'connected') {
         throw new AppError(409, 'inbox_not_connected', 'Inbox not connected', 'The inbox this company was found in is not connected. Reconnect it to send.');
       }
+      if (!inbox.scopes.includes('gmail.send')) throw new AppError(409, 'send_permission_missing', 'Gmail sending is not allowed', SEND_PERMISSION_MESSAGE);
 
       let claim: ClaimRow | undefined;
       if (prior?.status === 'failed') claim = await tx.reclaim(prior.id);

@@ -13,7 +13,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 ```
 Sign-in needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`; connecting an inbox also needs `TOKEN_MASTER_KEY`.
-Keep `ALLOW_REAL_SEND=false`: sends are then test sends.
+Keep `ALLOW_REAL_SEND=false`: sends are then test sends. To send for real from your own account, see ADR 0020 (`REAL_SEND_ALLOWLIST`).
 
 ## Terminal 1: database and cache
 ```powershell

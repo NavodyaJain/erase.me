@@ -76,6 +76,9 @@ const EnvSchema = z
     // Real sends are off by default. Dev and test send only to the fake Gmail.
     ALLOW_REAL_SEND: bool,
     REAL_SEND_DAILY_CAP: z.coerce.number().int().min(0).default(5),
+    // Account emails (comma separated) that may send for real. Read only from the environment, never committed. Empty (the
+    // default) means nobody: every send is a test send, whatever ALLOW_REAL_SEND says (ADR 0020).
+    REAL_SEND_ALLOWLIST: z.string().default(''),
     // Tracking after a request is sent (Phase 2). Replies are found from message headers only.
     // Days after sending with no reply before "Follow up?" is offered.
     FOLLOWUP_AFTER_DAYS: z.coerce.number().int().min(1).max(365).default(30),
@@ -110,6 +113,12 @@ const EnvSchema = z
     }
     if (env.ALLOW_REAL_SEND && env.NODE_ENV === 'test') {
       issue('ALLOW_REAL_SEND', 'must be false when NODE_ENV is test');
+    }
+    for (const entry of splitAllowlist(env.REAL_SEND_ALLOWLIST)) {
+      if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(entry)) {
+        issue('REAL_SEND_ALLOWLIST', 'must be account email addresses separated by commas');
+        break;
+      }
     }
     if (env.ALLOW_REAL_SEND && env.REAL_SEND_DAILY_CAP < 1) {
       issue('REAL_SEND_DAILY_CAP', 'must be at least 1 when ALLOW_REAL_SEND is true');
@@ -158,6 +167,19 @@ export const GOOGLE_CALLBACK_PATH = '/v1/auth/google/callback';
 /** The exact redirect URI registered in Google Cloud. */
 export function googleRedirectUri(env: Pick<Env, 'API_PUBLIC_URL'>): string {
   return new URL(GOOGLE_CALLBACK_PATH, env.API_PUBLIC_URL).toString();
+}
+
+/** The comma-separated entries, trimmed and lower-cased. Empty entries are dropped. */
+function splitAllowlist(raw: string): string[] {
+  return raw
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => e !== '');
+}
+
+/** The account emails allowed to send for real (REAL_SEND_ALLOWLIST), lower-cased. Never logged. */
+export function realSendAllowlist(env: Pick<Env, 'REAL_SEND_ALLOWLIST'>): string[] {
+  return splitAllowlist(env.REAL_SEND_ALLOWLIST);
 }
 
 /** A real send needs ALLOW_REAL_SEND=true, a positive per-user daily cap, and a non-test environment. */

@@ -226,7 +226,7 @@ Each feature lists user stories, rules and acceptance criteria (AC). IDs are use
 
 **Rules**
 - The draft is a **polite request, not a demand**, because the rights provisions are notified to commence later. It names the user and the inbox email, says what the company likely or may hold, asks for erasure and optionally a short summary of the data held, hopes for a written reply within 30 days (never a deadline), and says it is also made under any erasure process in the company's privacy policy.
-- The section numbers and the commencement date sit in one paragraph behind a verification flag. While unverified, the draft shows an `[OPEN]` line that approval and sending refuse.
+- The section numbers and the commencement date sit in one paragraph behind a verification flag, signed off by the owner on 2026-12-06. If the flag is set back to false, the draft shows an `[OPEN]` line that approval and sending refuse.
 - Today the draft comes from a fixed template. **(planned)** Drafting by the AI service, grounded in retrieved legal text with citations (TRD 7), under the same wording rules and gate.
 - Templates, legal wording and the company directory are to be managed in a CMS **(planned, ADR 0008)**.
 - The user must see To, Subject, Body before sending. The send is a deliberate action.
@@ -567,7 +567,7 @@ Report real numbers, including bad ones.
 | 6(9) and 27(1)(d) | One year after publication | - |
 | 3 to 5, 6(1) to 6(8) and 6(10), 7 to 10, 11 to 17, 27 except 27(1)(d), 28 to 34, 36, 37, 44(2) | Eighteen months after publication | About 13 May 2027 (the notice gives no calendar date) |
 
-The rights provisions (sections 11 to 14) are in the eighteen-month group: write **"about"** with that date. `STATUTE_CITATION.verified` stays false until the owner has read the citation paragraph; until then drafts carry no section number or date.
+The rights provisions (sections 11 to 14) are in the eighteen-month group: write **"about"** with that date. `STATUTE_CITATION.verified` was set to true by the owner on 2026-12-06 with the paragraph in `draft-citation.ts`; if it is set back to false, drafts carry no section number or date.
 
 - Section 12 of the DPDP Act, 2023 covers the right to correction and erasure; Section 13 the right of grievance redressal. Verify current text and rule status before publishing copy.
 - Erase.me itself processes personal data and must act as a careful data fiduciary/processor: consent, purpose limitation, data minimisation, security safeguards, breach process, grievance contact for Erase.me itself, privacy policy and terms before any external user.

@@ -144,6 +144,7 @@ const requestViewExample = {
   approved: false,
   events: [{ type: 'drafted', actor: 'system', at: T1, payload: { version: 1, createdBy: 'template' } }],
   canSend: false,
+  sendMode: 'test',
   blockers: [
     {
       code: 'draft_unsafe',
@@ -865,6 +866,7 @@ export const operations: OperationDoc[] = [
           ALREADY_SENT_FOLLOWUP,
           prob('send_in_progress', 'This follow-up is being sent', 'A send with this key is already running or its result is unknown. Check the Sent folder in Gmail.'),
           prob('inbox_not_connected', 'Inbox not connected', 'The inbox this company was found in is not connected. Reconnect it to send.'),
+          prob('send_permission_missing', 'Gmail sending is not allowed', 'Gmail has not allowed Erase.me to send from this inbox. Reconnect Gmail on the Inboxes page and allow sending.'),
           prob('fictional_company', 'Sample company', 'This is a sample company. It cannot be sent for real.'),
           NO_FOLLOWUP_NEEDED,
           ...FOLLOWUP_GUARDS,
@@ -882,7 +884,7 @@ export const operations: OperationDoc[] = [
       503: {
         description: 'Sending is not available',
         problems: [
-          prob('real_send_blocked', 'Sending is not available', 'Real sending stays off until the statute citation in the draft template has been verified, and real follow-ups also until their wording has been signed off.'),
+          prob('real_send_blocked', 'Sending is not available', 'Real sending stays off until the statute citation in the draft template has been verified, the follow-up wording has been signed off, and the account is on the owner’s allowlist (outside development and test).'),
           prob('send_disabled', 'Sending is not available', 'Sending is not switched on in this environment.'),
         ],
       },
@@ -913,6 +915,7 @@ export const operations: OperationDoc[] = [
           prob('already_sent', 'Already sent', 'This request was already sent.'),
           prob('send_in_progress', 'This request is being sent', 'A send with this key is already running or its result is unknown. Check the Sent folder in Gmail.'),
           prob('inbox_not_connected', 'Inbox not connected', 'The inbox this company was found in is not connected. Reconnect it to send.'),
+          prob('send_permission_missing', 'Gmail sending is not allowed', 'Gmail has not allowed Erase.me to send from this inbox. Reconnect Gmail on the Inboxes page and allow sending.'),
         ],
       },
       422: { description: 'Unsafe draft, or a reused key', problems: [DRAFT_UNSAFE, prob('idempotency_key_reuse', 'Idempotency key already used', 'This key was used for a different request. Use a new key.')] },
@@ -927,7 +930,7 @@ export const operations: OperationDoc[] = [
       503: {
         description: 'Sending is not available',
         problems: [
-          prob('real_send_blocked', 'Sending is not available', 'Real sending stays off until the statute citation in the draft template has been verified.'),
+          prob('real_send_blocked', 'Sending is not available', 'Real sending stays off until the statute citation in the draft template has been verified, the follow-up wording has been signed off, and the account is on the owner’s allowlist (outside development and test).'),
           prob('send_disabled', 'Sending is not available', 'Sending is not switched on in this environment.'),
         ],
       },

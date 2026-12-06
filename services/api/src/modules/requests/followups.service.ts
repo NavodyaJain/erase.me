@@ -7,7 +7,7 @@ import { contactChangedBlocker, followupDraftBlockers, followupDueAt, isWaitingF
 import { renderFollowup } from './followup-template.js';
 import { companyBlockers, stopsFormRecord, throwBlocker, titleFor, type Blocker } from './request-guards.js';
 import type { ClaimRow, CompanyContext, DraftRow, FollowupRow, RequestRow, RequestsRepository, RequestsTx } from './requests.repository.js';
-import { SenderOutcomeUnknownError, SenderRejectedError, type SenderChoice, type SentMessage } from './sender.js';
+import { SEND_PERMISSION_MESSAGE, senderForAccount, SenderOutcomeUnknownError, SenderRejectedError, type RealSendPolicy, type SenderChoice, type SentMessage } from './sender.js';
 import { assertTransition, eventFor } from './state-machine.js';
 
 export interface FollowupSendResponse {
@@ -22,6 +22,8 @@ export interface FollowupsServiceDeps {
   audit: AuditRepository;
   inboxes: Pick<InboxService, 'accessTokenFor'>;
   sender: SenderChoice;
+  /** Who may send for real, on top of `sender` being real (ADR 0020). */
+  realSend: RealSendPolicy;
   realSendDailyCap: number;
   settings: FollowupSettings;
   now?: () => Date;
@@ -261,9 +263,17 @@ export class FollowupsService {
    * the claim in progress and the follow-up unsent, on purpose. Real sending needs the same gates as the first request and the sign-off
    * of the follow-up wording.
    */
+  /** The sender this account gets: real only when the process allows it and this account is on the allowlist (ADR 0020). */
+  private async senderFor(userId: string): Promise<SenderChoice> {
+    if (this.deps.sender.kind !== 'ready' || this.deps.sender.sender.mode !== 'real') return this.deps.sender;
+    const profile = await this.deps.repo.profile(userId);
+    return senderForAccount(this.deps.sender, this.deps.realSend, profile?.email ?? '');
+  }
+
   async send(userId: string, requestId: string, key: string): Promise<{ status: number; body: FollowupSendResponse }> {
-    if (this.deps.sender.kind === 'unavailable') throw new AppError(503, this.deps.sender.code, 'Sending is not available', this.deps.sender.detail);
-    const sender = this.deps.sender.sender;
+    const choice = await this.senderFor(userId);
+    if (choice.kind === 'unavailable') throw new AppError(503, choice.code, 'Sending is not available', choice.detail);
+    const sender = choice.sender;
     if (sender.mode === 'real' && !this.deps.settings.wordingSignedOff) throw new AppError(503, 'real_send_blocked', 'Real follow-ups are off', REAL_FOLLOWUP_BLOCKED);
 
     const phaseA = await this.deps.repo.transaction(async (tx) => {
@@ -295,15 +305,19 @@ export class FollowupsService {
 
       if (sender.mode === 'real') {
         if (ctx.isFictional) throw new AppError(409, 'fictional_company', 'Sample company', 'This is a sample company. It cannot be sent for real.');
+        if (ctx.grievanceStatus !== 'verified' || ctx.grievanceChannel !== 'email') {
+          throw new AppError(409, 'contact_unreviewed', 'Contact not checked', 'A real send needs an email contact that a person has checked.');
+        }
         const startOfDay = new Date(Date.UTC(this.now().getUTCFullYear(), this.now().getUTCMonth(), this.now().getUTCDate()));
         if ((await tx.countRealSendsSince(userId, startOfDay)) >= this.deps.realSendDailyCap) {
           throw new AppError(429, 'daily_cap_reached', 'Daily limit reached', 'You have reached the daily limit for sent requests. Try again tomorrow.');
         }
       }
       const inbox = await tx.inbox(ctx.inboxId);
-      if (!inbox || inbox.userId !== userId || inbox.status !== 'connected' || !inbox.scopes.includes('gmail.send')) {
+      if (!inbox || inbox.userId !== userId || inbox.status !== 'connected') {
         throw new AppError(409, 'inbox_not_connected', 'Inbox not connected', 'The inbox this company was found in is not connected. Reconnect it to send.');
       }
+      if (!inbox.scopes.includes('gmail.send')) throw new AppError(409, 'send_permission_missing', 'Gmail sending is not allowed', SEND_PERMISSION_MESSAGE);
       let claim: ClaimRow | undefined;
       if (prior?.status === 'failed') claim = await tx.reclaim(prior.id);
       else claim = await tx.insertClaim(userId, req.id, key, followup.id);

@@ -13,6 +13,8 @@ const input = {
   sentAt: new Date('2026-11-14T09:30:00Z'),
 };
 const verified = { ...STATUTE_CITATION, verified: true };
+const unverified = { ...STATUTE_CITATION, verified: false };
+const PARAGRAPH = STATUTE_CITATION.paragraph;
 
 /** Extra things a follow-up must not say: that a deadline passed, that time ran out, or that anything is overdue. */
 const FOLLOWUP_EXTRA_PHRASES: Array<[string, RegExp]> = [
@@ -62,14 +64,15 @@ describe('renderFollowup', () => {
   });
 
   it.each([
-    ['unverified, email', renderFollowup(input)],
+    ['unverified, email', renderFollowup(input, unverified)],
     ['verified, email', renderFollowup(input, verified)],
-    ['unverified, web form', renderFollowup({ ...input, channel: 'web_form' })],
+    ['unverified, web form', renderFollowup({ ...input, channel: 'web_form' }, unverified)],
     ['verified, web form', renderFollowup({ ...input, channel: 'web_form' }, verified)],
   ])('contains no banned word and no legal-demand, deadline, accusation or promise language (%s)', (_label, draft) => {
     const text = `${draft.subject}\n${draft.body}`;
     expect(text).not.toMatch(BANNED_WORDS);
-    for (const [label, re] of LEGAL_DEMAND_PHRASES) expect(text, label).not.toMatch(re);
+    // The owner's paragraph quotes the Act's exception ("to comply with a law"); the first-request tests check it on its own.
+    for (const [label, re] of LEGAL_DEMAND_PHRASES) expect(text.replace(PARAGRAPH, ''), label).not.toMatch(re);
     for (const [label, re] of FOLLOWUP_EXTRA_PHRASES) expect(text, label).not.toMatch(re);
     expect(text).not.toContain('!');
     expect(text).not.toMatch(/[\u{1F300}-\u{1FAFF}]/u);
@@ -89,32 +92,30 @@ describe('renderFollowup', () => {
   });
 
   describe('the statute wording stays behind STATUTE_CITATION.verified, like the first request', () => {
+    it('is signed off, so the default follow-up carries the same paragraph and no [OPEN] line', () => {
+      expect(STATUTE_CITATION.verified).toBe(true);
+      expect(FOLLOWUP_WORDING.signedOff).toBe(true);
+      expect(email.body).not.toContain('[OPEN');
+      expect(email.body.split('\n')).toContain(PARAGRAPH);
+      expect(findSafetyIssues(email.subject, email.body)).toEqual([]);
+    });
+
     it('carries one [OPEN] paragraph and no section number or date anywhere else while it is unverified', () => {
-      expect(STATUTE_CITATION.verified).toBe(false);
-      const lines = email.body.split('\n');
+      const open = renderFollowup(input, unverified);
+      const lines = open.body.split('\n');
       const marker = lines.filter((l) => l.startsWith('[OPEN'));
       expect(marker).toHaveLength(1);
       expect(marker[0]).toContain('Section 12(3)');
       expect(marker[0]).toContain('Section 11(1)');
       const rest = lines.filter((l) => !l.startsWith('[OPEN')).join('\n');
-      expect(rest).not.toMatch(/Section \d|2027|Digital Personal Data|\bAct\b/);
-      expect(findSafetyIssues(email.body)).toEqual(['open_placeholder']);
-    });
-
-    it('uses the verified sentences, and no marker, once the flag is set', () => {
-      const v = renderFollowup(input, verified);
-      expect(v.body).toContain('Section 12(3) of the Digital Personal Data Protection Act, 2023');
-      expect(v.body).toContain('My earlier request for a summary refers to Section 11(1) of the Act.');
-      expect(v.body).not.toContain('My request for a summary'); // the follow-up asks only for erasure
-      expect(v.body).toContain('so I am making this as a request now');
-      expect(v.body).not.toContain('[OPEN');
-      expect(findSafetyIssues(v.subject, v.body)).toEqual([]);
+      expect(rest).not.toMatch(/[Ss]ection \d|2027|Digital Personal Data|\bAct\b/);
+      expect(findSafetyIssues(open.body)).toEqual(['open_placeholder']);
     });
 
     it('a citation that is not marked verified never shows its sentences', () => {
-      const partial = renderFollowup(input, { ...STATUTE_CITATION, verified: false, erasureLine: 'Section 12(3) is cited here', commencementLine: 'In May 2027 it starts' });
+      const partial = renderFollowup(input, { ...STATUTE_CITATION, verified: false, paragraph: 'Section 12(3) is cited here, and in May 2027 it starts' });
       expect(partial.body).not.toContain('Section 12(3) is cited here');
-      expect(partial.body).not.toContain('In May 2027 it starts');
+      expect(partial.body).not.toContain('in May 2027 it starts');
     });
   });
 
@@ -148,7 +149,7 @@ describe('renderFollowup', () => {
 });
 
 describe('the follow-up wording sign-off', () => {
-  it('is off until the owner has read the wording and changed it in code', () => {
-    expect(FOLLOWUP_WORDING.signedOff).toBe(false);
+  it('was signed off by the owner on 2026-12-06 (roadmap 1.10), in code', () => {
+    expect(FOLLOWUP_WORDING.signedOff).toBe(true);
   });
 });

@@ -8,7 +8,7 @@ import { useQueries } from '@tanstack/react-query';
 import { copy } from '@/copy/en';
 import { ERROR_MESSAGES } from '@/copy/errors';
 import { ErrorNotice } from './ErrorNotice';
-import { Blockers, DraftText, FakeNotice, StatusChip, UseFormPanel } from './RequestParts';
+import { Blockers, DraftText, FakeNotice, RealSendBanner, RealSentNotice, StatusChip, UseFormPanel } from './RequestParts';
 import { type StepResult, useApproveAndSend, useRequests } from '@/lib/hooks';
 import { useApi } from '@/lib/providers';
 import { PageHead } from './PageHead';
@@ -140,6 +140,8 @@ export function ReviewScreen() {
         </Card>
       ) : null}
 
+      {emailItems.some((v) => v.sendMode === 'real') ? <RealSendBanner /> : null}
+
       {emailItems.length > 0 ? (
         <ul className="review-list" aria-label={copy.requests.reviewTitle}>
           {emailItems.map((v) => {
@@ -242,6 +244,7 @@ function ResultNote({ result, onRetry }: { result: StepResult; onRetry: () => vo
       <div className="stack" style={{ marginTop: 'var(--space-2)' }}>
         <Alert tone="good">{copy.requests.resultSent}</Alert>
         {result.delivery === 'fake' ? <FakeNotice /> : null}
+        {result.delivery === 'real' ? <RealSentNotice /> : null}
       </div>
     );
   }
