@@ -152,6 +152,7 @@ Companies (F2)
 Requests and tracker (F6, F7)
 - `POST /v1/requests/drafts`, `GET /v1/requests`, `GET /v1/requests/{id}` (list items carry `followup {state, canCreate}` and `replies {count, automaticCount}`)
 - `PATCH /v1/requests/{id}/draft`, `POST /v1/requests/{id}/approve`, `POST /v1/requests/{id}/send`, `POST /v1/requests/{id}/close`
+- `PUT /v1/inboxes/{id}/auto-resync`, `POST /v1/inboxes/{id}/auto-resync-notice`, `GET /v1/scan-limits` (ADR 0019)
 - `POST /v1/requests/{id}/submitted` (web form sent by the person)
 - `POST /v1/requests/{id}/possible-reply` (web form: the person says whether a message from the company's domain is a reply; ADR 0018)
 - `PUT /v1/requests/{id}/outcome` (the person's report; a "cited a legal record-keeping reason" value is planned)
@@ -270,6 +271,7 @@ Jobs run **inside the API process**. Scans use an in-process queue behind a `Job
 | Task | Trigger | Notes |
 | --- | --- | --- |
 | Scan | User connects or rescans | Pages through Gmail, extracts header signals, resumable cursor, idempotent upserts |
+| `auto-resync` | Every 15 minutes, advisory-locked | Starts a scan for each connected inbox whose chosen interval (6, 12 or 24 hours) has passed; skips one with a scan running or in back-off (15 minutes doubling to 6 hours); never due when disconnected, revoked or the account is being deleted (ADR 0019) |
 | Send | User sends | In the request itself, with an idempotency key; stores the thread id. Not a background job |
 | `poll-replies` | Every 15 minutes (`REPLY_POLL_MINUTES`) for requests that are sent, not answered and younger than `REPLY_POLL_MAX_AGE_DAYS` (120) | `threads.get`, headers only (no snippet, no body); a reply is recorded as metadata (message id, time, sender domain, whether automatic). No classifier: the user sets the outcome |
 | `followup-sweep` | Hourly | Sets `no_reply` on every sent request past `FOLLOWUP_AFTER_DAYS` (30) with no reply, whether or not a follow-up is possible; prepares at most `FOLLOWUP_MAX` (1) follow-up draft where allowed. Never approves or sends |

@@ -137,6 +137,7 @@ Depends on: nothing. **Boards first (D.6):** 1.8 and the contact states of 1.9 h
 | 1.10 | Read the citation paragraph, then flip `STATUTE_CITATION.verified` (dates verified, PRD section 13); request wording reviewed; follow-up wording signed off | F6, F7 | P0.3 | Owner |
 | 1.11 | Turn on real sending for the owner only | F6 | 1.9, 1.10 | Owner |
 | 1.12 | **Gate 1:** a real send from your own inbox; full flow works, reply seen | §5 | 1.11 | To do |
+| 1.13 | Scan again, last scanned and new since last scan; automatic rescan every 6, 12 or 24 hours or off (default 24), with a locked scheduler, back-off and a one-time notice (ADR 0019) | F2, TRD 6.5 | 1.1, 1.2 | Done |
 
 ## Stage D: design alignment
 

@@ -39,3 +39,16 @@ first and last seen, Likely or Possible, Looks unused, and the kinds of message.
   shown but never approved or sent (PRD F6-AC8). A checked contact is marked due at 180 days and blocks at 365.
   Lenders, brokers and wallets are not loaded until roadmap 2.2.
 - On a phone, board text that was cut with an ellipsis wraps, and controls are at least 44px high.
+
+## Amendment, 2026-12-06: rescan, schedule and two fixes (roadmap 1.13, ADR 0019)
+
+No board draws these, so they follow the app's existing parts:
+
+- **Scan again, "Last scanned", the scan limit, the schedule choice and the one-time notice** are on the Overview and on
+  Connect; the Connect and Home boards show none of them.
+- **The consent panel has a fifth statement**, "How often". The sign-in and Connect boards show four. The accepted
+  "What we read" sentence is unchanged.
+- **The "Not mine" page** is headed "Not mine" and its back button returns to the page the person came from. The Not mine
+  boards say "Overview" in both places; the owner asked for this.
+- **"New since last scan"** is a card above the company list and a "New" mark on a row.
+- A request that has been sent no longer says "Not opened yet" on Review and send.
