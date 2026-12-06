@@ -3327,6 +3327,7 @@
                     }
                   ],
                   "canSend": false,
+                  "sendMode": "test",
                   "blockers": [
                     {
                       "code": "draft_unsafe",
@@ -3590,6 +3591,7 @@
                     }
                   ],
                   "canSend": true,
+                  "sendMode": "test",
                   "blockers": [],
                   "replies": {
                     "count": 0,
@@ -3953,6 +3955,7 @@
                     }
                   ],
                   "canSend": false,
+                  "sendMode": "test",
                   "blockers": [
                     {
                       "code": "draft_unsafe",
@@ -4280,6 +4283,7 @@
                     }
                   ],
                   "canSend": false,
+                  "sendMode": "test",
                   "blockers": [
                     {
                       "code": "draft_unsafe",
@@ -4627,6 +4631,7 @@
                     }
                   ],
                   "canSend": false,
+                  "sendMode": "test",
                   "blockers": [],
                   "replies": {
                     "count": 0,
@@ -5064,6 +5069,7 @@
                     }
                   ],
                   "canSend": false,
+                  "sendMode": "test",
                   "blockers": [],
                   "replies": {
                     "count": 0,
@@ -5555,6 +5561,7 @@
                     }
                   ],
                   "canSend": false,
+                  "sendMode": "test",
                   "blockers": [],
                   "replies": {
                     "count": 0,
@@ -6106,6 +6113,18 @@
                       "requestId": "00000000-0000-4000-8000-000000000000"
                     }
                   },
+                  "send_permission_missing": {
+                    "summary": "Gmail sending is not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:send_permission_missing",
+                      "title": "Gmail sending is not allowed",
+                      "status": 409,
+                      "code": "send_permission_missing",
+                      "detail": "Gmail has not allowed Erase.me to send from this inbox. Reconnect Gmail on the Inboxes page and allow sending.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
                   "fictional_company": {
                     "summary": "Sample company",
                     "value": {
@@ -6338,7 +6357,7 @@
                       "title": "Sending is not available",
                       "status": 503,
                       "code": "real_send_blocked",
-                      "detail": "Real sending stays off until the statute citation in the draft template has been verified, and real follow-ups also until their wording has been signed off.",
+                      "detail": "Real sending stays off until the statute citation in the draft template has been verified, the follow-up wording has been signed off, and the account is on the owner’s allowlist (outside development and test).",
                       "instance": "/v1/example",
                       "requestId": "00000000-0000-4000-8000-000000000000"
                     }
@@ -6485,6 +6504,7 @@
                     }
                   ],
                   "canSend": false,
+                  "sendMode": "test",
                   "blockers": [],
                   "replies": {
                     "count": 0,
@@ -6971,6 +6991,7 @@
                     }
                   ],
                   "canSend": false,
+                  "sendMode": "test",
                   "blockers": [],
                   "replies": {
                     "count": 0,
@@ -7264,6 +7285,7 @@
                     }
                   ],
                   "canSend": false,
+                  "sendMode": "test",
                   "blockers": [
                     {
                       "code": "draft_unsafe",
@@ -7773,6 +7795,18 @@
                       "instance": "/v1/example",
                       "requestId": "00000000-0000-4000-8000-000000000000"
                     }
+                  },
+                  "send_permission_missing": {
+                    "summary": "Gmail sending is not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:send_permission_missing",
+                      "title": "Gmail sending is not allowed",
+                      "status": 409,
+                      "code": "send_permission_missing",
+                      "detail": "Gmail has not allowed Erase.me to send from this inbox. Reconnect Gmail on the Inboxes page and allow sending.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
                   }
                 }
               }
@@ -7898,7 +7932,7 @@
                       "title": "Sending is not available",
                       "status": 503,
                       "code": "real_send_blocked",
-                      "detail": "Real sending stays off until the statute citation in the draft template has been verified.",
+                      "detail": "Real sending stays off until the statute citation in the draft template has been verified, the follow-up wording has been signed off, and the account is on the owner’s allowlist (outside development and test).",
                       "instance": "/v1/example",
                       "requestId": "00000000-0000-4000-8000-000000000000"
                     }
@@ -8044,6 +8078,7 @@
                     }
                   ],
                   "canSend": false,
+                  "sendMode": "test",
                   "blockers": [],
                   "replies": {
                     "count": 0,
@@ -8935,6 +8970,7 @@
               "draft_unsafe",
               "send_disabled",
               "real_send_blocked",
+              "send_permission_missing",
               "not_found"
             ]
           },
@@ -9231,6 +9267,7 @@
               "not_pending_deletion",
               "inbox_limit",
               "inbox_not_connected",
+              "send_permission_missing",
               "already_sent",
               "approval_required",
               "draft_changed",
@@ -9936,6 +9973,15 @@
           "canSend": {
             "type": "boolean"
           },
+          "sendMode": {
+            "type": "string",
+            "enum": [
+              "real",
+              "test",
+              "unavailable"
+            ],
+            "description": "What a send of this request would be for this account: `real` (an email from the person’s own Gmail), `test` (a labelled test send, nothing leaves the machine) or `unavailable`. Real needs the account on the owner’s allowlist (ADR 0020)."
+          },
           "blockers": {
             "type": "array",
             "items": {
@@ -9956,7 +10002,8 @@
                     "draft_integrity",
                     "draft_unsafe",
                     "send_disabled",
-                    "real_send_blocked"
+                    "real_send_blocked",
+                    "send_permission_missing"
                   ]
                 },
                 "message": {
@@ -10287,7 +10334,8 @@
                         "draft_integrity",
                         "draft_unsafe",
                         "send_disabled",
-                        "real_send_blocked"
+                        "real_send_blocked",
+                        "send_permission_missing"
                       ]
                     },
                     "message": {
@@ -10348,6 +10396,7 @@
           "approved",
           "events",
           "canSend",
+          "sendMode",
           "blockers",
           "replies",
           "outcome",

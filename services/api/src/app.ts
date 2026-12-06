@@ -36,7 +36,7 @@ import { FOLLOWUP_WORDING } from './modules/requests/followup-template.js';
 import { RequestsService } from './modules/requests/requests.service.js';
 import { STATUTE_CITATION } from './modules/requests/draft-citation.js';
 import { HttpGmailSender } from './modules/requests/http-gmail-sender.js';
-import { selectSender, type SenderChoice } from './modules/requests/sender.js';
+import { realSendPolicy, selectSender, type RealSendPolicy, type SenderChoice } from './modules/requests/sender.js';
 import { healthRoutes } from './modules/health/health.controller.js';
 import { HealthService } from './modules/health/health.service.js';
 
@@ -61,6 +61,8 @@ export interface AppDeps {
     postAuthRedirect?: string;
     /** Tests inject a sender. Otherwise the choice follows selectSender (fake in development and test, real only when allowed). */
     sender?: SenderChoice;
+    /** Tests set this to say which accounts may send for real. Otherwise it follows REAL_SEND_ALLOWLIST. */
+    realSend?: Partial<Pick<RealSendPolicy, 'allows'>>;
     /** Tests set this to try a real follow-up. Otherwise it follows FOLLOWUP_WORDING.signedOff, which the owner changes in code. */
     followupWordingSignedOff?: boolean;
   };
@@ -180,12 +182,17 @@ export function buildApp(deps: AppDeps): FastifyInstance {
         real: () => new HttpGmailSender({ getAccessToken: (inboxId) => inboxes.accessTokenById(inboxId) }),
       });
     const wordingSignedOff = m.followupWordingSignedOff ?? FOLLOWUP_WORDING.signedOff;
+    const realSend: RealSendPolicy = {
+      ...realSendPolicy(deps.env, { citationVerified: STATUTE_CITATION.verified, followupWordingSignedOff: wordingSignedOff }),
+      ...m.realSend,
+    };
     const requestLog = { info: (o: object, msg: string) => app.log.info(o, msg), warn: (o: object, msg: string) => app.log.warn(o, msg) };
     const requestsService = new RequestsService({
       repo: createRequestsRepository(m.db),
       audit,
       inboxes,
       sender: senderChoice,
+      realSend,
       realSendDailyCap: deps.env.REAL_SEND_DAILY_CAP,
       followupAfterDays: deps.env.FOLLOWUP_AFTER_DAYS,
       followupMax: deps.env.FOLLOWUP_MAX,
@@ -198,6 +205,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       audit,
       inboxes,
       sender: senderChoice,
+      realSend,
       realSendDailyCap: deps.env.REAL_SEND_DAILY_CAP,
       settings: { afterDays: deps.env.FOLLOWUP_AFTER_DAYS, max: deps.env.FOLLOWUP_MAX, wordingSignedOff },
       now,

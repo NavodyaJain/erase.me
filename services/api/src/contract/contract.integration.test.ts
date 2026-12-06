@@ -3,7 +3,7 @@ import type { LightMyRequestResponse } from 'fastify';
 import { actorFactory, type Actor } from '../../test/actors.js';
 import { problemSchemaFor, spec, validateAgainst, type Json } from '../../test/contract.js';
 import { createTestDb, type TestDb } from '../../test/db-helper.js';
-import { authed, buildHarness, connectInbox, signIn, type Harness } from '../../test/harness.js';
+import { ALL_TEST_ACCOUNTS, authed, buildHarness, connectInbox, signIn, type Harness } from '../../test/harness.js';
 import { FakeGmailSender, SenderOutcomeUnknownError, SenderRejectedError, type RequestSender } from '../modules/requests/sender.js';
 
 /**
@@ -282,7 +282,7 @@ describe('responses match the document', () => {
     const unavailable = await buildHarness(t, { sender: { kind: 'unavailable', code: 'real_send_blocked', detail: 'Real sending stays off until the statute citation in the draft template has been verified.' } });
     const disabled = await buildHarness(t, { sender: { kind: 'unavailable', code: 'send_disabled', detail: 'Sending is not switched on in this environment.' } });
     const real: RequestSender = { mode: 'real', send: () => Promise.resolve({ threadId: 't', messageId: 'm', delivery: 'real' }) };
-    const capped = await buildHarness(t, { sender: { kind: 'ready', sender: real }, envOverrides: { REAL_SEND_DAILY_CAP: '1' } });
+    const capped = await buildHarness(t, { sender: { kind: 'ready', sender: real }, realSendAllowedFor: ALL_TEST_ACCOUNTS, envOverrides: { REAL_SEND_DAILY_CAP: '1' } });
     const noGoogle = await buildHarness(t, { withGoogle: false });
     const limited = await buildHarness(t, { authRateLimitPerMinute: 2 });
     try {

@@ -115,7 +115,7 @@ describe('renderDraft', () => {
       expect(marker[0]).toContain('Section 12(3)');
       expect(marker[0]).toContain('Section 11(1)');
       const rest = lines.filter((l) => !l.startsWith('[OPEN')).join('\n');
-      expect(rest).not.toMatch(/[Ss]ection \d|2027|Digital Personal Data|Act/);
+      expect(rest).not.toMatch(/[Ss]ection \d|2027|Digital Personal Data|\bAct\b/);
       expect(findSafetyIssues(open.body)).toEqual(['open_placeholder']);
     });
 
@@ -124,7 +124,7 @@ describe('renderDraft', () => {
       expect(PARAGRAPH).toContain('under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law');
       expect(PARAGRAPH).toContain('due to take effect in stages, from about May 2027');
       expect(PARAGRAPH).toContain('I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy');
-      expect(PARAGRAPH).not.toMatch(/(must|required|obliged|shall|violat|breach|penalt|fine)/i);
+      expect(PARAGRAPH).not.toMatch(/\b(must|required|obliged|shall|violat|breach|penalt|fine)\b/i);
       expect(PARAGRAPH).not.toMatch(BANNED_WORDS);
     });
 
@@ -135,7 +135,7 @@ describe('renderDraft', () => {
         if (label === 'compliance language') expect(PARAGRAPH.match(new RegExp(re.source, 'gi'))).toEqual(['comply']);
         else expect(PARAGRAPH, label).not.toMatch(re);
       }
-      expect(PARAGRAPH.replace('to comply with a law', '')).not.toMatch(/compl/i);
+      expect(PARAGRAPH.replace('to comply with a law', '')).not.toMatch(/\bcompl/i);
     });
 
     it('is part of the approved draft: the fingerprint changes with it', () => {

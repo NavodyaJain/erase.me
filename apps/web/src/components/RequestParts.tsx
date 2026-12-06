@@ -89,6 +89,24 @@ export function FakeNotice() {
   );
 }
 
+/** Shown where a send would be real: it leaves the person's Gmail. Owner-only (ADR 0020). */
+export function RealSendBanner() {
+  return (
+    <Alert tone="warn" title={copy.requests.realSendTitle}>
+      {copy.requests.realSendBody}
+    </Alert>
+  );
+}
+
+/** Shown after a real send, in the place of the test-send notice. */
+export function RealSentNotice() {
+  return (
+    <Alert tone="info" title={copy.requests.realSendTitle}>
+      {copy.requests.realSentNote}
+    </Alert>
+  );
+}
+
 export function SentDates({ view }: { view: RequestView }) {
   const r = view.request;
   if (!r.sentAt) return null;

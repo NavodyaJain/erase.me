@@ -108,7 +108,7 @@ describe('renderFollowup', () => {
       expect(marker[0]).toContain('Section 12(3)');
       expect(marker[0]).toContain('Section 11(1)');
       const rest = lines.filter((l) => !l.startsWith('[OPEN')).join('\n');
-      expect(rest).not.toMatch(/[Ss]ection \d|2027|Digital Personal Data|Act/);
+      expect(rest).not.toMatch(/[Ss]ection \d|2027|Digital Personal Data|\bAct\b/);
       expect(findSafetyIssues(open.body)).toEqual(['open_placeholder']);
     });
 

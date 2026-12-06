@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EnvError, googleRedirectUri, isRealSendEnabled, jobsEnabled, loadEnv } from './env.js';
+import { EnvError, googleRedirectUri, isRealSendEnabled, jobsEnabled, loadEnv, realSendAllowlist } from './env.js';
 
 const base = {
   DATABASE_URL: 'postgres://erase_api:pw@localhost:5432/erase',
@@ -26,6 +26,8 @@ describe('loadEnv', () => {
     expect(env.LOG_LEVEL).toBe('info');
     expect(env.ALLOW_REAL_SEND).toBe(false);
     expect(env.REAL_SEND_DAILY_CAP).toBe(5);
+    expect(env.REAL_SEND_ALLOWLIST).toBe('');
+    expect(realSendAllowlist(env)).toEqual([]);
   });
 
   it('treats empty values as unset (as copied from .env.example)', () => {
@@ -79,6 +81,14 @@ describe('loadEnv', () => {
     });
     it('only accept "true" or "false"', () => {
       expect(failure({ ...base, ALLOW_REAL_SEND: 'yes' }).issues[0]?.variable).toBe('ALLOW_REAL_SEND');
+    });
+    it('go to nobody unless REAL_SEND_ALLOWLIST names an account: empty by default, trimmed and lower-cased when set', () => {
+      expect(realSendAllowlist(loadEnv({ ...base, ALLOW_REAL_SEND: 'true' }))).toEqual([]);
+      expect(realSendAllowlist(loadEnv({ ...base, REAL_SEND_ALLOWLIST: ' Owner@Example.test , second@example.test,, ' }))).toEqual(['owner@example.test', 'second@example.test']);
+    });
+    it('refuse an allowlist entry that is not an email address', () => {
+      expect(failure({ ...base, REAL_SEND_ALLOWLIST: 'owner@example.test, not-an-email' }).issues[0]?.variable).toBe('REAL_SEND_ALLOWLIST');
+      expect(failure({ ...base, REAL_SEND_ALLOWLIST: '*' }).issues[0]?.variable).toBe('REAL_SEND_ALLOWLIST');
     });
   });
 

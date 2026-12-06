@@ -24,6 +24,9 @@ import type { TestDb } from './db-helper.js';
 
 export const WEB_ORIGIN = 'http://localhost:3000';
 
+/** For tests that try a real-mode sender: every test account (`<label>@example.test`) is on the allowlist. */
+export const ALL_TEST_ACCOUNTS = (accountEmail: string): boolean => accountEmail.endsWith('@example.test');
+
 export interface FakeGrant {
   email: string;
   sub: string;
@@ -185,8 +188,10 @@ export interface HarnessOptions {
   authRateLimitPerMinute?: number;
   /** Replaces the default sender choice (fake in test). */
   sender?: SenderChoice;
-  /** Pretends the owner signed off the follow-up wording, to try a real follow-up. Default: not signed off. */
+  /** Pretends the owner signed off the follow-up wording. Default: the shipped constant (signed off on 2026-12-06). */
   followupWordingSignedOff?: boolean;
+  /** Which account emails may send for real (the allowlist). Default: from REAL_SEND_ALLOWLIST, which is empty, so nobody. */
+  realSendAllowedFor?: (accountEmail: string) => boolean;
   /** Runs after the app is built and before it is ready, for example to register the dev helper. */
   beforeReady?: (app: FastifyInstance, ctx: { env: Env; db: Db }) => Promise<void>;
 }
@@ -227,6 +232,7 @@ export async function buildHarness(t: TestDb, opts: HarnessOptions = {}): Promis
       authRateLimitPerMinute: opts.authRateLimitPerMinute ?? 10_000,
       ...(opts.sender ? { sender: opts.sender } : {}),
       ...(opts.followupWordingSignedOff !== undefined ? { followupWordingSignedOff: opts.followupWordingSignedOff } : {}),
+      ...(opts.realSendAllowedFor ? { realSend: { allows: opts.realSendAllowedFor } } : {}),
     },
   });
   app.addHook('onClose', async () => {

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { isRealSendEnabled, type Env } from '../../config/env.js';
+import { isRealSendEnabled, realSendAllowlist, type Env } from '../../config/env.js';
 
 /** One message to hand to a sender. Never logged. */
 export interface OutgoingMessage {
@@ -96,4 +96,52 @@ export function selectSender(env: Env, opts: { citationVerified: boolean; real: 
   }
   if (env.NODE_ENV === 'development' || env.NODE_ENV === 'test') return { kind: 'ready', sender: new FakeGmailSender() };
   return { kind: 'unavailable', code: 'send_disabled', detail: 'Sending is not switched on in this environment.' };
+}
+
+/** Shown when Gmail did not grant the send permission for an inbox. */
+export const SEND_PERMISSION_MESSAGE = 'Gmail has not allowed Erase.me to send from this inbox. Reconnect Gmail on the Inboxes page and allow sending.';
+
+/**
+ * Who may send for real (roadmap 1.11, ADR 0020). `selectSender` says whether this process can send for real at all;
+ * this says whether this account may, on top of that. A real send needs every one of:
+ * ALLOW_REAL_SEND on (selectSender), the account email on REAL_SEND_ALLOWLIST, the statute citation verified and the
+ * follow-up wording signed off. The contact being verified and the exact draft hash being approved are checked per
+ * request (request-guards and the send path). Anything else is not a real send.
+ */
+export interface RealSendPolicy {
+  /** True when this account email is on the allowlist. Case does not matter. */
+  allows(accountEmail: string): boolean;
+  citationVerified: boolean;
+  followupWordingSignedOff: boolean;
+  /**
+   * Development and test: an account that may not send for real gets the fake sender, so every send is a labelled test
+   * send. Elsewhere (staging, production) it is refused, so nobody believes a message went out.
+   */
+  fallbackToFake: boolean;
+}
+
+export function realSendPolicy(env: Env, gates: { citationVerified: boolean; followupWordingSignedOff: boolean }): RealSendPolicy {
+  const allowed = new Set(realSendAllowlist(env));
+  return {
+    allows: (email) => allowed.has(email.trim().toLowerCase()),
+    ...gates,
+    fallbackToFake: env.NODE_ENV === 'development' || env.NODE_ENV === 'test',
+  };
+}
+
+/** Why this account cannot send for real, or null when it can. The text carries no address. */
+export function realSendRefusal(policy: RealSendPolicy, accountEmail: string): string | null {
+  if (!policy.allows(accountEmail)) return 'Real sending is limited to the owner’s account. This account sends test sends only.';
+  if (!policy.citationVerified) return 'Real sending stays off until the statute citation in the draft template has been verified.';
+  if (!policy.followupWordingSignedOff) return 'Real sending stays off until the follow-up wording has been signed off.';
+  return null;
+}
+
+/** The sender this account gets: the process's real sender only when `realSendRefusal` allows it, else the fake one (or none). */
+export function senderForAccount(choice: SenderChoice, policy: RealSendPolicy, accountEmail: string): SenderChoice {
+  if (choice.kind !== 'ready' || choice.sender.mode !== 'real') return choice;
+  const refusal = realSendRefusal(policy, accountEmail);
+  if (refusal === null) return choice;
+  if (policy.fallbackToFake) return { kind: 'ready', sender: new FakeGmailSender() };
+  return { kind: 'unavailable', code: 'real_send_blocked', detail: refusal };
 }

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestDb, pgError, type TestDb } from '../../../test/db-helper.js';
 import { actorFactory, type Actor, type SeedOptions } from '../../../test/actors.js';
-import { authed, buildHarness, type Harness, type Session } from '../../../test/harness.js';
+import { ALL_TEST_ACCOUNTS, authed, buildHarness, type Harness, type Session } from '../../../test/harness.js';
 import { newId } from '../../common/ids.js';
 import { STATUTE_CITATION } from './draft-citation.js';
 import { hashDraft } from './draft-hash.js';
@@ -1096,7 +1096,7 @@ describe('real mode (with a stubbed real sender; nothing leaves the machine)', (
 
   it('refuses a fictional company, labels a real send as real, and enforces the daily cap', async () => {
     const { s: stub, calls } = realSender();
-    const harness = await buildHarness(t, { sender: { kind: 'ready', sender: stub }, envOverrides: { REAL_SEND_DAILY_CAP: '1' } });
+    const harness = await buildHarness(t, { sender: { kind: 'ready', sender: stub }, realSendAllowedFor: ALL_TEST_ACCOUNTS, envOverrides: { REAL_SEND_DAILY_CAP: '1' } });
     try {
       const a = await actor(harness, 'real1');
 
