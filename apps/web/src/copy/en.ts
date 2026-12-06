@@ -52,6 +52,10 @@ export const copy = {
 
   consent: {
     title: 'Your data stays yours',
+    often: {
+      heading: 'How often',
+      body: 'Each connected inbox is rescanned on a schedule you choose: every 24 hours unless you change it, or never. A rescan reads message headers only, like the first scan.',
+    },
     read: {
       heading: 'What we read',
       body: 'Message headers only: sender, date, subject and whether it is a mailing list. We use them as they pass through to spot sign-up, receipt and account emails. We do not open message bodies or attachments.',
@@ -111,6 +115,20 @@ export const copy = {
     notRevoked:
       'Erase.me stopped using this inbox, but Google could not be reached to remove its access. You can also remove it at myaccount.google.com/permissions.',
     howTitle: 'How it works',
+    lastScanned: (when: string) => `Last scanned ${when}`,
+    neverScanned: 'Not scanned yet',
+    limit: (max: string, years: number | null) =>
+      `A scan reads up to ${max} messages${years ? `, from the last ${years} ${years === 1 ? 'year' : 'years'}` : ', from the whole mailbox'}. It reads headers only.`,
+    auto: {
+      label: 'Rescan automatically',
+      options: { 6: 'Every 6 hours', 12: 'Every 12 hours', 24: 'Every 24 hours', 0: 'Off' },
+      noticeTitle: 'Automatic rescans are on',
+      noticeBody: (when: string) =>
+        `Erase.me rescans ${when} to find new companies. It reads message headers only, as the first scan did, and stores no message text. You can change this on Inboxes or turn it off.`,
+      noticeEvery: (hours: number) => `your inbox every ${hours} hours`,
+      gotIt: 'Got it',
+      failed: 'The schedule could not be saved.',
+    },
     steps: [
       ['Connect a Gmail', 'Takes a few minutes.'],
       ['We find the companies', 'Old inboxes included.'],
@@ -235,6 +253,11 @@ export const copy = {
       filterKept: 'Kept',
       filterLabel: 'Show',
       noneMatch: 'No companies match this filter.',
+      newTitle: 'New since last scan',
+      newNote: 'Found in the latest scan, and not before.',
+      newChip: 'New',
+      scanAgain: 'Scan again',
+      scanning: 'Scanning',
       empty: 'No companies yet. Run a scan to look for the companies that may hold your data.',
       emptyScanned: 'No companies found in the inboxes scanned so far.',
     },
@@ -268,7 +291,8 @@ export const copy = {
       moved: (name: string) => `${name} is now under Not mine.`,
       listLink: (n: number) => `Not mine (${n})`,
       sub: 'Companies you marked as not yours',
-      back: 'Overview',
+      title: 'Not mine',
+      back: 'Back',
       marked: (day: string) => `marked ${day}`,
       today: 'today',
       chip: 'Not mine',

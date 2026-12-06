@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { copy, plural } from '@/copy/en';
 import { CompanyRow } from './CompanyRow';
 import { PaidPlans, sentReceipts } from './PaidPlans';
+import { AutoResyncNotice, ScanAgain } from './ScanAgain';
 import { formatDay } from '@/lib/format';
 import { useWide } from '@/lib/wide';
 import { SAMPLE_OVERVIEW } from '@/sample/data';
@@ -164,6 +165,7 @@ export function OverviewScreen() {
   const unusedAskable = unused.filter((c) => Boolean(c.contact));
   const shown = list.filter((c) => (filter === 'all' ? true : filter === 'likely' ? c.confidence === 'high' : filter === 'possible' ? c.confidence === 'low' : c.kept));
   const alias = SAMPLE_OVERVIEW.alias;
+  const newOnes = list.filter((c) => c.newSinceLastScan);
 
   /** Ticks them in the list; the person still reads and drafts them. Ten can be drafted at a time. */
   function selectUnused() {
@@ -428,9 +430,30 @@ export function OverviewScreen() {
       {create.isError ? <ErrorNotice error={create.error} /> : null}
       {keep.isError ? <Alert tone="warn">{o.company.keepFailed}</Alert> : null}
 
+      <AutoResyncNotice />
+      {newOnes.length > 0 ? (
+        <Card title={`${o.list.newTitle} · ${newOnes.length}`}>
+          <p className="muted list-note">{o.list.newNote}</p>
+          <ul className="paid-list">
+            {newOnes.map((c) => (
+              <li key={c.id}>
+                <span className="letter" aria-hidden="true">
+                  {c.company.charAt(0).toUpperCase()}
+                </span>
+                <Link className="next-title" href={`/overview/company/${c.id}`}>
+                  {c.company}
+                </Link>
+                <span className="paid-amount">{c.domain}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
       <div id="companies" />
       <Card title={known ? `${o.list.title} · ${list.length}` : o.list.title}>
         <p className="muted list-note">{o.list.note}</p>
+        <ScanAgain />
         <div className="row" role="group" aria-label={o.list.filterLabel} style={{ marginBottom: 'var(--space-3)' }}>
           {(
             [

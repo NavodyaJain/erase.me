@@ -6,7 +6,8 @@ import { useState } from 'react';
 import { copy, plural } from '@/copy/en';
 import { describeError } from '@/copy/errors';
 import { ErrorNotice } from './ErrorNotice';
-import { isScanActive, useDisconnectInbox, useLatestScan, useStartScan } from '@/lib/hooks';
+import { formatDateTime } from '@/lib/format';
+import { isScanActive, useAutoResync, useDisconnectInbox, useLatestScan, useStartScan } from '@/lib/hooks';
 import { NavIcon } from './NavIcon';
 
 /**
@@ -17,6 +18,7 @@ export function InboxRow({ inbox, autoStartError, onRetried }: { inbox: Inbox; a
   const scan = useLatestScan(inbox.id);
   const startScan = useStartScan();
   const disconnect = useDisconnectInbox();
+  const autoResync = useAutoResync();
   const [confirming, setConfirming] = useState(false);
   const latest = scan.data;
   const active = isScanActive(latest?.status);
@@ -39,6 +41,7 @@ export function InboxRow({ inbox, autoStartError, onRetried }: { inbox: Inbox; a
           <div className="inbox-status" data-tone={connected && latest?.status !== 'failed' ? 'good' : inbox.status === 'disconnected' ? 'neutral' : 'warn'}>
             <span>{copy.labels.inboxStatus[inbox.status]}</span>
             {latest?.status === 'done' ? <span>{`${copy.labels.scanStatus.done} · ${plural(latest.foundCount, 'company', 'companies')}`}</span> : null}
+            {inbox.lastScanAt ? <span>{copy.connect.lastScanned(formatDateTime(inbox.lastScanAt))}</span> : null}
             {latest?.status === 'failed' ? <span>{copy.labels.scanStatus.failed}</span> : null}
           </div>
         </div>
@@ -53,6 +56,25 @@ export function InboxRow({ inbox, autoStartError, onRetried }: { inbox: Inbox; a
           </button>
         </div>
       </div>
+
+      {connected ? (
+        <label className="auto-resync">
+          <span>{copy.connect.auto.label}</span>
+          <select
+            className="ui-field-control"
+            value={inbox.autoResyncHours}
+            disabled={autoResync.set.isPending}
+            onChange={(e) => autoResync.set.mutate({ id: inbox.id, hours: Number(e.target.value) as 0 | 6 | 12 | 24 })}
+          >
+            {([6, 12, 24, 0] as const).map((h) => (
+              <option key={h} value={h}>
+                {copy.connect.auto.options[h]}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {autoResync.set.isError ? <Alert tone="warn">{copy.connect.auto.failed}</Alert> : null}
 
       {active && latest ? (
         <div style={{ marginTop: 'var(--space-3)' }}>

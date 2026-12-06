@@ -222,3 +222,9 @@ h1 { line-height: 34px; }
 .sample-block .board-content > div > div:first-child, .sample-block .sample-screen > .sample-label { display: none !important; }
 @media (min-width: 1024px) { .sample-block .sample-screen { margin: 0; } }
 @media (max-width: 1023px) { .board-buttons .page-head-actions, .board-buttons .page-head-actions .ui-btn { width: 100%; } }
+
+/* Rescans */
+.scan-again { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
+.scan-limit { font-size: var(--fs-12); }
+.auto-resync { display: grid; gap: var(--space-1); margin-top: var(--space-3); font-size: var(--fs-13); font-weight: var(--fw-semibold); }
+.auto-resync select { max-width: 260px; min-height: var(--touch-target-min); }

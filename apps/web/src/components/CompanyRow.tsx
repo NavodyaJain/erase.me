@@ -91,6 +91,7 @@ export function CompanyRow({
           <div className="chips">
             <Chip tone={company.confidence === 'high' ? 'info' : 'neutral'}>{copy.labels.confidence[company.confidence]}</Chip>
             {company.activity ? <Chip tone={company.activity === 'looks_in_use' ? 'good' : 'warn'}>{copy.labels.activity[company.activity]}</Chip> : null}
+            {company.newSinceLastScan ? <Chip tone="info">{copy.overview.list.newChip}</Chip> : null}
             {company.mustKeep ? <Chip tone="neutral">{c.mustKeepChip}</Chip> : null}
             {company.mustKeep ? null : <Chip tone={company.contact ? 'good' : 'neutral'}>{company.contact ? c.contactFound : c.noContact}</Chip>}
             {company.kept ? <Chip tone="neutral">{c.keptChip}</Chip> : null}

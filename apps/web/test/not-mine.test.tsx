@@ -120,7 +120,7 @@ describe('the "not mine" list', () => {
     expect(screen.getByText(`examplo1.example · ${n.marked(n.today)}`)).toBeTruthy();
     expect(screen.getByText(`examplo2.example · ${n.marked('2 Nov 2026')}`)).toBeTruthy();
     expect(screen.getByText(n.note)).toBeTruthy();
-    expect(screen.getByRole('link', { name: n.back }).getAttribute('href')).toBe('/overview');
+    expect(screen.getByRole('button', { name: new RegExp(n.back) })).toBeTruthy(); // goes back to where the person came from
     expect(screen.getAllByRole('button', { name: /^Undo for/ })).toHaveLength(2);
     expect((await axe(container)).violations).toEqual([]);
     expect(findViolations(container.textContent ?? '')).toEqual([]);

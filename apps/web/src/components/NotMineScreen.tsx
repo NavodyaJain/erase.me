@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, Chip, Skeleton, VisuallyHidden } from '@erase/ui';
-import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { copy } from '@/copy/en';
 import { formatDay } from '@/lib/format';
@@ -14,6 +14,7 @@ export function NotMineScreen() {
   const n = copy.overview.notMine;
   const excluded = useExcludedCompanies();
   const change = useNotMine();
+  const router = useRouter();
   const [restored, setRestored] = useState('');
   const list = excluded.data ?? [];
   const today = formatDay(new Date().toISOString());
@@ -21,12 +22,13 @@ export function NotMineScreen() {
   return (
     <div className="page">
       <PageHead
-        title={copy.overview.title}
+        title={n.title}
         sub={n.sub}
         before={
-          <Link href="/overview" className="back-link ui-link">
+          // Back to the page the person came from; with no history to go back to (a link opened on its own), the Overview.
+          <button type="button" className="back-link ui-link link-button" onClick={() => (window.history.length > 1 ? router.back() : router.push('/overview'))}>
             <span aria-hidden="true">‹</span> {n.back}
-          </Link>
+          </button>
         }
       />
       <p role="status" className={restored ? 'muted' : 'sr-status'}>

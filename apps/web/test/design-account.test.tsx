@@ -25,7 +25,7 @@ describe('the consent panel', () => {
     const { container } = renderApp(<ConsentPanel />);
     const items = [...container.querySelectorAll('.consent-line')];
     const c = copy.consent;
-    expect(items.map((i) => i.textContent)).toEqual([c.read, c.keep, c.later, c.never].map((x) => `${x.heading}. ${x.body}`));
+    expect(items.map((i) => i.textContent)).toEqual([c.read, c.keep, c.later, c.never, c.often].map((x) => `${x.heading}. ${x.body}`));
     expect(screen.getByText(c.disconnect)).toBeTruthy();
   });
 });

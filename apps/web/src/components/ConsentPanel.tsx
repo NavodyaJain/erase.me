@@ -12,7 +12,7 @@ export function ConsentPanel({ headingLevel = 2, short = false }: { headingLevel
   return (
     <Card title={c.title} headingLevel={headingLevel} aria-label={c.title}>
       <div className="consent-lines">
-        {[c.read, c.keep, c.later, never].map((item) => (
+        {[c.read, c.keep, c.later, never, c.often].map((item) => (
           <p key={item.heading} className="consent-line">
             <strong>{item.heading}.</strong> <span>{item.body}</span>
           </p>
