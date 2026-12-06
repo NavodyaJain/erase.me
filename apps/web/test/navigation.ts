@@ -6,6 +6,7 @@ export const nav = {
   search: '',
   replace: vi.fn(),
   push: vi.fn(),
+  back: vi.fn(),
 };
 
 export function resetNav(pathname = '/overview', search = ''): void {
@@ -13,4 +14,5 @@ export function resetNav(pathname = '/overview', search = ''): void {
   nav.search = search;
   nav.replace.mockClear();
   nav.push.mockClear();
+  nav.back.mockClear();
 }

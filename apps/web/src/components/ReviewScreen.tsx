@@ -158,7 +158,10 @@ export function ReviewScreen() {
                     />
                     <div className="chips">
                       <StatusChip status={v.request.status} />
-                      <span className="muted">{isViewed(v) ? copy.requests.opened : copy.requests.notOpened}</span>
+                      {/* Only a draft can be opened or not: a request that was sent has nothing left to read first. */}
+                      {(v.request.status === 'drafted' || v.request.status === 'approved') && result?.state !== 'sent' ? (
+                        <span className="muted">{isViewed(v) ? copy.requests.opened : copy.requests.notOpened}</span>
+                      ) : null}
                     </div>
                   </div>
                   <div className="row">

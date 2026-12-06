@@ -327,3 +327,35 @@ export function useAnswerPossibleReply(id: string) {
     },
   });
 }
+
+/** What a scan reads at most, to show beside "Scan again". */
+export function useScanLimits() {
+  const api = useApi();
+  return useQuery({ queryKey: ['scan-limits'], queryFn: () => api.inboxes.scanLimits(), staleTime: 3_600_000 });
+}
+
+/** How often an inbox is rescanned, or the "got it" for the one-time notice. */
+export function useAutoResync() {
+  const api = useApi();
+  const queries = useQueryClient();
+  const refresh = () => void queries.invalidateQueries({ queryKey: ['inboxes'] });
+  return {
+    set: useMutation({ mutationFn: ({ id, hours }: { id: string; hours: 0 | 6 | 12 | 24 }) => api.inboxes.setAutoResync(id, hours), onSettled: refresh }),
+    dismiss: useMutation({ mutationFn: (id: string) => api.inboxes.dismissAutoResyncNotice(id), onSettled: refresh }),
+  };
+}
+
+/** Starts a scan for every inbox that can be scanned. A scan already running is returned, not started twice. */
+export function useScanAll() {
+  const api = useApi();
+  const queries = useQueryClient();
+  return useMutation({
+    mutationFn: async (inboxIds: string[]) => {
+      for (const id of inboxIds) await api.inboxes.startScan(id);
+    },
+    onSettled: (_data, _error, inboxIds) => {
+      void queries.invalidateQueries({ queryKey: ['inboxes'] });
+      for (const id of inboxIds) void queries.invalidateQueries({ queryKey: ['scan', id] });
+    },
+  });
+}

@@ -26,6 +26,8 @@ export interface DetectionView {
    * Null when neither. A hint, not a decision.
    */
   activity: ActivityHint | null;
+  /** First found in the latest finished scan, and not the first scan of its inbox. */
+  newSinceLastScan: boolean;
   /** The grievance contact and where it came from, or null: no contact yet. */
   contact: ContactInfo | null;
 }
@@ -77,6 +79,7 @@ export function toDetectionViews(
       selfServeUrl: r.mustKeep ? null : r.selfServeUrl,
       kept: r.keptAt !== null,
       activity: activityHint(r, activity.now, activity.config),
+      newSinceLastScan: r.newSinceLastScan === true,
       contact: contactInfo(
         {
           mustKeep: r.mustKeep,

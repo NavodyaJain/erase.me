@@ -135,6 +135,12 @@ export function createApiClient(opts: ApiClientOptions) {
       list: async (): Promise<Inbox[]> => (await call(() => http.GET('/v1/inboxes'))).inboxes,
       /** The Google consent URL. Show the "what we read, keep and never do" panel first, then navigate to it. */
       startConnect: async (): Promise<string> => (await mutate(() => http.POST('/v1/inboxes/connect/start'))).authorizationUrl,
+      /** Rescan every 6, 12 or 24 hours, or never (0). */
+      setAutoResync: async (id: string, hours: 0 | 6 | 12 | 24) => (await mutate(() => http.PUT('/v1/inboxes/{id}/auto-resync', { params: { path: { id } }, body: { hours } }))).inbox,
+      /** The one-time notice about automatic rescans has been seen. */
+      dismissAutoResyncNotice: async (id: string) => (await mutate(() => http.POST('/v1/inboxes/{id}/auto-resync-notice', { params: { path: { id } } }))).inbox,
+      /** What a scan reads at most. */
+      scanLimits: () => call(() => http.GET('/v1/scan-limits')),
       disconnect: (id: string) => mutate(() => http.DELETE('/v1/inboxes/{id}', { params: { path: { id } } })),
       /** `alreadyRunning` is true when a scan was already active and is returned instead of a new one. */
       startScan: async (id: string): Promise<{ scan: Scan; alreadyRunning: boolean }> => {

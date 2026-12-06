@@ -87,6 +87,10 @@ export async function start(opts: StartOptions = {}): Promise<void> {
   // Hourly: a request is due its follow-up once FOLLOWUP_AFTER_DAYS have passed, so the check never needs to be faster.
   if (followups) scheduler.add({ name: 'followup-sweep', everyMs: 60 * 60_000, run: () => followups.sweep() });
 
+  // Every 15 minutes: starts a scan for each inbox whose chosen interval (6, 12 or 24 hours) has passed. Locked, so runs never overlap.
+  const resync = app.services?.resync;
+  if (resync) scheduler.add(resync.task());
+
   const purge = app.services?.purge;
   // Hourly: removes ended sessions, disconnected inboxes past their retention and accounts past the undo period. Counts are logged, nothing else.
   if (purge) scheduler.add(purgeTask(purge));

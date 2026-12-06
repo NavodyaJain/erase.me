@@ -14,6 +14,8 @@ export interface InboxRow {
   scopes: string[];
   connectedAt: Date;
   lastScanAt: Date | null;
+  autoResyncHours: number;
+  autoResyncNoticeSeenAt: Date | null;
 }
 
 export interface ScanRow {
@@ -47,6 +49,9 @@ export interface DetectedCompany {
   lastSeen: Date;
   signals: string[];
   status: 'active' | 'not_mine' | 'requested';
+  /** When the company was first found, and whether that was in the latest finished scan (not the first). */
+  foundAt?: Date;
+  newSinceLastScan?: boolean;
   grievanceStatus?: 'unknown' | 'verified' | 'bounced' | 'auto_found';
   grievanceChannel?: string;
   grievanceEmail?: string | null;
@@ -77,6 +82,8 @@ const inboxColumns = {
   scopes: inboxes.scopes,
   connectedAt: inboxes.connectedAt,
   lastScanAt: inboxes.lastScanAt,
+  autoResyncHours: inboxes.autoResyncHours,
+  autoResyncNoticeSeenAt: inboxes.autoResyncNoticeSeenAt,
 };
 
 const scanColumns = {
@@ -207,8 +214,55 @@ export function createGmailRepository(db: Db) {
       await db.update(inboxes).set({ status: 'error', updatedAt: now }).where(eq(inboxes.id, inboxId));
     },
 
+    /** A scan finished: remember when, and clear any back-off. */
     async setLastScan(inboxId: string, at: Date): Promise<void> {
-      await db.update(inboxes).set({ lastScanAt: at, updatedAt: at }).where(eq(inboxes.id, inboxId));
+      await db.update(inboxes).set({ lastScanAt: at, resyncFailures: 0, resyncRetryAt: null, updatedAt: at }).where(eq(inboxes.id, inboxId));
+    },
+
+    /** A scan failed: the next automatic try waits longer each time (`retryAfterMs` of the new failure count). */
+    async noteScanFailure(inboxId: string, now: Date, retryAfterMs: (failures: number) => number): Promise<void> {
+      const [row] = await db.select({ failures: inboxes.resyncFailures }).from(inboxes).where(eq(inboxes.id, inboxId));
+      const failures = (row?.failures ?? 0) + 1;
+      await db.update(inboxes).set({ resyncFailures: failures, resyncRetryAt: new Date(now.getTime() + retryAfterMs(failures)), updatedAt: now }).where(eq(inboxes.id, inboxId));
+    },
+
+    /** The person's schedule choice. Ownership is part of the query. Turning it on again starts the notice afresh only if never seen. */
+    async setAutoResync(userId: string, inboxId: string, hours: number): Promise<boolean> {
+      const rows = await db
+        .update(inboxes)
+        .set({ autoResyncHours: hours, updatedAt: sql`now()` })
+        .where(and(eq(inboxes.id, inboxId), eq(inboxes.userId, userId)))
+        .returning({ id: inboxes.id });
+      return rows.length > 0;
+    },
+
+    async markAutoResyncNoticeSeen(userId: string, inboxId: string, at: Date): Promise<boolean> {
+      const rows = await db
+        .update(inboxes)
+        .set({ autoResyncNoticeSeenAt: sql`coalesce(${inboxes.autoResyncNoticeSeenAt}, ${at})`, updatedAt: at })
+        .where(and(eq(inboxes.id, inboxId), eq(inboxes.userId, userId)))
+        .returning({ id: inboxes.id });
+      return rows.length > 0;
+    },
+
+    /**
+     * Inboxes whose automatic rescan is due: connected, the owner active, a schedule chosen, the last scan old enough, no
+     * scan running, and not in a back-off. An inbox never scanned is left to the first scan.
+     */
+    async listDueForResync(now: Date, limit: number): Promise<Array<{ id: string; userId: string }>> {
+      const result = await db.execute<{ id: string; user_id: string }>(sql`
+        SELECT i.id, i.user_id
+          FROM inboxes i
+          JOIN users u ON u.id = i.user_id AND u.status = 'active'
+         WHERE i.status = 'connected'
+           AND i.auto_resync_hours > 0
+           AND i.last_scan_at IS NOT NULL
+           AND i.last_scan_at + make_interval(hours => i.auto_resync_hours) <= ${now}::timestamptz
+           AND (i.resync_retry_at IS NULL OR i.resync_retry_at <= ${now}::timestamptz)
+           AND NOT EXISTS (SELECT 1 FROM scans s WHERE s.inbox_id = i.id AND s.status IN ('queued', 'running'))
+         ORDER BY i.last_scan_at ASC, i.id
+         LIMIT ${limit}`);
+      return result.rows.map((r) => ({ id: r.id, userId: r.user_id }));
     },
 
     /** Inboxes that may still hold a token, for account deletion. */
@@ -359,6 +413,11 @@ export function createGmailRepository(db: Db) {
           category: companies.category,
           inboxId: userCompanies.inboxId,
           selfServeUrl: companies.selfServeUrl,
+          foundAt: userCompanies.createdAt,
+          // A company is new when its row appeared during the latest finished scan of its inbox, and an earlier scan exists.
+          newSinceLastScan: sql<boolean>`(
+            (SELECT count(*) FROM scans s WHERE s.inbox_id = ${userCompanies.inboxId} AND s.status = 'done') >= 2
+            AND ${userCompanies.createdAt} >= (SELECT max(coalesce(s.started_at, s.created_at)) FROM scans s WHERE s.inbox_id = ${userCompanies.inboxId} AND s.status = 'done'))`,
           grievanceStatus: companies.grievanceStatus,
           grievanceChannel: companies.grievanceChannel,
           grievanceEmail: companies.grievanceEmail,

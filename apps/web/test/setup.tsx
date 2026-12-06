@@ -8,7 +8,7 @@ expect.extend(matchers);
 
 vi.mock('next/navigation', () => ({
   usePathname: () => nav.pathname,
-  useRouter: () => ({ replace: nav.replace, push: nav.push, back: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ replace: nav.replace, push: nav.push, back: nav.back, refresh: vi.fn() }),
   useSearchParams: () => new URLSearchParams(nav.search),
 }));
 

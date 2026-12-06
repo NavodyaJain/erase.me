@@ -178,6 +178,17 @@ export const Inbox = component(
     status: z.enum(INBOX_STATUSES),
     connectedAt: isoDateTime,
     lastScanAt: isoDateTime.nullable(),
+    autoResyncHours: z.union([z.literal(0), z.literal(6), z.literal(12), z.literal(24)]).describe('Rescan this often, in hours; 0 is off. The default is 24.'),
+    autoResyncNoticePending: z.boolean().describe('The one-time notice about automatic rescans has not been seen yet'),
+  }),
+);
+export const AutoResyncBody = component('AutoResyncBody', z.object({ hours: z.union([z.literal(0), z.literal(6), z.literal(12), z.literal(24)]) }));
+export const InboxResponse = component('InboxResponse', z.object({ inbox: Inbox }));
+export const ScanLimits = component(
+  'ScanLimits',
+  z.object({
+    maxMessages: z.number().int().describe('A scan stops after this many matching messages'),
+    windowYears: z.number().int().nullable().describe('Years of mail a scan reads, counted back from the scan; null reads the whole mailbox'),
   }),
 );
 export const InboxList = component('InboxList', z.object({ inboxes: z.array(Inbox) }));
@@ -252,6 +263,7 @@ export const CompanyItem = component(
       .nullable()
       .describe('A hint from message dates: a receipt or similar lately, or nothing for a long time. Null when neither. A hint, never a decision.'),
     openRequest: z.object({ id: idOf('request'), status: z.enum(REQUEST_STATUSES) }).nullable().describe('The request that is not yet closed or bounced, if any'),
+    newSinceLastScan: z.boolean().describe('First found in the latest finished scan of its inbox, and that was not the first scan'),
     contact: z
       .object({
         channel: z.enum(['email', 'web_form']),

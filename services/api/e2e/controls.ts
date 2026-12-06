@@ -45,6 +45,7 @@ export const E2E_ROUTES = [
 
 const JOBS = {
   'poll-replies': (s: AppServices) => s.replies.runOnce(),
+  'auto-resync': (s: AppServices) => s.resync.runOnce(),
   'followup-sweep': (s: AppServices) => s.followups.sweep(),
   purge: (s: AppServices) => s.purge.runOnce(),
 } as const;

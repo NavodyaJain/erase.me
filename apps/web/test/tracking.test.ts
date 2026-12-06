@@ -23,7 +23,7 @@ const item = (status: RequestListItem['status'], over: Partial<RequestListItem> 
     ...over,
   };
 };
-const inbox = (status: Inbox['status']): Inbox => ({ id: `inb_${status}`, email: 'a@example.com', status, connectedAt: '2026-11-20T09:00:00.000Z', lastScanAt: null });
+const inbox = (status: Inbox['status']): Inbox => ({ id: `inb_${status}`, email: 'a@example.com', status, connectedAt: '2026-11-20T09:00:00.000Z', lastScanAt: null, autoResyncHours: 24, autoResyncNoticePending: false });
 
 describe('summary and filters', () => {
   const list = [item('drafted'), item('sent'), item('no_reply'), item('reply_received'), item('replied_refused'), item('replied_info_requested'), item('replied_deleted'), item('closed')];

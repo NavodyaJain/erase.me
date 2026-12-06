@@ -23,6 +23,10 @@ export interface InboxView {
   status: InboxRow['status'];
   connectedAt: Date;
   lastScanAt: Date | null;
+  /** Rescan every this many hours; 0 is off. */
+  autoResyncHours: number;
+  /** True until the person has seen the one-time notice about automatic rescans (and while they are on). */
+  autoResyncNoticePending: boolean;
 }
 
 export class InboxService implements InboxDisconnector {
@@ -46,7 +50,27 @@ export class InboxService implements InboxDisconnector {
       status: r.status,
       connectedAt: r.connectedAt,
       lastScanAt: r.lastScanAt,
+      autoResyncHours: r.autoResyncHours,
+      autoResyncNoticePending: r.autoResyncHours > 0 && r.autoResyncNoticeSeenAt === null,
     }));
+  }
+
+  /** The schedule for one inbox: 0, 6, 12 or 24 hours. Idempotent. */
+  async setAutoResync(userId: string, inboxId: string, hours: number): Promise<InboxView> {
+    if (!(await this.repo.setAutoResync(userId, inboxId, hours))) throw Problems.notFound();
+    return this.viewOf(userId, inboxId);
+  }
+
+  /** "Got it" on the one-time notice. Idempotent. */
+  async dismissAutoResyncNotice(userId: string, inboxId: string): Promise<InboxView> {
+    if (!(await this.repo.markAutoResyncNoticeSeen(userId, inboxId, this.now()))) throw Problems.notFound();
+    return this.viewOf(userId, inboxId);
+  }
+
+  private async viewOf(userId: string, inboxId: string): Promise<InboxView> {
+    const found = (await this.list(userId)).find((i) => i.id === inboxId);
+    if (!found) throw Problems.notFound();
+    return found;
   }
 
   /** Called before sending the user to Google, so the limit is explained before consent, not after. */

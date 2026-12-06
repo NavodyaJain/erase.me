@@ -50,6 +50,13 @@ export const inboxes = pgTable(
     connectedAt: ts('connected_at').notNull().defaultNow(),
     disconnectedAt: ts('disconnected_at'),
     lastScanAt: ts('last_scan_at'),
+    /** Rescan on this schedule: 0 (off), 6, 12 or 24 hours. The default is 24. */
+    autoResyncHours: integer('auto_resync_hours').notNull().default(24),
+    /** When the person saw the one-time notice about automatic rescans. */
+    autoResyncNoticeSeenAt: ts('auto_resync_notice_seen_at'),
+    /** Scans that failed in a row, and when the next automatic try may happen. Reset by a scan that finishes. */
+    resyncFailures: integer('resync_failures').notNull().default(0),
+    resyncRetryAt: ts('resync_retry_at'),
     purgeAfter: ts('purge_after'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -61,6 +68,8 @@ export const inboxes = pgTable(
     index('inboxes_user_id_idx').on(t.userId),
     idCheck(t, 'inboxes', 'inb'),
     check('inboxes_provider_gmail', sql`${t.provider} = 'gmail'`),
+    check('inboxes_auto_resync_hours', sql`${t.autoResyncHours} in (0, 6, 12, 24)`),
+    check('inboxes_resync_failures_nonneg', sql`${t.resyncFailures} >= 0`),
     check(
       'inboxes_connected_has_token',
       sql`${t.status} <> 'connected' OR (${t.tokenCiphertext} IS NOT NULL AND ${t.tokenKeyId} IS NOT NULL)`,

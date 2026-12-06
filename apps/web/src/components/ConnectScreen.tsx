@@ -10,6 +10,7 @@ import { ErrorNotice } from './ErrorNotice';
 import { InboxRow } from './InboxRow';
 import { useInboxes, useStartConnect, useStartScan } from '@/lib/hooks';
 import { PageHead } from './PageHead';
+import { AutoResyncNotice, ScanLimits } from './ScanAgain';
 import { useWide } from '@/lib/wide';
 import { NavIcon } from './NavIcon';
 import { SampleLabel, useInert } from './SampleScreen';
@@ -78,6 +79,7 @@ export function ConnectScreen() {
       />
 
       {justConnected ? <Alert tone="good">{copy.connect.connected}</Alert> : null}
+      <AutoResyncNotice />
 
       <div className="connect-grid">
         <div className="connect-list">
@@ -112,6 +114,7 @@ export function ConnectScreen() {
               </ul>
             )}
           </Card>
+          <ScanLimits />
         </div>
 
         {/* What is read and kept comes before the button that leads to Google (F1-AC2). */}
