@@ -364,6 +364,7 @@
                 "example": {
                   "companies": [
                     {
+                      "newSinceLastScan": false,
                       "contact": {
                         "channel": "email",
                         "email": "privacy@example.com",
@@ -489,6 +490,7 @@
                 },
                 "example": {
                   "company": {
+                    "newSinceLastScan": false,
                     "contact": {
                       "channel": "email",
                       "email": "privacy@example.com",
@@ -721,6 +723,7 @@
                 },
                 "example": {
                   "company": {
+                    "newSinceLastScan": false,
                     "contact": {
                       "channel": "email",
                       "email": "privacy@example.com",
@@ -1166,6 +1169,7 @@
                 },
                 "example": {
                   "company": {
+                    "newSinceLastScan": false,
                     "contact": {
                       "channel": "email",
                       "email": "privacy@example.com",
@@ -1356,7 +1360,9 @@
                       "email": "asha.mail@example.com",
                       "status": "connected",
                       "connectedAt": "2026-11-20T09:30:00.000Z",
-                      "lastScanAt": "2026-11-22T10:00:00.000Z"
+                      "lastScanAt": "2026-11-22T10:00:00.000Z",
+                      "autoResyncHours": 24,
+                      "autoResyncNoticePending": false
                     }
                   ]
                 }
@@ -1676,6 +1682,403 @@
           },
           "404": {
             "description": "No such inbox",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "type": "urn:erase:problem:not_found",
+                      "title": "Not found",
+                      "status": 404,
+                      "code": "not_found",
+                      "detail": "No such resource for this user. Another user’s resource looks the same.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
+      }
+    },
+    "/v1/inboxes/{id}/auto-resync": {
+      "put": {
+        "operationId": "setInboxAutoResync",
+        "tags": [
+          "Inboxes"
+        ],
+        "summary": "How often an inbox is rescanned",
+        "description": "Every 6, 12 or 24 hours, or 0 for off. The default is 24. A rescan reads message headers only, like the first scan; companies marked not mine stay out, kept ones stay kept, and sent requests are untouched. Stops when the inbox is disconnected or its grant is revoked, and when the account is deleted. Idempotent.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Prefixed ULID (`inb_` followed by 26 characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^inb_[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "hours": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "const": 0
+                      },
+                      {
+                        "type": "number",
+                        "const": 6
+                      },
+                      {
+                        "type": "number",
+                        "const": 12
+                      },
+                      {
+                        "type": "number",
+                        "const": 24
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "hours"
+                ]
+              },
+              "example": {
+                "hours": 12
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The inbox",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxResponse"
+                },
+                "example": {
+                  "inbox": {
+                    "id": "inb_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                    "email": "asha.mail@example.com",
+                    "status": "connected",
+                    "connectedAt": "2026-11-20T09:30:00.000Z",
+                    "lastScanAt": "2026-11-22T10:00:00.000Z",
+                    "autoResyncHours": 12,
+                    "autoResyncNoticePending": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the `erase_session` cookie (sign in first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or wrong CSRF token, a request from another origin, or deletion pending",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/me` on every state-changing call, from the web app’s origin.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "deletion_pending": {
+                    "summary": "Your data is scheduled to be deleted",
+                    "value": {
+                      "type": "urn:erase:problem:deletion_pending",
+                      "title": "Your data is scheduled to be deleted",
+                      "status": 403,
+                      "code": "deletion_pending",
+                      "detail": "Undo it from Your data to use Erase.me again. Nothing is sent, checked or followed up while it is pending.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such inbox for this user",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "type": "urn:erase:problem:not_found",
+                      "title": "Not found",
+                      "status": 404,
+                      "code": "not_found",
+                      "detail": "No such resource for this user. Another user’s resource looks the same.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": [],
+            "csrfToken": []
+          }
+        ]
+      }
+    },
+    "/v1/inboxes/{id}/auto-resync-notice": {
+      "post": {
+        "operationId": "dismissAutoResyncNotice",
+        "tags": [
+          "Inboxes"
+        ],
+        "summary": "The person has seen the notice about automatic rescans",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Prefixed ULID (`inb_` followed by 26 characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^inb_[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The inbox",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxResponse"
+                },
+                "example": {
+                  "inbox": {
+                    "id": "inb_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                    "email": "asha.mail@example.com",
+                    "status": "connected",
+                    "connectedAt": "2026-11-20T09:30:00.000Z",
+                    "lastScanAt": "2026-11-22T10:00:00.000Z",
+                    "autoResyncHours": 24,
+                    "autoResyncNoticePending": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the `erase_session` cookie (sign in first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or wrong CSRF token, a request from another origin, or deletion pending",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/me` on every state-changing call, from the web app’s origin.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "deletion_pending": {
+                    "summary": "Your data is scheduled to be deleted",
+                    "value": {
+                      "type": "urn:erase:problem:deletion_pending",
+                      "title": "Your data is scheduled to be deleted",
+                      "status": 403,
+                      "code": "deletion_pending",
+                      "detail": "Undo it from Your data to use Erase.me again. Nothing is sent, checked or followed up while it is pending.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such inbox for this user",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7986,6 +8389,85 @@
           }
         ]
       }
+    },
+    "/v1/scan-limits": {
+      "get": {
+        "operationId": "getScanLimits",
+        "tags": [
+          "Inboxes"
+        ],
+        "summary": "What a scan reads at most",
+        "description": "Shown beside \"Scan again\". A scan stops after `maxMessages` matching messages; `windowYears` limits how far back it reads (null: the whole mailbox).",
+        "responses": {
+          "200": {
+            "description": "The limits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScanLimits"
+                },
+                "example": {
+                  "maxMessages": 50000,
+                  "windowYears": null
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the `erase_session` cookie (sign in first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Deletion is pending",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "deletion_pending": {
+                    "summary": "Your data is scheduled to be deleted",
+                    "value": {
+                      "type": "urn:erase:problem:deletion_pending",
+                      "title": "Your data is scheduled to be deleted",
+                      "status": 403,
+                      "code": "deletion_pending",
+                      "detail": "Undo it from Your data to use Erase.me again. Nothing is sent, checked or followed up while it is pending.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -8088,6 +8570,35 @@
           "googleAccess",
           "gmailCopies",
           "notice"
+        ],
+        "additionalProperties": false
+      },
+      "AutoResyncBody": {
+        "type": "object",
+        "properties": {
+          "hours": {
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 0
+              },
+              {
+                "type": "number",
+                "const": 6
+              },
+              {
+                "type": "number",
+                "const": 12
+              },
+              {
+                "type": "number",
+                "const": 24
+              }
+            ]
+          }
+        },
+        "required": [
+          "hours"
         ],
         "additionalProperties": false
       },
@@ -8230,6 +8741,10 @@
             ],
             "description": "The request that is not yet closed or bounced, if any"
           },
+          "newSinceLastScan": {
+            "type": "boolean",
+            "description": "First found in the latest finished scan of its inbox, and that was not the first scan"
+          },
           "contact": {
             "anyOf": [
               {
@@ -8310,6 +8825,7 @@
           "kept",
           "activity",
           "openRequest",
+          "newSinceLastScan",
           "contact"
         ],
         "additionalProperties": false
@@ -8564,6 +9080,31 @@
                 "type": "null"
               }
             ]
+          },
+          "autoResyncHours": {
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 0
+              },
+              {
+                "type": "number",
+                "const": 6
+              },
+              {
+                "type": "number",
+                "const": 12
+              },
+              {
+                "type": "number",
+                "const": 24
+              }
+            ],
+            "description": "Rescan this often, in hours; 0 is off. The default is 24."
+          },
+          "autoResyncNoticePending": {
+            "type": "boolean",
+            "description": "The one-time notice about automatic rescans has not been seen yet"
           }
         },
         "required": [
@@ -8571,7 +9112,9 @@
           "email",
           "status",
           "connectedAt",
-          "lastScanAt"
+          "lastScanAt",
+          "autoResyncHours",
+          "autoResyncNoticePending"
         ],
         "additionalProperties": false
       },
@@ -8605,6 +9148,18 @@
         },
         "required": [
           "inboxes"
+        ],
+        "additionalProperties": false
+      },
+      "InboxResponse": {
+        "type": "object",
+        "properties": {
+          "inbox": {
+            "$ref": "#/components/schemas/Inbox"
+          }
+        },
+        "required": [
+          "inbox"
         ],
         "additionalProperties": false
       },
@@ -9877,6 +10432,31 @@
           "startedAt",
           "finishedAt",
           "errorCode"
+        ],
+        "additionalProperties": false
+      },
+      "ScanLimits": {
+        "type": "object",
+        "properties": {
+          "maxMessages": {
+            "type": "integer",
+            "description": "A scan stops after this many matching messages"
+          },
+          "windowYears": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Years of mail a scan reads, counted back from the scan; null reads the whole mailbox"
+          }
+        },
+        "required": [
+          "maxMessages",
+          "windowYears"
         ],
         "additionalProperties": false
       },

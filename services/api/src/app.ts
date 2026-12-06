@@ -22,6 +22,7 @@ import { gmailRoutes } from './modules/gmail/gmail.controller.js';
 import { createGmailRepository } from './modules/gmail/gmail.repository.js';
 import { ReplyPoller } from './modules/tracker/reply-poller.js';
 import { createTrackerRepository } from './modules/tracker/tracker.repository.js';
+import { AutoResync } from './modules/gmail/auto-resync.js';
 import { InboxService } from './modules/gmail/inbox.service.js';
 import { SCAN_JOB, ScanService, scanOptionsFromEnv } from './modules/gmail/scan.service.js';
 import { companiesRoutes } from './modules/companies/companies.controller.js';
@@ -66,6 +67,8 @@ export interface AppDeps {
 }
 
 export interface AppServices {
+  /** Rescans inboxes on their owners' schedules. Run by the scheduler, and by tests. */
+  resync: AutoResync;
   scans: ScanService;
   inboxes: InboxService;
   account: AccountService;
@@ -219,7 +222,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       log: { info: (o, msg) => app.log.info(o, msg), warn: (o, msg) => app.log.warn(o, msg) },
     });
     m.queue.register(SCAN_JOB, (p) => scans.run(p.scanId ?? ''));
-    app.decorate('services', { scans, inboxes, account, purge, requests: requestsService, companies: companiesService, sessions, auth, replies, followups: followupsService });
+    const resync = new AutoResync(gmailRepo, scans, now);
+    app.decorate('services', { resync, scans, inboxes, account, purge, requests: requestsService, companies: companiesService, sessions, auth, replies, followups: followupsService });
 
     const requireUser = createAuthGuard(sessions, deps.env.WEB_ORIGIN);
     const requireAccount = createAuthGuard(sessions, deps.env.WEB_ORIGIN, { allowPendingDeletion: true });

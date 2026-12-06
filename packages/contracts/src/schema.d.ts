@@ -186,6 +186,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/inboxes/{id}/auto-resync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * How often an inbox is rescanned
+         * @description Every 6, 12 or 24 hours, or 0 for off. The default is 24. A rescan reads message headers only, like the first scan; companies marked not mine stay out, kept ones stay kept, and sent requests are untouched. Stops when the inbox is disconnected or its grant is revoked, and when the account is deleted. Idempotent.
+         */
+        put: operations["setInboxAutoResync"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/inboxes/{id}/auto-resync-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The person has seen the notice about automatic rescans */
+        post: operations["dismissAutoResyncNotice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/inboxes/{id}/scan": {
         parameters: {
             query?: never;
@@ -588,6 +625,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/scan-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What a scan reads at most
+         * @description Shown beside "Scan again". A scan stops after `maxMessages` matching messages; `windowYears` limits how far back it reads (null: the whole mailbox).
+         */
+        get: operations["getScanLimits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -614,6 +671,9 @@ export interface components {
             /** @description Always says that the copies of sent requests in the person’s own Gmail are not touched. */
             gmailCopies: string;
             notice: string;
+        };
+        AutoResyncBody: {
+            hours: 0 | 6 | 12 | 24;
         };
         CompanyItem: {
             /** @description The detected-company id. Use it for keep and for creating a request. */
@@ -649,6 +709,8 @@ export interface components {
                 /** @enum {string} */
                 status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "no_reply" | "closed" | "bounced";
             } | null;
+            /** @description First found in the latest finished scan of its inbox, and that was not the first scan */
+            newSinceLastScan: boolean;
             /** @description The grievance contact, or null: no contact yet */
             contact: {
                 /** @enum {string} */
@@ -757,6 +819,10 @@ export interface components {
              */
             connectedAt: string;
             lastScanAt: string | null;
+            /** @description Rescan this often, in hours; 0 is off. The default is 24. */
+            autoResyncHours: 0 | 6 | 12 | 24;
+            /** @description The one-time notice about automatic rescans has not been seen yet */
+            autoResyncNoticePending: boolean;
         };
         InboxDisconnected: {
             /** @constant */
@@ -766,6 +832,9 @@ export interface components {
         };
         InboxList: {
             inboxes: components["schemas"]["Inbox"][];
+        };
+        InboxResponse: {
+            inbox: components["schemas"]["Inbox"];
         };
         Me: {
             /** @description Prefixed ULID (`usr_` followed by 26 characters) */
@@ -1100,6 +1169,12 @@ export interface components {
             /** @description For a failed scan, for example `gmail_quota`, `gmail_auth`, `inbox_disconnected` */
             errorCode: string | null;
         };
+        ScanLimits: {
+            /** @description A scan stops after this many matching messages */
+            maxMessages: number;
+            /** @description Years of mail a scan reads, counted back from the scan; null reads the whole mailbox */
+            windowYears: number | null;
+        };
         ScanResponse: {
             scan: components["schemas"]["Scan"];
         };
@@ -1285,6 +1360,7 @@ export interface operations {
                      * @example {
                      *       "companies": [
                      *         {
+                     *           "newSinceLastScan": false,
                      *           "contact": {
                      *             "channel": "email",
                      *             "email": "privacy@example.com",
@@ -1366,6 +1442,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "company": {
+                     *         "newSinceLastScan": false,
                      *         "contact": {
                      *           "channel": "email",
                      *           "email": "privacy@example.com",
@@ -1465,6 +1542,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "company": {
+                     *         "newSinceLastScan": false,
                      *         "contact": {
                      *           "channel": "email",
                      *           "email": "privacy@example.com",
@@ -1642,6 +1720,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "company": {
+                     *         "newSinceLastScan": false,
                      *         "contact": {
                      *           "channel": "email",
                      *           "email": "privacy@example.com",
@@ -1734,7 +1813,9 @@ export interface operations {
                      *           "email": "asha.mail@example.com",
                      *           "status": "connected",
                      *           "connectedAt": "2026-11-20T09:30:00.000Z",
-                     *           "lastScanAt": "2026-11-22T10:00:00.000Z"
+                     *           "lastScanAt": "2026-11-22T10:00:00.000Z",
+                     *           "autoResyncHours": 24,
+                     *           "autoResyncNoticePending": false
                      *         }
                      *       ]
                      *     }
@@ -1869,6 +1950,161 @@ export interface operations {
                 };
             };
             /** @description No such inbox */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setInboxAutoResync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed ULID (`inb_` followed by 26 characters) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "hours": 12
+                 *     }
+                 */
+                "application/json": {
+                    hours: 0 | 6 | 12 | 24;
+                };
+            };
+        };
+        responses: {
+            /** @description The inbox */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "inbox": {
+                     *         "id": "inb_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *         "email": "asha.mail@example.com",
+                     *         "status": "connected",
+                     *         "connectedAt": "2026-11-20T09:30:00.000Z",
+                     *         "lastScanAt": "2026-11-22T10:00:00.000Z",
+                     *         "autoResyncHours": 12,
+                     *         "autoResyncNoticePending": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InboxResponse"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or wrong CSRF token, a request from another origin, or deletion pending */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such inbox for this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    dismissAutoResyncNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed ULID (`inb_` followed by 26 characters) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The inbox */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "inbox": {
+                     *         "id": "inb_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *         "email": "asha.mail@example.com",
+                     *         "status": "connected",
+                     *         "connectedAt": "2026-11-20T09:30:00.000Z",
+                     *         "lastScanAt": "2026-11-22T10:00:00.000Z",
+                     *         "autoResyncHours": 24,
+                     *         "autoResyncNoticePending": false
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InboxResponse"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Missing or wrong CSRF token, a request from another origin, or deletion pending */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such inbox for this user */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4671,6 +4907,50 @@ export interface operations {
             };
             /** @description The draft cannot be used yet */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getScanLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The limits */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "maxMessages": 50000,
+                     *       "windowYears": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ScanLimits"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Deletion is pending */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

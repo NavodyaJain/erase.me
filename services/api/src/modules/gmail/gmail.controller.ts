@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import { serializeCookie } from '../../common/cookies.js';
 import { Problems } from '../../common/errors.js';
-import { InboxParams } from '../../contract/schemas.js';
+import { AutoResyncBody, InboxParams } from '../../contract/schemas.js';
 import type { Env } from '../../config/env.js';
 import { OAUTH_STATE_COOKIE } from '../auth/auth.controller.js';
 import type { AuthService } from '../auth/auth.service.js';
@@ -26,6 +26,20 @@ export const gmailRoutes: FastifyPluginAsync<GmailRoutesDeps> = async (app, deps
   app.get('/v1/inboxes', { preHandler: requireUser }, async (request) => ({
     inboxes: await inboxes.list(userId(request)),
   }));
+
+  // The schedule for automatic rescans, and the one-time notice. Both idempotent.
+  app.put('/v1/inboxes/:id/auto-resync', { preHandler: requireUser }, async (request) => {
+    const { id } = InboxParams.parse(request.params);
+    return { inbox: await inboxes.setAutoResync(userId(request), id, AutoResyncBody.parse(request.body).hours) };
+  });
+
+  app.post('/v1/inboxes/:id/auto-resync-notice', { preHandler: requireUser }, async (request) => {
+    const { id } = InboxParams.parse(request.params);
+    return { inbox: await inboxes.dismissAutoResyncNotice(userId(request), id) };
+  });
+
+  // What a scan reads at most, so the limit can be shown beside "Scan again".
+  app.get('/v1/scan-limits', { preHandler: requireUser }, async () => ({ maxMessages: env.SCAN_MAX_MESSAGES, windowYears: env.SCAN_WINDOW_YEARS ?? null }));
 
   // POST, not GET: the web app shows the "what we read / keep / never do" panel first (F1-AC2),
   // then calls this and navigates to the returned URL.

@@ -123,7 +123,7 @@ describe('GET /v1/companies shows the activity hint', () => {
     const res = await h.app.inject({ method: 'GET', url: '/v1/companies', headers: { cookie: a.s.cookie } });
     expect(res.json<{ companies: Item[] }>().companies.map((c) => c.id)).toEqual([shown.ucId]);
     expect(Object.keys(res.json<{ companies: Item[] }>().companies[0] ?? {}).sort()).toEqual(
-      ['activity', 'category', 'company', 'confidence', 'contact', 'domain', 'firstSeen', 'id', 'kept', 'lastSeen', 'mustKeep', 'openRequest', 'selfServeUrl', 'signals'],
+      ['activity', 'category', 'company', 'confidence', 'contact', 'domain', 'firstSeen', 'id', 'kept', 'lastSeen', 'mustKeep', 'newSinceLastScan', 'openRequest', 'selfServeUrl', 'signals'],
     );
   });
 });

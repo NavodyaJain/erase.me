@@ -1,6 +1,7 @@
 import { Problems } from '../../common/errors.js';
 import type { JobQueue } from '../../jobs/queue.js';
 import { GmailApiError, type GmailClient } from './gmail.client.js';
+import { resyncBackoffMs } from './auto-resync.js';
 import type { GmailRepository, ScanRow } from './gmail.repository.js';
 import type { InboxService } from './inbox.service.js';
 import { ExcludeList, parseExcludeList } from './detection-rules.js';
@@ -201,6 +202,7 @@ export class ScanService {
     } catch (err) {
       const code = err instanceof GmailApiError ? `gmail_${err.code}` : 'internal_error';
       await this.repo.failScan(scan.id, code, this.now());
+      await this.repo.noteScanFailure(inbox.id, this.now(), resyncBackoffMs).catch(() => undefined);
       // Which call failed, the HTTP status and Google's reason and status only: no tokens, subjects or addresses.
       const f = err instanceof GmailApiError ? err.failure : undefined;
       this.log.warn(

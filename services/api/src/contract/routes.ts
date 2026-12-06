@@ -8,6 +8,9 @@ import {
   ApproveBody,
   CallbackQuery,
   CompanyList,
+  AutoResyncBody,
+  InboxResponse,
+  ScanLimits,
   PossibleReplyBody,
   ExcludedCompanyResponse,
   CompanyParams,
@@ -104,7 +107,10 @@ const OTHER_HASH = 'cd'.repeat(32);
 
 const companyContactExample = { channel: 'email', email: 'privacy@example.com', formUrl: null, sourceUrl: 'https://example.com/privacy', foundOn: '2026-11-01', reviewed: true, dueForCheck: false };
 
+const inboxExample = { id: exId('inbox'), email: 'asha.mail@example.com', status: 'connected', connectedAt: T0, lastScanAt: T1, autoResyncHours: 24, autoResyncNoticePending: false };
+
 const companyExample = {
+  newSinceLastScan: false,
   contact: companyContactExample,
   id: exId('userCompany'),
   company: 'Sample Shop',
@@ -342,9 +348,49 @@ export const operations: OperationDoc[] = [
       200: {
         description: 'Inboxes, oldest first',
         schema: InboxList,
-        example: { inboxes: [{ id: exId('inbox'), email: 'asha.mail@example.com', status: 'connected', connectedAt: T0, lastScanAt: T1 }] },
+        example: { inboxes: [{ id: exId('inbox'), email: 'asha.mail@example.com', status: 'connected', connectedAt: T0, lastScanAt: T1, autoResyncHours: 24, autoResyncNoticePending: false }] },
       },
     },
+  },
+  {
+    operationId: 'setInboxAutoResync',
+    method: 'put',
+    path: '/v1/inboxes/:id/auto-resync',
+    tag: 'Inboxes',
+    summary: 'How often an inbox is rescanned',
+    description:
+      'Every 6, 12 or 24 hours, or 0 for off. The default is 24. A rescan reads message headers only, like the first scan; companies marked not mine stay out, kept ones stay kept, and sent requests are untouched. Stops when the inbox is disconnected or its grant is revoked, and when the account is deleted. Idempotent.',
+    auth: true,
+    params: InboxParams,
+    body: AutoResyncBody,
+    bodyExample: { hours: 12 },
+    responses: {
+      200: { description: 'The inbox', schema: InboxResponse, example: { inbox: { ...inboxExample, autoResyncHours: 12 } } },
+      404: { description: 'No such inbox for this user', problems: [NOT_FOUND] },
+    },
+  },
+  {
+    operationId: 'dismissAutoResyncNotice',
+    method: 'post',
+    path: '/v1/inboxes/:id/auto-resync-notice',
+    tag: 'Inboxes',
+    summary: 'The person has seen the notice about automatic rescans',
+    auth: true,
+    params: InboxParams,
+    responses: {
+      200: { description: 'The inbox', schema: InboxResponse, example: { inbox: inboxExample } },
+      404: { description: 'No such inbox for this user', problems: [NOT_FOUND] },
+    },
+  },
+  {
+    operationId: 'getScanLimits',
+    method: 'get',
+    path: '/v1/scan-limits',
+    tag: 'Inboxes',
+    summary: 'What a scan reads at most',
+    description: 'Shown beside "Scan again". A scan stops after `maxMessages` matching messages; `windowYears` limits how far back it reads (null: the whole mailbox).',
+    auth: true,
+    responses: { 200: { description: 'The limits', schema: ScanLimits, example: { maxMessages: 50000, windowYears: null } } },
   },
   {
     operationId: 'startInboxConnect',
