@@ -123,6 +123,38 @@ built app (sign-in introduction, deletion steps, the Google notice) was correcte
 | `CompanyList.dc.html` | `company-list-g3-10.png` | Company list (G3.10) | Built 1.2; stage D (audit G3.10) |
 | `DesktopCompanyList.dc.html` | `desktop-company-list-g3-10.png` | Desktop · Company list (G3.10) | Built 1.2; stage D (audit G3.10) |
 
+## Proposed boards (14), waiting for the owner's approval (2026-12-12)
+
+Drawn from the existing boards for planned screens (roadmap D.6, batch 1). Fictional data only. Screenshots are not in
+this pull request: this environment has no browser to take them. Take them with the usual sizes before approval is
+recorded, or view the boards live as `README.md` says. Nothing here is built until the owner approves it.
+
+| Source | Screen image | Screen | Roadmap |
+| --- | --- | --- | --- |
+| `KeepRecordsList.dc.html` | `keep-records-list-2-2.png` | Company list row, "May have to keep records" | 2.2 |
+| `DesktopKeepRecordsList.dc.html` | `desktop-keep-records-list-2-2.png` | Desktop · Company list row, "May have to keep records" | 2.2 |
+| `KeepRecordsDraft.dc.html` | `keep-records-draft-2-2.png` | Draft for a company that may have to keep records | 2.2 |
+| `DesktopKeepRecordsDraft.dc.html` | `desktop-keep-records-draft-2-2.png` | Desktop · Draft for a company that may have to keep records | 2.2 |
+| `LegalReasonReported.dc.html` | `request-legal-reason-reported-2-3.png` | Request · legal record-keeping reason reported | 2.3 |
+| `DesktopLegalReasonReported.dc.html` | `desktop-request-legal-reason-reported-2-3.png` | Desktop · Request · legal record-keeping reason reported | 2.3 |
+| `LegalPrivacy.dc.html` | `legal-privacy-5-1.png` | Privacy policy | 5.1 |
+| `LegalTerms.dc.html` | `legal-terms-5-1.png` | Terms | 5.1 |
+| `LegalGrievance.dc.html` | `legal-grievance-5-1.png` | Grievance contact | 5.1 |
+| `PhoneLegalGrievance.dc.html` | `legal-grievance-phone-5-1.png` | Grievance contact, phone | 5.1 |
+| `AdminSignIn.dc.html` | `admin-sign-in-3-1.png` | Admin · Sign in with Google | 3.1 |
+| `AdminSignInSetup.dc.html` | `admin-sign-in-setup-3-1.png` | Admin · Set up the authenticator | 3.1 |
+| `AdminSignInCode.dc.html` | `admin-sign-in-code-3-1.png` | Admin · Enter the code | 3.1 |
+| `AdminStaff.dc.html` | `admin-staff-and-roles-3-1.png` | Admin · Staff and roles | 3.1 |
+
+Notes:
+- **2.2 wording.** The highlighted paragraph in the draft is proposed wording. It needs the owner's sign-off before it is
+  sent (ADR 0007), and it becomes part of the approved draft hash.
+- **2.3.** The reply screen already lists the outcome as "(planned)"; it drops the mark when 2.3 is built. No new board.
+- **5.1.** Layout only. Each section says what it covers; the legal text is written and reviewed separately. The
+  grievance officer's name, address and reply period are placeholders.
+- **3.1.** The staff page adds "Staff and roles" to the admin sidebar. The role descriptions for operator and support
+  describe 3.2 to 3.7, which are not built yet; today only owners have admin routes (ADR 0022).
+
 ## Differences between source and exports
 
 Checked 2026-11-29: renders of the source boards (taken for the traceability audit; the boards have not changed since the
@@ -158,11 +190,11 @@ Drawn **before** the stage that builds them starts. Existing boards, including t
 | Before | Screens with no board |
 | --- | --- |
 | Stage 1 remaining items | None: "Not mine" (1.8) and the contact and no-contact states (1.9) are drawn and approved |
-| Stage 2 | "May have to keep records" row and draft (2.2); outcome "Company cited a legal record-keeping reason" (2.3); Aadhaar map, phone and desktop (2.5); correct and merge companies (2.7); "Download my data" (2.9) |
-| Stage 3 | Admin sign-in with second factor, and roles (3.1); company edit form (3.3); content CMS (3.4); operations (3.5); performance (3.6); audit export (3.7) |
+| Stage 2 | "May have to keep records" row and draft (2.2) and outcome "Company cited a legal record-keeping reason" (2.3), both **proposed, waiting for approval**; Aadhaar map, phone and desktop (2.5); correct and merge companies (2.7); "Download my data" (2.9) |
+| Stage 3 | Admin sign-in with second factor, and roles (3.1, **proposed, waiting for approval**); company edit form (3.3); content CMS (3.4); operations (3.5); performance (3.6); audit export (3.7) |
 | Stage 3A | Contact review queue and demand queue (3A.3, 3A.1); coverage (3A.6); **"check due soon", the 180-day state** (3A.4). Already drawn and approved: no verified contact, being looked for, add a contact, stale, report a wrong contact |
 | Stage 4 | In-app "Report a problem" entry (4.2); installable help centre prompt (4.6) |
-| Stage 5 | Privacy policy, terms and grievance contact pages (5.1) |
+| Stage 5 | Privacy policy, terms and grievance contact pages (5.1): **proposed, waiting for approval** |
 | Stage 6 | Notification settings, web push opt-in, email layouts (6.1 to 6.3) |
 | Stage 7 | Proof pack document and download (7.1) |
 | Stage 8 | Bounced request for the user, and the admin task (8.1, 8.2) |
