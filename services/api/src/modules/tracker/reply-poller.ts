@@ -1,6 +1,6 @@
 import { addressOf, GmailApiError, type GmailClient, type GmailThreadMessage } from '../gmail/gmail.client.js';
 import { registrableDomain } from '../gmail/signals.js';
-import type { NewReply, PollableRequest, SubmittedForm, TrackerRepository } from './tracker.repository.js';
+import type { FoundBounce, NewReply, PollableRequest, SubmittedForm, TrackerRepository } from './tracker.repository.js';
 
 export interface ReplyPollerOptions {
   /** Checked requests are younger than this many days (REPLY_POLL_MAX_AGE_DAYS). */
@@ -27,6 +27,8 @@ export interface PollCounts {
   checked: number;
   /** Requests that moved to reply_received. */
   replied: number;
+  /** Requests whose mail a server said it could not deliver to the contact (roadmap 8.1): marked `bounced`. */
+  bounced: number;
   /** Replies recorded for the first time, and how many of them were automatic. */
   newReplies: number;
   automatic: number;
@@ -61,7 +63,7 @@ export class ReplyPoller {
 
   async runOnce(): Promise<PollCounts> {
     const { repo, gmail, now, options, log } = this.deps;
-    const counts: PollCounts = { checked: 0, replied: 0, newReplies: 0, automatic: 0, threadMissing: 0, failed: 0, inboxesStopped: 0 };
+    const counts: PollCounts = { checked: 0, replied: 0, bounced: 0, newReplies: 0, automatic: 0, threadMissing: 0, failed: 0, inboxesStopped: 0 };
     const requests = await repo.listPollable(now(), options.maxAgeDays, options.batchSize);
     const stopped = new Set<string>();
     const own = new Map<string, string[]>();
@@ -81,6 +83,13 @@ export class ReplyPoller {
         if (!addresses) {
           addresses = await this.deps.ownAddresses(req.userId);
           own.set(req.userId, addresses);
+        }
+        const bounce = this.bounceIn(req, thread.messages);
+        if (bounce) {
+          // A failed delivery ends the request: it is marked bounced and the contact is flagged, and nothing on the thread
+          // is recorded as a reply. The notice itself is automatic mail, so it would never have counted as one.
+          if (await repo.applyBounce(req.requestId, now(), bounce)) counts.bounced += 1;
+          continue;
         }
         const replies = this.repliesIn(req, thread.messages, new Set(addresses));
         const result = await repo.applyCheck(req.requestId, now(), replies);
@@ -143,6 +152,24 @@ export class ReplyPoller {
         }
       }
     }
+  }
+
+  /**
+   * The delivery failure on a thread, if a mail server says the message we sent could not reach the contact (roadmap 8.1).
+   * Headers only: a message that answers ours (or any message, when our Message-ID was never learned) and whose
+   * `X-Failed-Recipients` names the address the request went to. A delay notice, or a report that names no failed
+   * recipient, is not a failure: those say only that delivery is still being tried, or say it in a body that is not read.
+   */
+  bounceIn(req: PollableRequest, messages: GmailThreadMessage[]): FoundBounce | undefined {
+    const contact = req.contactEmail?.toLowerCase();
+    if (!contact) return undefined;
+    const ours = req.sentRfcMessageId?.toLowerCase();
+    for (const m of messages) {
+      if (m.id === req.sentMessageId) continue;
+      const answersUs = ours === undefined || m.inReplyTo === ours || m.references.includes(ours);
+      if (answersUs && m.failedRecipients.some((a) => a.toLowerCase() === contact)) return { gmailMessageId: m.id, receivedAt: m.receivedAt };
+    }
+    return undefined;
   }
 
   /** The replies among a thread's messages, as metadata. Exposed for tests. */

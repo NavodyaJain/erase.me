@@ -296,7 +296,7 @@ Depends on: stage 1; stage 3 for the fix queue; its result feeds 3A.5.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
-| 8.1 | Detect bounces, mark the request and the contact; feed 3A.5 | F6, F7 | 1.5 | To do |
+| 8.1 | Detect bounces, mark the request and the contact; feed 3A.5. **Back end done (ADR 0021):** found from headers by the reply check, the request moves to `bounced` and the contact is flagged; the bounce screen state waits for its board (D.6), and the feed into 3A.5 waits for 3A | F6, F7 | 1.5 | Partly |
 | 8.2 | Admin task for a bounced or unknown contact **[board]** | F6-AC4, F11 | 8.1, 3.3 | To do |
 
 ## Stage 9: AI service, drafting and classifier

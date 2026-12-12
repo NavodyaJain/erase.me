@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressOf, GmailApiError, HttpGmailClient, isAutomatic, messageIdsIn, readGoogleError, resolveReceivedAt } from './gmail.client.js';
+import { addressOf, failedRecipientsIn, GmailApiError, HttpGmailClient, isAutomatic, isDeliveryReport, messageIdsIn, readGoogleError, resolveReceivedAt } from './gmail.client.js';
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers });
@@ -238,6 +238,7 @@ describe('HttpGmailClient.getThreadMetadata (reply checks)', () => {
     expect(url.searchParams.get('fields')).toBe('id,messages(id,internalDate,payload/headers)');
     expect(url.searchParams.getAll('metadataHeaders')).toEqual([
       'From', 'Message-ID', 'In-Reply-To', 'References', 'Date', 'Auto-Submitted', 'Precedence', 'X-Autoreply', 'X-Autorespond',
+      'Content-Type', 'X-Failed-Recipients',
     ]);
     expect(url.searchParams.getAll('metadataHeaders').map((x) => x.toLowerCase())).not.toContain('subject');
     expect(url.searchParams.get('format')).not.toMatch(/full|raw/);
@@ -273,6 +274,7 @@ describe('HttpGmailClient.getThreadMetadata (reply checks)', () => {
           inReplyTo: 'our-message@erase.example',
           references: ['our-message@erase.example', 'other@x.example'],
           automatic: false,
+          failedRecipients: [],
         },
       ],
     });
@@ -357,5 +359,56 @@ describe('header helpers for reply checks', () => {
     expect(isAutomatic(of({ Precedence: 'first-class' }))).toBe(false);
     expect(isAutomatic(of({ 'X-Autorespond': '1' }))).toBe(true);
     expect(isAutomatic(of({}))).toBe(false);
+  });
+
+  it('treats a delivery report, a failed-recipients notice and a mail server\'s own mail as automatic, never as a person', () => {
+    const of = (headers: Record<string, string>) => (name: string) => headers[name];
+    expect(isAutomatic(of({ 'Content-Type': 'multipart/report; report-type=delivery-status; boundary="b1"' }))).toBe(true);
+    expect(isAutomatic(of({ 'Content-Type': 'multipart/report; report-type="delivery-status"' }))).toBe(true);
+    expect(isAutomatic(of({ 'X-Failed-Recipients': 'privacy@company.example' }))).toBe(true);
+    expect(isAutomatic(of({ From: 'Mail Delivery Subsystem <mailer-daemon@googlemail.example>' }))).toBe(true);
+    expect(isAutomatic(of({ From: 'postmaster@company.example' }))).toBe(true);
+    // An ordinary message, a different report, and a person whose address only contains the word are not automatic.
+    expect(isAutomatic(of({ 'Content-Type': 'multipart/alternative; boundary="b2"', From: 'dpo@company.example' }))).toBe(false);
+    expect(isAutomatic(of({ 'Content-Type': 'multipart/report; report-type=disposition-notification' }))).toBe(false);
+    expect(isAutomatic(of({ From: 'jo.postmaster@company.example' }))).toBe(false);
+  });
+
+  it('knows a delivery report from its content type alone', () => {
+    const of = (headers: Record<string, string>) => (name: string) => headers[name];
+    expect(isDeliveryReport(of({ 'Content-Type': 'Multipart/Report; Report-Type=Delivery-Status' }))).toBe(true);
+    expect(isDeliveryReport(of({ 'Content-Type': 'text/plain' }))).toBe(false);
+    expect(isDeliveryReport(of({}))).toBe(false);
+  });
+
+  it('reads the failed recipients as lower-case addresses, and leaves out anything that is not one', () => {
+    expect(failedRecipientsIn('Privacy@Company.example')).toEqual(['privacy@company.example']);
+    expect(failedRecipientsIn('a@x.example, B@y.example')).toEqual(['a@x.example', 'b@y.example']);
+    expect(failedRecipientsIn('not-an-address')).toEqual([]);
+    expect(failedRecipientsIn(undefined)).toEqual([]);
+  });
+
+  it('reads a bounce notice on a thread, from its headers, with the failed recipient', async () => {
+    const NOW = 1_714_521_600_000;
+    const h = (name: string, value: string) => ({ name, value });
+    const thread = (messages: unknown[]) => json({ id: 'thr1', messages });
+    const { c } = client([
+      thread([
+        {
+          id: 'dsn',
+          internalDate: String(NOW),
+          payload: {
+            headers: [
+              h('From', 'Mail Delivery Subsystem <mailer-daemon@googlemail.example>'),
+              h('In-Reply-To', '<our-message@erase.example>'),
+              h('Content-Type', 'multipart/report; report-type=delivery-status; boundary="x"'),
+              h('X-Failed-Recipients', 'Privacy@Company.example'),
+            ],
+          },
+        },
+      ]),
+    ]);
+    const m = (await c.getThreadMetadata('t', 'thr1'))?.messages[0];
+    expect(m).toMatchObject({ id: 'dsn', automatic: true, failedRecipients: ['privacy@company.example'], inReplyTo: 'our-message@erase.example' });
   });
 });

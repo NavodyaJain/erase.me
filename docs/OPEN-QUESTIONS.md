@@ -33,7 +33,7 @@ Items marked **[OPEN]** in the PRD and TRD, with the owner's answers (2026-11-21
 - Purge of `sessions` and `oauth_states` rows that are expired or consumed (the app role has no DELETE).
 - Account deletion today (task 3): sessions end at once, Gmail tokens are revoked and dropped, and the user row is anonymised (email, name and Google id replaced). Rows that reference the user (detected companies, requests, events) remain until the owner-role purge deletes them. This does not yet meet "personal data deleted within 30 days"; the purge job does.
 - Scan jobs and the deletion job run in-process (`src/jobs/queue.ts`) behind a `JobQueue` interface. Moving them to BullMQ on Redis needs `bullmq` and `ioredis` and is not done yet.
-- The Gmail client is a small `fetch` wrapper (list, metadata) rather than the `googleapis` package, which is very large. Sending, reply polling and bounce detection are not in the Gmail module yet; sending arrives with the requests module so it sits behind the approval guard.
+- The Gmail client is a small `fetch` wrapper (list, metadata) rather than the `googleapis` package, which is very large. Sending sits in the requests module, behind the approval guard. Reply checks and bounce detection (ADR 0021) read thread headers through the Gmail client.
 - A scan creates a placeholder company (name from the domain, category `other`, no grievance contact) for any sender domain the catalog does not list. Placeholders cannot be drafted until a reviewed catalog entry exists. Decide whether the catalog task should merge or prune them.
 - The Google callback is shared: sign-in and inbox connect both use `/v1/auth/google/callback`, told apart by server-side state. This keeps one registered redirect URI. Post-login redirects (`/?auth_error=<code>`, `/?inbox=connected`) are provisional until the web routes exist.
 
@@ -86,7 +86,7 @@ Approved plan, with these answers:
 - The outcome (Confirmed erased, Refused, Needs more info, No answer yet) is set by the user, also when no reply was detected. Erase.me never infers it. "No answer yet" returns the request to sent, or to no_reply once the follow-up day has passed. Outcomes are shown as "Reported by you" and must not be published as company facts.
 - An automatic reply gets its own "Automatic reply" label. It does not change the status and does not stop the follow-up clock.
 - One follow-up per request, in the app only, no day-14 nudge. The follow-up wording is drafted for the owner's review before anything can be sent, and its statute wording stays behind the same citation gate.
-- "Mark as submitted" for web-form requests is in scope. Bounce detection is not.
+- "Mark as submitted" for web-form requests is in scope. Bounce detection was added later (roadmap 8.1, ADR 0021).
 - "Delete my data" is the existing delete-account flow: 7 days to undo, or "Delete now". Polling, follow-up sweeps and all sends for that user pause during the 7 days, and the "Your data" screen says so. Token revoke is attempted for each inbox; a failure is recorded (counts only) and the person is told to remove access in their Google account settings. A tombstone user row stays with no personal data (no email, no hash of it).
 - Purge runs through `SECURITY DEFINER` functions. Closed requests' drafts are not purged on a timer.
 - Jobs run in the API process behind a scheduler interface (Postgres advisory lock per task). BullMQ and Redis stay deferred.

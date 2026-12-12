@@ -81,8 +81,12 @@ const msg = (id: string, from: string | undefined, over: Partial<GmailThreadMess
   inReplyTo: OUR_RFC,
   references: [OUR_RFC],
   automatic: false,
+  failedRecipients: [],
   ...over,
 });
+
+/** A second request for the same company, as a new draft would make one. */
+const draftRequestFor = (made: Made) => draftRequest(t.owner, made.seed, 'second draft');
 
 let gmail: FakeGmail;
 let logs: Array<{ level: string; o: Record<string, unknown>; msg: string }>;
@@ -188,6 +192,98 @@ describe('finding a reply', () => {
     expect(await poller().runOnce()).toMatchObject({ newReplies: 1, replied: 1 });
     expect((await row(r.requestId))?.status).toBe('reply_received');
     expect((await eventTypes(r.requestId))[0]?.payload).toEqual({ replies: 1, automatic: 0, from: 'sent' });
+  });
+});
+
+describe('a delivery failure (roadmap 8.1)', () => {
+  const contactOf = async (companyId: string) =>
+    (await t.owner.query<{ grievance_status: string }>('SELECT grievance_status FROM companies WHERE id = $1', [companyId])).rows[0]?.grievance_status;
+  const bounceEvents = async (id: string) =>
+    (await t.owner.query<{ actor_type: string; payload: Record<string, unknown> }>(`SELECT actor_type, payload FROM request_events WHERE request_id = $1 AND type = 'bounced'`, [id])).rows;
+  const dsn = (id: string, failed: string[], over: Partial<GmailThreadMessage> = {}) =>
+    msg(id, 'mailer-daemon@googlemail.example', { automatic: true, failedRecipients: failed, ...over });
+
+  it('marks the request bounced and flags the contact when a mail server says our message did not reach it', async () => {
+    const r = await sentRequest('b1');
+    gmail.threads.set(r.threadId, [msg('ours', r.userEmail, { messageId: OUR_RFC, inReplyTo: undefined, references: [] }), dsn('dsn-1', ['privacy@example.com'])]);
+    const counts = await poller().runOnce();
+    expect(counts).toMatchObject({ checked: 1, bounced: 1, replied: 0, newReplies: 0, failed: 0 });
+    expect((await row(r.requestId))?.status).toBe('bounced');
+    expect(await contactOf(r.seed.companyId)).toBe('bounced');
+    expect(await bounceEvents(r.requestId)).toEqual([
+      { actor_type: 'system', payload: { from: 'sent', gmailMessageId: 'dsn-1', receivedAt: '2026-11-23T09:00:00.000Z', detectedBy: 'headers' } },
+    ]);
+    // The notice is not a reply, and nothing about it but its id and time is kept.
+    expect(await replies(r.requestId)).toEqual([]);
+  });
+
+  it('also catches a bounce on a request marked no_reply (the follow-up went to the same contact)', async () => {
+    const r = await sentRequest('b2', { status: 'no_reply', sentDaysAgo: 35 });
+    gmail.threads.set(r.threadId, [dsn('dsn-2', ['Privacy@Example.com'])]);
+    expect(await poller().runOnce()).toMatchObject({ bounced: 1 });
+    expect((await row(r.requestId))?.status).toBe('bounced');
+    expect((await bounceEvents(r.requestId))[0]?.payload).toMatchObject({ from: 'no_reply' });
+  });
+
+  it('is not fooled by a delay notice, a failure for another address, or a notice about some other message', async () => {
+    const r = await sentRequest('b3');
+    gmail.threads.set(r.threadId, [
+      dsn('delay', []), // a delivery report with no failed recipient: delayed, still being tried
+      dsn('other-address', ['someone-else@example.com']),
+      dsn('other-message', ['privacy@example.com'], { inReplyTo: 'not-ours@erase.example', references: ['not-ours@erase.example'] }),
+    ]);
+    const counts = await poller().runOnce();
+    expect(counts).toMatchObject({ bounced: 0, replied: 0 });
+    const request = await row(r.requestId);
+    expect(request?.status).toBe('sent');
+    expect(await contactOf(r.seed.companyId)).toBe('verified');
+    // A notice that answers our message is stored as automatic mail; it never moves the request to reply_received.
+    expect((await replies(r.requestId)).map((x) => [x.gmail_message_id, x.automatic])).toEqual([['delay', true], ['other-address', true]]);
+  });
+
+  it('leaves a request the person already reported on, and its contact, as they are', async () => {
+    const r = await sentRequest('b4', { status: 'sent' });
+    await t.owner.query(`UPDATE requests SET status = 'replied_refused' WHERE id = $1`, [r.requestId]);
+    // Only sent and no_reply requests are checked, so the repository is called directly, as a race would reach it.
+    const moved = await createTrackerRepository(handle.db).applyBounce(r.requestId, NOW, { gmailMessageId: 'late', receivedAt: NOW });
+    expect(moved).toBe(false);
+    expect((await row(r.requestId))?.status).toBe('replied_refused');
+    expect(await contactOf(r.seed.companyId)).toBe('verified');
+    expect(await bounceEvents(r.requestId)).toEqual([]);
+  });
+
+  it('does not flag a contact that was changed after the request went out', async () => {
+    const r = await sentRequest('b5');
+    await t.owner.query(`UPDATE companies SET grievance_email = 'dpo@example.com' WHERE id = $1`, [r.seed.companyId]);
+    gmail.threads.set(r.threadId, [dsn('dsn-5', ['privacy@example.com'])]);
+    expect(await poller().runOnce()).toMatchObject({ bounced: 1 });
+    expect((await row(r.requestId))?.status).toBe('bounced');
+    expect(await contactOf(r.seed.companyId)).toBe('verified');
+  });
+
+  it('records nothing for a person whose account went into deletion', async () => {
+    const r = await sentRequest('b6');
+    await t.owner.query(`UPDATE users SET status = 'deleting', deleted_at = now() WHERE id = $1`, [r.seed.userId]);
+    expect(await createTrackerRepository(handle.db).applyBounce(r.requestId, NOW, { gmailMessageId: 'x', receivedAt: NOW })).toBe(false);
+    expect((await row(r.requestId))?.status).toBe('sent');
+    expect(await contactOf(r.seed.companyId)).toBe('verified');
+  });
+
+  it('frees the company for a new request once the contact is fixed: a bounced request is not open', async () => {
+    const r = await sentRequest('b7');
+    gmail.threads.set(r.threadId, [dsn('dsn-7', ['privacy@example.com'])]);
+    await poller().runOnce();
+    // The unique "one open request per company" index ignores bounced requests, so a new draft can be made.
+    await expect(draftRequestFor(r)).resolves.toBeDefined();
+  });
+
+  it('logs counts only', async () => {
+    const r = await sentRequest('b8');
+    gmail.threads.set(r.threadId, [dsn('dsn-8', ['privacy@example.com'])]);
+    await poller().runOnce();
+    const text = JSON.stringify(logs);
+    expect(text).toContain('"bounced":1');
+    for (const secret of ['privacy@example.com', 'dsn-8', r.threadId, 'googlemail']) expect(text).not.toContain(secret);
   });
 });
 

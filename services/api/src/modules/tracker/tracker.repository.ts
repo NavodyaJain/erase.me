@@ -35,6 +35,12 @@ export interface NewReply {
   automatic: boolean;
 }
 
+/** A delivery failure found on a thread. Only the notice's Gmail id and time are kept, in the request's event. */
+export interface FoundBounce {
+  gmailMessageId: string;
+  receivedAt: Date;
+}
+
 export interface ApplyResult {
   /** Replies that were not recorded before, and how many of those were automatic. */
   added: number;
@@ -160,6 +166,48 @@ export function createTrackerRepository(db: Db) {
           await tx.execute(sql`UPDATE requests SET reply_checked_at = ${now}, reply_check_failures = 0 WHERE id = ${requestId}`);
         }
         return { added: added.length, addedAutomatic: added.length - people.length, moved: moves };
+      });
+    },
+
+    /**
+     * Marks a request `bounced` and flags its company's contact, in one transaction on the locked request (roadmap 8.1).
+     *
+     * - Only a request still waiting (`sent` or `no_reply`) moves; one the person has already reported on, closed, or that
+     *   is already bounced is left as it is, and so is the request of a person whose account is in deletion.
+     * - The contact is flagged `bounced` only while it is still the address the request went to. A contact that was changed
+     *   since (re-checked or replaced) keeps its status. A bounced contact blocks new drafts and sends to it for everyone
+     *   (request-guards) until it is checked again, and the local contacts file does not bring it back.
+     * - The event keeps the notice's Gmail id and time only: no address, no subject, no text.
+     *
+     * Returns true when the request moved.
+     */
+    async applyBounce(requestId: string, now: Date, bounce: FoundBounce): Promise<boolean> {
+      return db.transaction(async (tx) => {
+        const locked = await tx.execute<{ status: string; user_status: string; company_id: string; to_email: string | null }>(sql`
+          SELECT r.status, u.status AS user_status, uc.company_id,
+                 (SELECT d.to_email FROM request_drafts d WHERE d.request_id = r.id ORDER BY d.version DESC LIMIT 1) AS to_email
+            FROM requests r
+            JOIN users u ON u.id = r.user_id
+            JOIN user_companies uc ON uc.id = r.user_company_id
+           WHERE r.id = ${requestId} FOR UPDATE OF r`);
+        const row = locked.rows[0];
+        if (!row || row.user_status !== 'active' || (row.status !== 'sent' && row.status !== 'no_reply')) {
+          if (row) await tx.execute(sql`UPDATE requests SET reply_checked_at = ${now}, reply_check_failures = 0 WHERE id = ${requestId}`);
+          return false;
+        }
+        await tx.execute(sql`
+          UPDATE requests SET status = 'bounced', reply_checked_at = ${now}, reply_check_failures = 0, updated_at = ${now}
+           WHERE id = ${requestId}`);
+        await tx.execute(sql`
+          INSERT INTO request_events (id, request_id, type, actor_type, payload)
+          VALUES (${newId('event')}, ${requestId}, 'bounced', 'system',
+                  ${JSON.stringify({ from: row.status, gmailMessageId: bounce.gmailMessageId, receivedAt: bounce.receivedAt.toISOString(), detectedBy: 'headers' })}::jsonb)`);
+        if (row.to_email) {
+          await tx.execute(sql`
+            UPDATE companies SET grievance_status = 'bounced', updated_at = ${now}
+             WHERE id = ${row.company_id} AND grievance_channel = 'email' AND lower(grievance_email) = lower(${row.to_email})`);
+        }
+        return true;
       });
     },
 
