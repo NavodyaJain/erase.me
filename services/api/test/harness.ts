@@ -23,6 +23,7 @@ import { captureLogs } from './capture.js';
 import type { TestDb } from './db-helper.js';
 
 export const WEB_ORIGIN = 'http://localhost:3000';
+export const ADMIN_ORIGIN = 'http://localhost:3001';
 
 /** For tests that try a real-mode sender: every test account (`<label>@example.test`) is on the allowlist. */
 export const ALL_TEST_ACCOUNTS = (accountEmail: string): boolean => accountEmail.endsWith('@example.test');
@@ -174,6 +175,8 @@ export interface Harness {
   app: FastifyInstance;
   env: Env;
   google: FakeGoogle;
+  /** Google for the admin app: its own client, as in production, so the two sign-ins never share state. */
+  adminGoogle: FakeGoogle;
   gmail: FakeGmail;
   queue: InProcessJobQueue;
   logs: ReturnType<typeof captureLogs>;
@@ -204,6 +207,7 @@ export async function buildHarness(t: TestDb, opts: HarnessOptions = {}): Promis
     REDIS_URL: 'redis://localhost:6379',
     AI_SERVICE_URL: 'http://localhost:8000',
     WEB_ORIGIN,
+    ADMIN_WEB_ORIGIN: ADMIN_ORIGIN,
     API_PUBLIC_URL: 'http://localhost:4000',
     LOG_LEVEL: 'debug',
     ...opts.envOverrides,
@@ -213,6 +217,7 @@ export async function buildHarness(t: TestDb, opts: HarnessOptions = {}): Promis
   const db = drizzle(pool, { schema }) as unknown as Db;
   const logs = captureLogs();
   const google = new FakeGoogle();
+  const adminGoogle = new FakeGoogle();
   const gmail = new FakeGmail();
   const clock = { now: new Date('2026-11-22T10:00:00Z') };
   const queue = new InProcessJobQueue((name, err) => {
@@ -225,6 +230,7 @@ export async function buildHarness(t: TestDb, opts: HarnessOptions = {}): Promis
     modules: {
       db,
       google: opts.withGoogle === false ? undefined : google,
+      adminGoogle: opts.withGoogle === false ? undefined : adminGoogle,
       gmail,
       keys: opts.withKeys === false ? undefined : new LocalKeyProvider(masterKey),
       queue,
@@ -240,7 +246,7 @@ export async function buildHarness(t: TestDb, opts: HarnessOptions = {}): Promis
   });
   await opts.beforeReady?.(app, { env, db });
   await app.ready();
-  return { app, env, google, gmail, queue, logs, masterKey, clock };
+  return { app, env, google, adminGoogle, gmail, queue, logs, masterKey, clock };
 }
 
 export interface Session {

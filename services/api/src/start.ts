@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from './app.js';
 import { scrubString } from './common/scrub.js';
-import { EnvError, googleRedirectUri, jobsEnabled, loadEnv, type Env } from './config/env.js';
+import { adminGoogleRedirectUri, EnvError, googleRedirectUri, jobsEnabled, loadEnv, type Env } from './config/env.js';
 import { createDb, type Db } from './db/client.js';
 import { LocalKeyProvider } from './crypto/key-provider.js';
 import { InProcessJobQueue } from './jobs/queue.js';
@@ -24,7 +24,7 @@ export interface StartOptions {
   /** Extra plugins registered before listening (the dev helper). Never used by the production entry. */
   plugins?: Array<(ctx: StartContext) => Promise<void>>;
   /** Replaces the Google and Gmail clients, the clock and the catalog folder. Used only by the end-to-end entry (e2e/server.ts); the production entry never passes it. */
-  overrides?: { google?: GoogleOAuthClient; gmail?: GmailClient; catalogDir?: string; contactsFile?: string; authRateLimitPerMinute?: number; now?: () => Date };
+  overrides?: { google?: GoogleOAuthClient; adminGoogle?: GoogleOAuthClient; gmail?: GmailClient; catalogDir?: string; contactsFile?: string; authRateLimitPerMinute?: number; now?: () => Date };
   /** Where the browser lands after Google. Defaults to WEB_ORIGIN. */
   postAuthRedirect?: string;
 }
@@ -52,6 +52,16 @@ export async function start(opts: StartOptions = {}): Promise<void> {
               clientId: env.GOOGLE_CLIENT_ID,
               clientSecret: env.GOOGLE_CLIENT_SECRET,
               redirectUri: googleRedirectUri(env),
+            })
+          : undefined),
+      // The admin app signs in through its own redirect URI (register both in Google Cloud).
+      adminGoogle:
+        opts.overrides?.adminGoogle ??
+        (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.ADMIN_WEB_ORIGIN
+          ? new HttpGoogleOAuthClient({
+              clientId: env.GOOGLE_CLIENT_ID,
+              clientSecret: env.GOOGLE_CLIENT_SECRET,
+              redirectUri: adminGoogleRedirectUri(env),
             })
           : undefined),
       keys: env.TOKEN_MASTER_KEY ? new LocalKeyProvider(env.TOKEN_MASTER_KEY) : undefined,

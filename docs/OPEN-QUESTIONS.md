@@ -99,3 +99,10 @@ The boards state "leaked" as fact. PRD 4.4 says use "may have shared". Boards ar
 - `Leak.dc.html:89`: status chip "Leaked"
 
 Status after the web build (task 7): the app does not copy this wording. Phase 1 builds no Leak screen, and the landing hero is not built, so the three lines above are flagged, not fixed in the boards. The Home and Desktop boards also say a company "may have leaked" an address; the app uses the hedged "may hold your data" instead. When the Leak screen is built (Phase 2), take its wording from PRD 4.4, not from the board.
+
+## Admin (3.1, 3.8), noted 2026-12-12
+
+- Expired and revoked `admin_sessions` and used or expired `admin_oauth_states` are not yet removed by the purge job (it handles the user tables only). Add them to the hourly purge before staging.
+- `audit_log.ip` now holds the caller's IP for admin actions. Decide how long audit rows, and the IP in them, are kept (PRD retention table has no admin row yet).
+- The edge half of the IP allowlist (load balancer) is part of 2A.5; until then the API refuses on its own.
+- Do operators and support need anything beyond `GET /v1/admin/me` before their screens (3.2 to 3.7)? Today only owners have routes.

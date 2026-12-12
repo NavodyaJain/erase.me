@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { IpAllowlistError, parseIpAllowlist } from '../modules/admin/ip-allowlist.js';
 
 const urlWith = (protocols: string[], label: string) =>
   z.string().refine(
@@ -93,6 +94,14 @@ const EnvSchema = z
     REQUEST_RETENTION_DAYS: z.coerce.number().int().min(0).max(3650).default(0),
     // After "Delete my data" the person has this many days to undo it. Polling, follow-ups and sending are paused meanwhile.
     ACCOUNT_PURGE_AFTER_DAYS: z.coerce.number().int().min(0).max(30).default(7),
+    // The admin app's origin (TRD 8.1: its own host). Unset turns admin sign-in off: the admin routes answer 503.
+    ADMIN_WEB_ORIGIN: originUrl.optional(),
+    // Who may reach the admin routes: addresses or CIDR ranges, comma separated. Empty allows only this machine
+    // (loopback). Required in staging and production. The same list is also set at the edge (roadmap 2A.5).
+    ADMIN_IP_ALLOWLIST: z.string().default(''),
+    // How many proxies sit in front of the API. 0 (the default) uses the socket address. Set it to the number of
+    // proxies you run, so the admin allowlist and the rate limits see the caller's address, not the proxy's.
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     // Runs the background tasks (reply checks and so on) inside the API process. Unset: on, except when NODE_ENV is test.
     JOBS_ENABLED: z.enum(['true', 'false'], { message: 'must be "true" or "false"' }).optional(),
   })
@@ -123,7 +132,20 @@ const EnvSchema = z
     if (env.ALLOW_REAL_SEND && env.REAL_SEND_DAILY_CAP < 1) {
       issue('REAL_SEND_DAILY_CAP', 'must be at least 1 when ALLOW_REAL_SEND is true');
     }
+    try {
+      parseIpAllowlist(env.ADMIN_IP_ALLOWLIST);
+    } catch (err) {
+      if (!(err instanceof IpAllowlistError)) throw err;
+      issue('ADMIN_IP_ALLOWLIST', 'must be IP addresses or CIDR ranges separated by commas');
+    }
+    if (env.ADMIN_WEB_ORIGIN !== undefined && env.ADMIN_WEB_ORIGIN === env.WEB_ORIGIN) {
+      issue('ADMIN_WEB_ORIGIN', 'must be a different origin from WEB_ORIGIN');
+    }
     if (env.NODE_ENV === 'production' || env.NODE_ENV === 'staging') {
+      if (env.ADMIN_WEB_ORIGIN !== undefined && !env.ADMIN_WEB_ORIGIN.startsWith('https:')) issue('ADMIN_WEB_ORIGIN', 'must be https in staging and production');
+      if (env.ADMIN_WEB_ORIGIN !== undefined && env.ADMIN_IP_ALLOWLIST.trim() === '') {
+        issue('ADMIN_IP_ALLOWLIST', 'is required in staging and production when ADMIN_WEB_ORIGIN is set');
+      }
       if (env.TOKEN_MASTER_KEY === undefined) issue('TOKEN_MASTER_KEY', 'is required in staging and production');
       if (env.AI_SERVICE_TOKEN === undefined) issue('AI_SERVICE_TOKEN', 'is required in staging and production');
       if (!env.WEB_ORIGIN.startsWith('https:')) issue('WEB_ORIGIN', 'must be https in staging and production');
@@ -167,6 +189,13 @@ export const GOOGLE_CALLBACK_PATH = '/v1/auth/google/callback';
 /** The exact redirect URI registered in Google Cloud. */
 export function googleRedirectUri(env: Pick<Env, 'API_PUBLIC_URL'>): string {
   return new URL(GOOGLE_CALLBACK_PATH, env.API_PUBLIC_URL).toString();
+}
+
+export const ADMIN_GOOGLE_CALLBACK_PATH = '/v1/admin/auth/google/callback';
+
+/** The admin redirect URI, registered in Google Cloud next to the user one. */
+export function adminGoogleRedirectUri(env: Pick<Env, 'API_PUBLIC_URL'>): string {
+  return new URL(ADMIN_GOOGLE_CALLBACK_PATH, env.API_PUBLIC_URL).toString();
 }
 
 /** The comma-separated entries, trimmed and lower-cased. Empty entries are dropped. */

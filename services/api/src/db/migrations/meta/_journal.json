@@ -127,6 +127,20 @@
       "when": 1796539650392,
       "tag": "0017_tiresome_wallow",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797070568966,
+      "tag": "0018_admin_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797070573564,
+      "tag": "0019_grant_admin_tables",
+      "breakpoints": true
     }
   ]
 }

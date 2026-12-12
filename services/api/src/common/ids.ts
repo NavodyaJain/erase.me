@@ -17,6 +17,9 @@ export const ID_PREFIXES = {
   session: 'ses',
   oauthState: 'ost',
   idempotencyKey: 'idk',
+  adminUser: 'adm',
+  adminSession: 'ads',
+  adminOauthState: 'aos',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;

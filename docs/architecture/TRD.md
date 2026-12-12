@@ -113,7 +113,7 @@ Environments: `local` (Docker Compose), `staging`, `production`. Separate Google
 ### 6.1 Module structure
 `src/modules/<module>/{controller, service, repository, schema, tests}`. No business logic in controllers. Repositories are the only code that touches the DB.
 
-Modules: `auth`, `gmail`, `companies`, `requests`, `tracker`, `money`, `kyc`, `aliases`, `registry`, `audit`, plus `tickets` and `admin` (to add). Shared: `common` (errors, pagination, ids), `config` (validated env), `db`, `jobs`, `clients/ai`.
+Modules: `auth`, `gmail`, `companies`, `requests`, `tracker`, `money`, `kyc`, `aliases`, `registry`, `audit`, plus `tickets` (to add) and `admin` (sign-in, staff and audit log built, ADR 0022). Shared: `common` (errors, pagination, ids), `config` (validated env), `db`, `jobs`, `clients/ai`.
 
 ### 6.2 API conventions
 - REST, JSON, versioned under `/v1`. OpenAPI 3.1 generated from Zod schemas into `services/api/openapi/openapi.json`; `packages/contracts` and `packages/api-client` are generated from it in CI (fail CI on drift).
@@ -170,6 +170,7 @@ Requests and tracker (F6, F7)
 - Registry (F9): `GET /v1/registry/leaderboard?sort=best|slowest|never` (public, cached, 10-request rule), `GET /v1/registry/companies/{slug}`, `GET /v1/registry/methodology`, `POST /v1/registry/corrections`, `POST /v1/registry/companies/{slug}/claim`
 - Support (F12): `POST /v1/tickets`, `GET /v1/tickets`, `GET /v1/tickets/{id}`, `POST /v1/tickets/{id}/messages` ("Report a problem" creates a ticket)
 - Admin (F11), under `/v1/admin`, separate auth:
+  - Built (ADR 0022): `GET auth/google/start`, `GET auth/google/callback`, `POST auth/totp/enroll`, `POST auth/totp/verify`, `POST auth/logout`, `GET me`, `GET audit`, `GET|POST admins`, `PATCH admins/{id}` (staff and roles; replaces `GET|PUT roles`)
   - `GET overview`, `GET performance`, `GET health`, `GET operations`
   - `GET requests`, `PATCH requests/{id}/label`. No route sends a request or a follow-up
   - `GET tickets`, `GET tickets/{id}`, `POST tickets/{id}/reply`, `PATCH tickets/{id}`

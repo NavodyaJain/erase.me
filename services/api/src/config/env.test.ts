@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EnvError, googleRedirectUri, isRealSendEnabled, jobsEnabled, loadEnv, realSendAllowlist } from './env.js';
+import { adminGoogleRedirectUri, EnvError, googleRedirectUri, isRealSendEnabled, jobsEnabled, loadEnv, realSendAllowlist } from './env.js';
 
 const base = {
   DATABASE_URL: 'postgres://erase_api:pw@localhost:5432/erase',
@@ -185,5 +185,44 @@ describe('loadEnv', () => {
   it('needs Google client id and secret together', () => {
     expect(failure({ ...base, GOOGLE_CLIENT_ID: 'id' }).issues[0]?.variable).toBe('GOOGLE_CLIENT_ID');
     expect(loadEnv({ ...base, GOOGLE_CLIENT_ID: 'id', GOOGLE_CLIENT_SECRET: 'secret' }).GOOGLE_CLIENT_ID).toBe('id');
+  });
+
+  describe('the admin app', () => {
+    it('is off by default, and its allowlist then means this machine only', () => {
+      const env = loadEnv(base);
+      expect(env.ADMIN_WEB_ORIGIN).toBeUndefined();
+      expect(env.ADMIN_IP_ALLOWLIST).toBe('');
+      expect(env.TRUST_PROXY_HOPS).toBe(0);
+    });
+    it('needs its own origin, and builds its own Google callback', () => {
+      expect(failure({ ...base, WEB_ORIGIN: 'http://localhost:3000', ADMIN_WEB_ORIGIN: 'http://localhost:3000' }).issues.map((i) => i.variable)).toContain('ADMIN_WEB_ORIGIN');
+      const env = loadEnv({ ...base, ADMIN_WEB_ORIGIN: 'http://localhost:3001', API_PUBLIC_URL: 'http://localhost:4000' });
+      expect(adminGoogleRedirectUri(env)).toBe('http://localhost:4000/v1/admin/auth/google/callback');
+    });
+    it('refuses an allowlist entry that is not an address or range, without echoing it', () => {
+      const e = failure({ ...base, ADMIN_IP_ALLOWLIST: '203.0.113.0/24, secret-hostname' });
+      expect(e.issues.map((i) => i.variable)).toContain('ADMIN_IP_ALLOWLIST');
+      expect(e.message).not.toContain('secret-hostname');
+      expect(loadEnv({ ...base, ADMIN_IP_ALLOWLIST: '203.0.113.0/24, 2001:db8::/32, 198.51.100.7' }).ADMIN_IP_ALLOWLIST).toContain('2001:db8::/32');
+    });
+    it('in staging and production needs https and an allowlist', () => {
+      const vars = (src: Record<string, string>) => {
+        try {
+          loadEnv(src);
+          return [];
+        } catch (e) {
+          return (e as EnvError).issues.map((i) => `${i.variable}: ${i.message}`);
+        }
+      };
+      const prod = vars({ ...base, NODE_ENV: 'production', ADMIN_WEB_ORIGIN: 'http://admin.example.com' });
+      expect(prod).toContain('ADMIN_WEB_ORIGIN: must be https in staging and production');
+      expect(prod).toContain('ADMIN_IP_ALLOWLIST: is required in staging and production when ADMIN_WEB_ORIGIN is set');
+      expect(vars({ ...base, NODE_ENV: 'staging', ADMIN_WEB_ORIGIN: 'https://admin.example.com', ADMIN_IP_ALLOWLIST: '203.0.113.0/24' }).filter((v) => v.startsWith('ADMIN'))).toEqual([]);
+    });
+    it('trusts at most five proxy hops', () => {
+      expect(loadEnv({ ...base, TRUST_PROXY_HOPS: '1' }).TRUST_PROXY_HOPS).toBe(1);
+      expect(failure({ ...base, TRUST_PROXY_HOPS: '6' }).issues[0]?.variable).toBe('TRUST_PROXY_HOPS');
+      expect(failure({ ...base, TRUST_PROXY_HOPS: '-1' }).issues[0]?.variable).toBe('TRUST_PROXY_HOPS');
+    });
   });
 });

@@ -20,6 +20,9 @@ const FK_VIOLATION = '23503';
 const INSUFFICIENT_PRIVILEGE = '42501';
 
 const EXPECTED_TABLES = [
+  'admin_oauth_states',
+  'admin_sessions',
+  'admin_users',
   'audit_log',
   'companies',
   'idempotency_keys',

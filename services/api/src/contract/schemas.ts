@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ID_PREFIXES, ULID_PATTERN, type IdKind } from '../common/ids.js';
+import { ADMIN_ROLES, ADMIN_STATUSES } from '../db/schema/admin.js';
 import { COMPANY_CATEGORIES, INBOX_STATUSES, REPLY_SENDER_MATCHES, REQUEST_CHANNELS, REQUEST_EVENT_TYPES, REQUEST_STATUSES, SCAN_STATUSES } from '../db/schema/enums.js';
 import { OUTCOME_VALUES } from '../modules/requests/outcomes.js';
 
@@ -114,6 +115,16 @@ export const PROBLEM_CODES = [
   'send_disabled',
   'real_send_blocked',
   'not_ready',
+  // admin (roadmap 3.1, 3.8)
+  'ip_not_allowed',
+  'second_factor_required',
+  'totp_invalid',
+  'totp_locked',
+  'totp_already_enrolled',
+  'totp_not_enrolled',
+  'admin_exists',
+  'cannot_change_self',
+  'admin_not_configured',
 ] as const;
 export type ProblemCode = (typeof PROBLEM_CODES)[number];
 
@@ -494,3 +505,97 @@ export const CallbackQuery = z.object({
   state: z.string().max(256).optional(),
   error: z.string().max(256).optional(),
 });
+
+// ---------- admin (roadmap 3.1, 3.8) ----------
+
+export const AdminRoleEnum = z.enum(ADMIN_ROLES).describe('`owner`: everything. `operator`: requests, companies, users masked. `support`: tickets and masked user lookup.');
+
+export const AdminMe = component(
+  'AdminMe',
+  z.object({
+    id: idOf('adminUser'),
+    email: z.string().describe('The staff member’s own sign-in address'),
+    name: z.string().nullable(),
+    role: AdminRoleEnum,
+    stage: z.enum(['pending_2fa', 'active']).describe('`pending_2fa` until the code from the authenticator app is accepted. Only the second-factor routes work then.'),
+    secondFactor: z.enum(['set_up', 'not_set_up']).describe('`not_set_up`: call the enrol route first'),
+    expiresAt: isoDateTime.describe('The session ends then, whatever happens. It is never extended.'),
+    csrfToken: z.string().describe('Send this in the `x-csrf-token` header on every admin POST, PATCH and DELETE'),
+  }),
+);
+
+export const TotpEnrollment = component(
+  'TotpEnrollment',
+  z.object({
+    secret: z.string().regex(/^[A-Z2-7]+$/).describe('Base32. Shown once, for typing into the app by hand'),
+    otpauthUri: z.string().startsWith('otpauth://totp/').describe('Show this as a QR code'),
+  }),
+);
+
+export const TotpVerifyBody = z.object({ code: z.string().regex(/^\d{6}$/).describe('The six digits the authenticator app shows now') }).strict();
+
+export const AdminSignedIn = component('AdminSignedIn', z.object({ stage: z.literal('active'), expiresAt: isoDateTime }));
+
+export const AdminView = component(
+  'AdminView',
+  z.object({
+    id: idOf('adminUser'),
+    email: z.string(),
+    name: z.string().nullable().describe('From Google at the first sign-in; null before it'),
+    role: AdminRoleEnum,
+    status: z.enum(ADMIN_STATUSES),
+    secondFactor: z.enum(['set_up', 'not_set_up']),
+    lastSignInAt: isoDateTime.nullable(),
+    createdAt: isoDateTime,
+  }),
+);
+export const AdminList = component('AdminList', z.object({ admins: z.array(AdminView) }));
+export const AdminResponse = component('AdminResponse', z.object({ admin: AdminView }));
+
+export const AddAdminBody = z
+  .object({ email: z.email().max(254).transform((v) => v.toLowerCase()).describe('Their Google account address'), role: AdminRoleEnum })
+  .strict();
+export const UpdateAdminBody = z
+  .object({
+    role: AdminRoleEnum.optional(),
+    status: z.enum(ADMIN_STATUSES).optional().describe('`disabled` ends their sessions at once and stops them signing in'),
+    resetSecondFactor: z.literal(true).optional().describe('Clears their authenticator (a lost phone) and ends their sessions. They set it up again at the next sign-in.'),
+  })
+  .strict()
+  .refine((b) => b.role !== undefined || b.status !== undefined || b.resetSecondFactor !== undefined, { message: 'Nothing to change' });
+export const AdminParams = z.object({ id: idOf('adminUser') });
+
+export const AuditEntry = component(
+  'AuditEntry',
+  z.object({
+    id: idOf('audit'),
+    at: isoDateTime,
+    actorType: z.enum(['user', 'system', 'admin']),
+    actorId: z.string().nullable(),
+    role: z.string().nullable().describe('The admin’s role at the time. Admin entries only'),
+    action: z.string().describe('For example `admin.sign_in`, `request.sent`, `admin.audit.viewed`'),
+    targetType: z.string().nullable(),
+    targetId: z.string().nullable(),
+    reason: z.string().nullable(),
+    ip: z.string().nullable().describe('The admin’s address. Admin entries only; never a user’s'),
+    requestId: z.string().nullable(),
+  }),
+);
+export const AuditPage = component(
+  'AuditPage',
+  z.object({
+    entries: z.array(AuditEntry),
+    nextBefore: idOf('audit').nullable().describe('Pass as `before` for the next, older page. Null on the last page'),
+  }),
+);
+export const AuditQueryParams = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(200).default(50),
+    before: idOf('audit').optional(),
+    actorType: z.enum(['user', 'system', 'admin']).optional(),
+    actorId: z.string().max(64).optional(),
+    action: z.string().max(100).optional(),
+    targetType: z.string().max(64).optional(),
+    targetId: z.string().max(64).optional(),
+  })
+  .strict();

@@ -38,6 +38,11 @@ import { STATUTE_CITATION } from './modules/requests/draft-citation.js';
 import { HttpGmailSender } from './modules/requests/http-gmail-sender.js';
 import { realSendPolicy, selectSender, type RealSendPolicy, type SenderChoice } from './modules/requests/sender.js';
 import { healthRoutes } from './modules/health/health.controller.js';
+import { AdminAuthService } from './modules/admin/admin-auth.service.js';
+import { adminRoutes } from './modules/admin/admin.controller.js';
+import { createAdminRepository } from './modules/admin/admin.repository.js';
+import { AdminUsersService } from './modules/admin/admin-users.service.js';
+import { parseIpAllowlist } from './modules/admin/ip-allowlist.js';
 import { HealthService } from './modules/health/health.service.js';
 
 export interface AppDeps {
@@ -50,6 +55,8 @@ export interface AppDeps {
     db: Db;
     /** Undefined when GOOGLE_CLIENT_ID is not configured: auth routes then answer 503 `auth_not_configured`. */
     google: GoogleOAuthClient | undefined;
+    /** Google with the admin redirect URI. Undefined (admin sign-in off) unless GOOGLE_CLIENT_ID and ADMIN_WEB_ORIGIN are set. */
+    adminGoogle?: GoogleOAuthClient | undefined;
     gmail: GmailClient;
     /** Undefined when TOKEN_MASTER_KEY is not configured: connecting an inbox then answers 503. */
     keys: KeyProvider | undefined;
@@ -105,13 +112,17 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     // Built-in request logging records URLs, remote addresses and headers. We log a minimal line instead.
     logController: new LogController({ disableRequestLogging: true }),
     bodyLimit: 1_048_576,
-    trustProxy: false,
+    // Behind TRUST_PROXY_HOPS proxies, request.ip is the caller's address from X-Forwarded-For; with 0, the socket's.
+    trustProxy: deps.env.TRUST_PROXY_HOPS > 0 ? (_address: string, hop: number) => hop < deps.env.TRUST_PROXY_HOPS : false,
   });
 
-  // Strict CORS allow-list: only the web app may call the API with credentials (TRD 8.1).
+  // Strict CORS allow-list (TRD 8.1): the web app may call the API with credentials, and the admin app only the
+  // admin routes.
   app.addHook('onRequest', async (request, reply) => {
     const origin = request.headers.origin;
-    if (origin !== deps.env.WEB_ORIGIN) return;
+    const adminCall = request.url.startsWith('/v1/admin/');
+    const allowed = adminCall ? deps.env.ADMIN_WEB_ORIGIN : deps.env.WEB_ORIGIN;
+    if (origin === undefined || origin !== allowed) return;
     reply.header('access-control-allow-origin', origin);
     reply.header('access-control-allow-credentials', 'true');
     reply.header('vary', 'Origin');
@@ -153,6 +164,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   const m = deps.modules;
   if (m) {
     app.decorateRequest('auth', null);
+    app.decorateRequest('admin', null);
     const now = m.now ?? (() => new Date());
     const authRepo = createAuthRepository(m.db);
     const audit = createAuditRepository(m.db);
@@ -240,6 +252,23 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     void app.register(companiesRoutes, { companies: companiesService, requireUser });
     void app.register(requestsRoutes, { requests: requestsService, followups: followupsService, requireUser });
     void app.register(gmailRoutes, { env: deps.env, auth, inboxes, scans, requireUser });
+
+    const adminRepo = createAdminRepository(m.db);
+    const adminAuth = new AdminAuthService({
+      repo: adminRepo,
+      audit,
+      google: deps.env.ADMIN_WEB_ORIGIN ? m.adminGoogle : undefined,
+      vault,
+      now,
+    });
+    void app.register(adminRoutes, {
+      auth: adminAuth,
+      users: new AdminUsersService(adminRepo, audit, now),
+      allowlist: parseIpAllowlist(deps.env.ADMIN_IP_ALLOWLIST),
+      adminOrigin: deps.env.ADMIN_WEB_ORIGIN,
+      secure: deps.env.API_PUBLIC_URL.startsWith('https:'),
+      limiter: createRateLimiter({ max: m.authRateLimitPerMinute ?? 30, windowMs: 60_000 }),
+    });
   }
 
   return app;
