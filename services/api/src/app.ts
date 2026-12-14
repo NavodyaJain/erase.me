@@ -66,6 +66,8 @@ export interface AppDeps {
     authRateLimitPerMinute?: number;
     /** Where the browser lands after Google. Defaults to WEB_ORIGIN. */
     postAuthRedirect?: string;
+    /** The most entries one audit log export holds. Default 50,000; tests lower it. */
+    auditExportMaxRows?: number;
     /** Tests inject a sender. Otherwise the choice follows selectSender (fake in development and test, real only when allowed). */
     sender?: SenderChoice;
     /** Tests set this to say which accounts may send for real. Otherwise it follows REAL_SEND_ALLOWLIST. */
@@ -263,7 +265,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     });
     void app.register(adminRoutes, {
       auth: adminAuth,
-      users: new AdminUsersService(adminRepo, audit, now),
+      users: new AdminUsersService(adminRepo, audit, now, m.auditExportMaxRows),
       allowlist: parseIpAllowlist(deps.env.ADMIN_IP_ALLOWLIST),
       adminOrigin: deps.env.ADMIN_WEB_ORIGIN,
       secure: deps.env.API_PUBLIC_URL.startsWith('https:'),

@@ -62,6 +62,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/audit/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the audit log as CSV (owner)
+         * @description The entries for a range of days, oldest first, as one CSV file with a header row. The range is in UTC days, 30 days up to today unless `from` and `to` say otherwise, and at most 366 days. Filters are the same as the list. The export is itself recorded (`admin.audit.exported`, with the range) before any entry is read. A cell a spreadsheet would read as a formula starts with an apostrophe.
+         */
+        get: operations["exportAuditLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/auth/google/callback": {
         parameters: {
             query?: never;
@@ -1132,7 +1152,7 @@ export interface components {
              * @description A stable machine-readable code. Branch on this, not on `title` or `detail`.
              * @enum {string}
              */
-            code: "validation_failed" | "malformed_request" | "idempotency_key_required" | "idempotency_key_invalid" | "unauthorized" | "forbidden" | "deletion_pending" | "not_found" | "undo_window_closed" | "not_pending_deletion" | "inbox_limit" | "inbox_not_connected" | "send_permission_missing" | "already_sent" | "approval_required" | "draft_changed" | "fictional_company" | "invalid_transition" | "not_a_form_request" | "followup_not_due" | "followup_limit_reached" | "request_not_closable" | "request_not_editable" | "send_in_progress" | "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "contact_unreviewed" | "contact_stale" | "use_form" | "draft_integrity" | "draft_unsafe" | "idempotency_key_reuse" | "rate_limited" | "daily_cap_reached" | "internal_error" | "send_failed" | "send_outcome_unknown" | "auth_not_configured" | "encryption_not_configured" | "send_disabled" | "real_send_blocked" | "not_ready" | "ip_not_allowed" | "second_factor_required" | "totp_invalid" | "totp_locked" | "totp_already_enrolled" | "totp_not_enrolled" | "admin_exists" | "cannot_change_self" | "admin_not_configured";
+            code: "validation_failed" | "malformed_request" | "idempotency_key_required" | "idempotency_key_invalid" | "unauthorized" | "forbidden" | "deletion_pending" | "not_found" | "undo_window_closed" | "not_pending_deletion" | "inbox_limit" | "inbox_not_connected" | "send_permission_missing" | "already_sent" | "approval_required" | "draft_changed" | "fictional_company" | "invalid_transition" | "not_a_form_request" | "followup_not_due" | "followup_limit_reached" | "request_not_closable" | "request_not_editable" | "send_in_progress" | "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "contact_unreviewed" | "contact_stale" | "use_form" | "draft_integrity" | "draft_unsafe" | "idempotency_key_reuse" | "rate_limited" | "daily_cap_reached" | "internal_error" | "send_failed" | "send_outcome_unknown" | "auth_not_configured" | "encryption_not_configured" | "send_disabled" | "real_send_blocked" | "not_ready" | "ip_not_allowed" | "second_factor_required" | "totp_invalid" | "totp_locked" | "totp_already_enrolled" | "totp_not_enrolled" | "admin_exists" | "cannot_change_self" | "admin_not_configured" | "export_too_large";
             /** @description A sentence a person can act on. Never contains draft text, addresses or tokens. */
             detail?: string;
             /** @description The request path, without the query string */
@@ -1819,6 +1839,78 @@ export interface operations {
             };
             /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportAuditLog: {
+        parameters: {
+            query?: {
+                /** @description First day to include (UTC). Defaults to 29 days before `to`, so the export covers 30 days */
+                from?: string;
+                /** @description Last day to include (UTC). Defaults to today */
+                to?: string;
+                actorType?: "user" | "system" | "admin";
+                actorId?: string;
+                action?: string;
+                targetType?: string;
+                targetId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV file, as an attachment named `erase-me-audit-<from>-to-<to>.csv` */
+            200: {
+                headers: {
+                    /** @description `attachment` with the file name */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example id,at,actorType,actorId,role,action,targetType,targetId,reason,ip,requestId
+                     *     aud_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA,2026-11-20T09:30:00.000Z,admin,adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA,owner,admin.audit.exported,,,2026-11-15 to 2026-12-14,203.0.113.7,00000000-0000-4000-8000-000000000000
+                     */
+                    "text/csv": string;
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description More entries than one export holds */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

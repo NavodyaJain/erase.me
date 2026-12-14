@@ -125,6 +125,7 @@ export const PROBLEM_CODES = [
   'admin_exists',
   'cannot_change_self',
   'admin_not_configured',
+  'export_too_large',
 ] as const;
 export type ProblemCode = (typeof PROBLEM_CODES)[number];
 
@@ -599,3 +600,23 @@ export const AuditQueryParams = z
     targetId: z.string().max(64).optional(),
   })
   .strict();
+
+/** The longest range one export may cover, in days. */
+export const AUDIT_EXPORT_MAX_DAYS = 366;
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const AuditExportParams = z
+  .object({
+    from: isoDate.optional().describe('First day to include (UTC). Defaults to 29 days before `to`, so the export covers 30 days'),
+    to: isoDate.optional().describe('Last day to include (UTC). Defaults to today'),
+    actorType: z.enum(['user', 'system', 'admin']).optional(),
+    actorId: z.string().max(64).optional(),
+    action: z.string().max(100).optional(),
+    targetType: z.string().max(64).optional(),
+    targetId: z.string().max(64).optional(),
+  })
+  .strict()
+  .refine((q) => !q.from || !q.to || q.from <= q.to, { message: '`from` must be on or before `to`', path: ['from'] })
+  .refine((q) => !q.from || !q.to || (Date.parse(q.to) - Date.parse(q.from)) / DAY_MS < AUDIT_EXPORT_MAX_DAYS, {
+    message: `An export covers at most ${AUDIT_EXPORT_MAX_DAYS} days`,
+    path: ['from'],
+  });

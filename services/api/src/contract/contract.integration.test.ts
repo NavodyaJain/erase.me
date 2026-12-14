@@ -71,6 +71,11 @@ function conforms(method: string, url: string, res: LightMyRequestResponse): { c
     expect(body.status).toBe(res.statusCode);
     return { code: body.code as string };
   }
+  if (documented?.content?.['text/csv']) {
+    expect(contentType, `${method} ${template} ${res.statusCode} content type`).toContain('text/csv');
+    expect(String(res.headers['content-disposition'] ?? '')).toMatch(/^attachment; filename="[^"]+\.csv"$/);
+    return {};
+  }
   const schemaRef = documented?.content?.['application/json']?.schema?.$ref as string | undefined;
   if (schemaRef) {
     const errors = validateAgainst(schemaRef.replace('#/components/schemas/', ''), res.json());
@@ -563,9 +568,13 @@ describe('admin responses match the document', () => {
     expect((await checked('PATCH', '/v1/admin/admins/adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA', oh, { role: 'support' })).code).toBe('not_found');
     expect((await checked('GET', '/v1/admin/audit?limit=5', { cookie: o.cookie })).res.statusCode).toBe(200);
     expect((await checked('GET', '/v1/admin/audit?limit=0', { cookie: o.cookie })).code).toBe('validation_failed');
+    expect((await checked('GET', '/v1/admin/audit/export', { cookie: o.cookie })).res.statusCode).toBe(200);
+    expect((await checked('GET', '/v1/admin/audit/export?from=2026-01-01&to=2026-03-01&action=admin.sign_in', { cookie: o.cookie })).res.statusCode).toBe(200);
+    expect((await checked('GET', '/v1/admin/audit/export?from=2024-01-01&to=2026-01-01', { cookie: o.cookie })).code).toBe('validation_failed');
 
     const op = await adminSignIn(h, { email: 'contract-support@example.com', sub: 'g-contract-support', name: 'Op' });
     expect((await checked('GET', '/v1/admin/audit', { cookie: op.cookie })).code).toBe('forbidden');
+    expect((await checked('GET', '/v1/admin/audit/export', { cookie: op.cookie })).code).toBe('forbidden');
     expect((await checked('GET', '/v1/admin/admins', { cookie: op.cookie })).code).toBe('forbidden');
 
     // Five wrong codes end the sign-in.
@@ -580,6 +589,19 @@ describe('admin responses match the document', () => {
 
     expect((await checked('POST', '/v1/admin/auth/logout', oh)).res.statusCode).toBe(204);
     expect(ADMIN_COOKIE).toBe('erase_admin');
+  });
+
+  it('an audit export larger than one file holds answers as documented', async () => {
+    const small = await buildHarness(t, { auditExportMaxRows: 1 });
+    try {
+      await addAdmin(t.owner, 'contract-exporter@example.com');
+      const o = await adminSignIn(small, { email: 'contract-exporter@example.com', sub: 'g-contract-exporter', name: 'Exporter' });
+      const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10); // entries carry the database's time
+      const url = `/v1/admin/audit/export?from=${day(-1)}&to=${day(1)}`;
+      expect(conforms('GET', url, await small.app.inject({ method: 'GET', url, headers: { cookie: o.cookie } })).code).toBe('export_too_large');
+    } finally {
+      await small.app.close();
+    }
   });
 
   it('the IP allowlist and an unconfigured admin app answer as documented', async () => {

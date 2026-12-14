@@ -191,6 +191,8 @@ export interface HarnessOptions {
   authRateLimitPerMinute?: number;
   /** Replaces the default sender choice (fake in test). */
   sender?: SenderChoice;
+  /** Lowers the most entries one audit log export holds. */
+  auditExportMaxRows?: number;
   /** Pretends the owner signed off the follow-up wording. Default: the shipped constant (signed off on 2026-12-06). */
   followupWordingSignedOff?: boolean;
   /** Which account emails may send for real (the allowlist). Default: from REAL_SEND_ALLOWLIST, which is empty, so nobody. */
@@ -237,6 +239,7 @@ export async function buildHarness(t: TestDb, opts: HarnessOptions = {}): Promis
       now: () => new Date(clock.now),
       authRateLimitPerMinute: opts.authRateLimitPerMinute ?? 10_000,
       ...(opts.sender ? { sender: opts.sender } : {}),
+      ...(opts.auditExportMaxRows !== undefined ? { auditExportMaxRows: opts.auditExportMaxRows } : {}),
       ...(opts.followupWordingSignedOff !== undefined ? { followupWordingSignedOff: opts.followupWordingSignedOff } : {}),
       ...(opts.realSendAllowedFor ? { realSend: { allows: opts.realSendAllowedFor } } : {}),
     },

@@ -1,4 +1,5 @@
-import { Problems } from '../../common/errors.js';
+import { AppError, Problems } from '../../common/errors.js';
+import { AuditExportParams } from '../../contract/schemas.js';
 import type { AuditQuery, AuditRepository, AuditRow } from '../audit/audit.repository.js';
 import type { AdminCallMeta, AdminContext } from './admin-auth.service.js';
 import type { AdminRepository, AdminRole, AdminStatus, AdminUser } from './admin.repository.js';
@@ -41,6 +42,30 @@ export interface AuditEntryView {
 
 const auditView = (r: AuditRow): AuditEntryView => ({ ...r, at: r.at.toISOString() });
 
+/** The most entries one export holds. A wider export asks for a narrower range or filter instead. */
+export const AUDIT_EXPORT_MAX_ROWS = 50_000;
+const EXPORT_PAGE = 1_000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const AUDIT_CSV_COLUMNS = ['id', 'at', 'actorType', 'actorId', 'role', 'action', 'targetType', 'targetId', 'reason', 'ip', 'requestId'] as const;
+
+/**
+ * One CSV cell (RFC 4180). A value a spreadsheet would read as a formula (it starts with = + - @, a tab or a carriage
+ * return) gets a leading apostrophe, so opening the file never runs anything.
+ */
+export function csvCell(value: string | null): string {
+  if (value === null) return '';
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+}
+
+export interface AuditExport {
+  filename: string;
+  csv: string;
+  rows: number;
+}
+
+export type AuditExportQuery = ReturnType<typeof AuditExportParams.parse>;
+
 /**
  * Owner-only staff management and the audit log (roadmap 3.1). Every read writes its audit entry before the data is
  * returned (TRD 6.2, PRD F11-AC1), and every change is audited with the owner's id, role and address.
@@ -50,6 +75,7 @@ export class AdminUsersService {
     private readonly repo: AdminRepository,
     private readonly audit: AuditRepository,
     private readonly now: () => Date = () => new Date(),
+    private readonly maxExportRows: number = AUDIT_EXPORT_MAX_ROWS,
   ) {}
 
   private record(ctx: AdminContext, meta: AdminCallMeta, action: string, target?: { type: string; id: string }, reason?: string): Promise<void> {
@@ -119,5 +145,39 @@ export class AdminUsersService {
     const rows = await this.audit.list({ ...q, limit: q.limit + 1 });
     const page = rows.slice(0, q.limit);
     return { entries: page.map(auditView), nextBefore: rows.length > q.limit ? (page[page.length - 1]?.id ?? null) : null };
+  }
+
+  /**
+   * The audit log for a range of days as CSV, oldest first (roadmap 3.7, PRD F11 "exportable"). The export is itself
+   * recorded (`admin.audit.exported`, with the range) before any entry is read. Covers 30 days unless asked otherwise,
+   * at most 366, and at most 50,000 entries.
+   */
+  async exportAuditLog(ctx: AdminContext, meta: AdminCallMeta, q: AuditExportQuery): Promise<AuditExport> {
+    const today = this.now().toISOString().slice(0, 10);
+    const to = q.to ?? today;
+    const from = q.from ?? new Date(Date.parse(to) - 29 * DAY_MS).toISOString().slice(0, 10);
+    const range = AuditExportParams.parse({ ...q, from, to }); // the 366-day limit, now that the defaults are filled in
+    await this.record(ctx, meta, 'admin.audit.exported', undefined, `${from} to ${to}`);
+
+    const filter = { actorType: range.actorType, actorId: range.actorId, action: range.action, targetType: range.targetType, targetId: range.targetId };
+    const window = { from: new Date(`${from}T00:00:00.000Z`), to: new Date(Date.parse(`${to}T00:00:00.000Z`) + DAY_MS) };
+    const rows: AuditRow[] = [];
+    let before: string | undefined;
+    for (;;) {
+      const page = await this.audit.list({ ...filter, ...window, before, limit: Math.min(EXPORT_PAGE, this.maxExportRows + 1) });
+      rows.push(...page);
+      if (rows.length > this.maxExportRows) {
+        throw new AppError(422, 'export_too_large', 'Too many entries for one export', `One export holds at most ${this.maxExportRows.toLocaleString('en')} entries. Choose fewer days or add a filter.`);
+      }
+      if (page.length < Math.min(EXPORT_PAGE, this.maxExportRows + 1)) break;
+      before = page[page.length - 1]?.id;
+    }
+
+    const lines = [AUDIT_CSV_COLUMNS.join(',')];
+    for (const r of rows.reverse()) {
+      const v = auditView(r);
+      lines.push(AUDIT_CSV_COLUMNS.map((c) => csvCell(v[c])).join(','));
+    }
+    return { filename: `erase-me-audit-${from}-to-${to}.csv`, csv: `${lines.join('\r\n')}\r\n`, rows: rows.length };
   }
 }

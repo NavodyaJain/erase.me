@@ -180,7 +180,7 @@ Requests and tracker (F6, F7)
   - `GET users` (masked), `POST users/{id}/reveal` (requires `reason`, time-boxed, audited)
   - `GET|PUT roles`
   - `GET registry/corrections`, `PATCH registry/corrections/{id}`, `PATCH registry/statements/{id}`
-  - `GET audit`, `GET audit/export`
+  - `GET audit`, `GET audit/export` (owner only; CSV, oldest first, UTC days, 30 days by default and at most 366, at most 50,000 entries; the export is itself audited as `admin.audit.exported` with its range before any entry is read)
 
 ### 6.4 Data model (PostgreSQL)
 
