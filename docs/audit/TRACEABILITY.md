@@ -96,7 +96,7 @@ Sources of truth: `docs/product/PRD.md`, `docs/architecture/TRD.md`, `docs/desig
 | F11 audit | Every view and change logged; append-only; exportable | admin-audit-log | `api/audit/audit.repository.ts` | Partly | Changes by people and jobs are written, append-only. Admin views are logged (3.1) and the log exports as CSV (3.7, back end); no screen yet | Not built yet | M |
 | F12 | Help home, article, guides, raise and follow tickets | 5 support boards | `apps/support` is a README only | Not built | - | Not built yet | L |
 | F12 AC | Ticket visible only to author and authorised roles | support-my-tickets | none | Not built | - | Not built yet | M |
-| F13 | Product site: home, roadmap, research, case study, build log | 5 product boards | `apps/product` has empty content folders | Not built | Gate of Phase 3 is "results published" here | Not built yet | L |
+| F13 | Product site: home, roadmap, research, case study, build log | 5 product boards | `apps/product` has empty content folders; `scripts/prepublish-check.mjs` (PF.2) | Not built | Gate of Phase 3 is "results published" here | Not built yet | L |
 | F14 rules (manifest) | Installable, name, colours, icons | none (no PWA boards) | `web/app/manifest.ts`; `wt/pwa.test.tsx`, `e2e/pwa.spec.ts` | Met | Adds portrait orientation | - | - |
 | F14 rules (cache) | Cache static shell only; clear on logout | - | `apps/web/public/sw.js`, `web/lib/session.ts`; `wt/sw.test.ts` | Met | The public offline page is kept after sign-out | Intentional (AC2 with AC3); PRD wording out of date | S |
 | F14 rules (iPhone) | Install hint, at most every 30 days | - | `web/components/PwaChrome.tsx`; `wt/pwa.test.tsx` | Met | - | - | - |

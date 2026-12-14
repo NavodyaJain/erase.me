@@ -148,3 +148,13 @@ The stats job and the two public endpoints are built. These choices need the own
 - **Rounding:** shares are whole percents of the counted requests, each rounded on its own, so they may not add up to exactly 100. The median reply time is shown in whole days.
 - **Below the thresholds:** a company record says only that there are not enough requests yet, with no counts, so no one can work a number out from it.
 - **Fictional development companies** are counted by the job but never published.
+
+## Pre-publish check (PF.2), noted 2026-12-14
+
+`pnpm check:publish` reads every file under `docs/` before anything there is published (PF.3 to PF.5). It does not replace the owner's read of each page (PF.9): it reads text and image metadata, not the pictures themselves.
+
+- **The board sources use sample Gmail addresses** (`riya.s@`, `riya.college@` and `riya.old@` at gmail.com, 31 places in 10 files in `docs/design/source/`). They are made up, but gmail.com is a real mail service, so someone may own them. The fix is to use example.com addresses in the boards and their screenshots. That changes approved boards, so it waits for the owner; it can go with the board wording fixes in PF.5.
+- **Not in CI yet:** it would fail on those addresses today. Once they are fixed, it can run in CI next to the banned-word lint.
+- **What counts as sample data:** example.com, example.org, example.net and example.test addresses, any `.test` or `.example` domain, and the project's own erase.me and the commit trailer's anthropic.com. Anything else is flagged.
+- **What it cannot see:** text inside screenshots and personal data written in words, like a name with a street address. Those stay with the owner's read.
+
