@@ -4646,6 +4646,155 @@
         ]
       }
     },
+    "/v1/me/export": {
+      "get": {
+        "operationId": "exportMyData",
+        "tags": [
+          "Account"
+        ],
+        "summary": "Download my data",
+        "description": "The companies list and the request history Erase.me holds about the signed-in person, as one JSON file (`Content-Disposition: attachment`). Built on demand from their own rows and never stored. It has no ids, tokens, hashes or reply content: a reply is only counted. Works while deletion is pending, since “Your data” is the one place that still works then. Limited per person.",
+        "responses": {
+          "200": {
+            "description": "The file",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExport"
+                },
+                "example": {
+                  "format": "erase-me-data",
+                  "version": 1,
+                  "generatedAt": "2026-11-30T10:00:00.000Z",
+                  "about": "The companies Erase.me found for you and the requests you made through it, as Erase.me holds them. It does not include the mail in your Gmail: Erase.me never keeps email bodies, and copies of the requests you sent stay in your own Gmail.",
+                  "companies": [
+                    {
+                      "name": "Example Shop",
+                      "domains": [
+                        "shop.example"
+                      ],
+                      "category": "ecommerce",
+                      "firstSeen": "2025-03-02T08:00:00.000Z",
+                      "lastSeen": "2026-11-18T08:00:00.000Z",
+                      "signals": [
+                        "welcome",
+                        "receipt"
+                      ],
+                      "status": "requested",
+                      "keptAt": null
+                    }
+                  ],
+                  "requests": [
+                    {
+                      "company": "Example Shop",
+                      "channel": "email",
+                      "status": "replied_deleted",
+                      "createdAt": "2026-11-20T09:30:00.000Z",
+                      "sentAt": "2026-11-20T09:30:00.000Z",
+                      "followupDueAt": "2026-12-20T09:30:00.000Z",
+                      "outcome": "confirmed_erased",
+                      "text": {
+                        "approved": true,
+                        "to": "privacy@example.com",
+                        "subject": "Request to erase my personal data",
+                        "body": "Dear Grievance Officer, ..."
+                      },
+                      "followups": [],
+                      "replies": {
+                        "count": 1,
+                        "automaticCount": 0,
+                        "firstAt": "2026-11-25T11:00:00.000Z"
+                      },
+                      "history": [
+                        {
+                          "at": "2026-11-20T09:30:00.000Z",
+                          "event": "drafted",
+                          "by": "system"
+                        },
+                        {
+                          "at": "2026-11-20T09:30:00.000Z",
+                          "event": "approved",
+                          "by": "user"
+                        },
+                        {
+                          "at": "2026-11-20T09:30:00.000Z",
+                          "event": "sent",
+                          "by": "user"
+                        },
+                        {
+                          "at": "2026-11-25T11:00:00.000Z",
+                          "event": "reply_received",
+                          "by": "system"
+                        },
+                        {
+                          "at": "2026-11-26T09:00:00.000Z",
+                          "event": "outcome_set",
+                          "by": "user",
+                          "outcome": "confirmed_erased"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the `erase_session` cookie (sign in first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Too many requests",
+                    "value": {
+                      "type": "urn:erase:problem:rate_limited",
+                      "title": "Too many requests",
+                      "status": 429,
+                      "code": "rate_limited",
+                      "detail": "Slow down and try again shortly.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/v1/requests": {
       "get": {
         "operationId": "listRequests",
@@ -10934,6 +11083,407 @@
           "results"
         ],
         "additionalProperties": false
+      },
+      "DataExport": {
+        "type": "object",
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "erase-me-data"
+          },
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC timestamp, ISO 8601"
+          },
+          "about": {
+            "type": "string",
+            "description": "What the file holds and what it does not, in plain words."
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "domains": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "loan_app",
+                    "wallet_payments",
+                    "broker_investing",
+                    "credit",
+                    "ecommerce",
+                    "travel",
+                    "streaming",
+                    "education",
+                    "social",
+                    "saas",
+                    "account_provider",
+                    "games",
+                    "other"
+                  ]
+                },
+                "firstSeen": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "UTC timestamp, ISO 8601"
+                },
+                "lastSeen": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "UTC timestamp, ISO 8601"
+                },
+                "signals": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "The kinds of mail seen from this company, from headers only."
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "not_mine",
+                    "requested"
+                  ]
+                },
+                "keptAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "UTC timestamp, ISO 8601"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "When the person chose to keep this company, if they did."
+                }
+              },
+              "required": [
+                "name",
+                "domains",
+                "category",
+                "firstSeen",
+                "lastSeen",
+                "signals",
+                "status",
+                "keptAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "company": {
+                  "type": "string"
+                },
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "email",
+                    "web_form"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "drafted",
+                    "approved",
+                    "sent",
+                    "reply_received",
+                    "replied_deleted",
+                    "replied_info_requested",
+                    "replied_refused",
+                    "no_reply",
+                    "closed",
+                    "bounced"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "UTC timestamp, ISO 8601"
+                },
+                "sentAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "UTC timestamp, ISO 8601"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "followupDueAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "UTC timestamp, ISO 8601"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "outcome": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "confirmed_erased",
+                        "refused",
+                        "needs_more_info",
+                        "no_answer_yet"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What the person reported. Never inferred."
+                },
+                "text": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "approved": {
+                          "type": "boolean",
+                          "description": "True for the exact text the person approved. False for the latest draft when none was approved."
+                        },
+                        "to": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "string"
+                        },
+                        "body": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "approved",
+                        "to",
+                        "subject",
+                        "body"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "followups": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "number": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "drafted",
+                          "approved",
+                          "sent",
+                          "submitted",
+                          "cancelled"
+                        ]
+                      },
+                      "sentAt": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "UTC timestamp, ISO 8601"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "text": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "approved": {
+                                "type": "boolean",
+                                "description": "True for the exact text the person approved. False for the latest draft when none was approved."
+                              },
+                              "to": {
+                                "type": "string"
+                              },
+                              "subject": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "approved",
+                              "to",
+                              "subject",
+                              "body"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "number",
+                      "status",
+                      "sentAt",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "replies": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "automaticCount": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "firstAt": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "UTC timestamp, ISO 8601"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "count",
+                    "automaticCount",
+                    "firstAt"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Counts and a time, found from message headers. Erase.me does not keep what a reply says."
+                },
+                "history": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "UTC timestamp, ISO 8601"
+                      },
+                      "event": {
+                        "type": "string",
+                        "enum": [
+                          "drafted",
+                          "edited",
+                          "approved",
+                          "sent",
+                          "bounced",
+                          "reply_label",
+                          "followup_drafted",
+                          "closed",
+                          "reply_received",
+                          "outcome_set",
+                          "followup_approved",
+                          "followup_sent",
+                          "submitted",
+                          "reply_dismissed"
+                        ]
+                      },
+                      "by": {
+                        "type": "string",
+                        "enum": [
+                          "user",
+                          "system",
+                          "admin"
+                        ]
+                      },
+                      "outcome": {
+                        "type": "string",
+                        "enum": [
+                          "confirmed_erased",
+                          "refused",
+                          "needs_more_info",
+                          "no_answer_yet"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "event",
+                      "by"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "company",
+                "channel",
+                "status",
+                "createdAt",
+                "sentAt",
+                "followupDueAt",
+                "outcome",
+                "text",
+                "followups",
+                "replies",
+                "history"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "format",
+          "version",
+          "generatedAt",
+          "about",
+          "companies",
+          "requests"
+        ],
+        "additionalProperties": false,
+        "description": "Download my data (F15): the companies list and request history Erase.me holds about the person. No ids, tokens, hashes or reply content."
       },
       "DraftOutcome": {
         "type": "object",

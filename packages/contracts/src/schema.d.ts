@@ -509,6 +509,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download my data
+         * @description The companies list and the request history Erase.me holds about the signed-in person, as one JSON file (`Content-Disposition: attachment`). Built on demand from their own rows and never stored. It has no ids, tokens, hashes or reply content: a reply is only counted. Works while deletion is pending, since “Your data” is the one place that still works then. Limited per person.
+         */
+        get: operations["exportMyData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/requests": {
         parameters: {
             query?: never;
@@ -1021,6 +1041,97 @@ export interface components {
         };
         CreateDraftsResponse: {
             results: components["schemas"]["DraftOutcome"][];
+        };
+        /** @description Download my data (F15): the companies list and request history Erase.me holds about the person. No ids, tokens, hashes or reply content. */
+        DataExport: {
+            /** @constant */
+            format: "erase-me-data";
+            /** @constant */
+            version: 1;
+            /**
+             * Format: date-time
+             * @description UTC timestamp, ISO 8601
+             */
+            generatedAt: string;
+            /** @description What the file holds and what it does not, in plain words. */
+            about: string;
+            companies: {
+                name: string;
+                domains: string[];
+                /** @enum {string} */
+                category: "loan_app" | "wallet_payments" | "broker_investing" | "credit" | "ecommerce" | "travel" | "streaming" | "education" | "social" | "saas" | "account_provider" | "games" | "other";
+                /**
+                 * Format: date-time
+                 * @description UTC timestamp, ISO 8601
+                 */
+                firstSeen: string;
+                /**
+                 * Format: date-time
+                 * @description UTC timestamp, ISO 8601
+                 */
+                lastSeen: string;
+                /** @description The kinds of mail seen from this company, from headers only. */
+                signals: string[];
+                /** @enum {string} */
+                status: "active" | "not_mine" | "requested";
+                /** @description When the person chose to keep this company, if they did. */
+                keptAt: string | null;
+            }[];
+            requests: {
+                company: string;
+                /** @enum {string} */
+                channel: "email" | "web_form";
+                /** @enum {string} */
+                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "no_reply" | "closed" | "bounced";
+                /**
+                 * Format: date-time
+                 * @description UTC timestamp, ISO 8601
+                 */
+                createdAt: string;
+                sentAt: string | null;
+                followupDueAt: string | null;
+                /** @description What the person reported. Never inferred. */
+                outcome: ("confirmed_erased" | "refused" | "needs_more_info" | "no_answer_yet") | null;
+                text: {
+                    /** @description True for the exact text the person approved. False for the latest draft when none was approved. */
+                    approved: boolean;
+                    to: string;
+                    subject: string;
+                    body: string;
+                } | null;
+                followups: {
+                    number: number;
+                    /** @enum {string} */
+                    status: "drafted" | "approved" | "sent" | "submitted" | "cancelled";
+                    sentAt: string | null;
+                    text: {
+                        /** @description True for the exact text the person approved. False for the latest draft when none was approved. */
+                        approved: boolean;
+                        to: string;
+                        subject: string;
+                        body: string;
+                    } | null;
+                }[];
+                /** @description Counts and a time, found from message headers. Erase.me does not keep what a reply says. */
+                replies: {
+                    count: number;
+                    automaticCount: number;
+                    firstAt: string | null;
+                };
+                history: {
+                    /**
+                     * Format: date-time
+                     * @description UTC timestamp, ISO 8601
+                     */
+                    at: string;
+                    /** @enum {string} */
+                    event: "drafted" | "edited" | "approved" | "sent" | "bounced" | "reply_label" | "followup_drafted" | "closed" | "reply_received" | "outcome_set" | "followup_approved" | "followup_sent" | "submitted" | "reply_dismissed";
+                    /** @enum {string} */
+                    by: "user" | "system" | "admin";
+                    /** @enum {string} */
+                    outcome?: "confirmed_erased" | "refused" | "needs_more_info" | "no_answer_yet";
+                }[];
+            }[];
         };
         DraftOutcome: {
             /** @description Prefixed ULID (`ucm_` followed by 26 characters) */
@@ -3518,6 +3629,120 @@ export interface operations {
             };
             /** @description Nothing to undo, or the undo period is over */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportMyData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "format": "erase-me-data",
+                     *       "version": 1,
+                     *       "generatedAt": "2026-11-30T10:00:00.000Z",
+                     *       "about": "The companies Erase.me found for you and the requests you made through it, as Erase.me holds them. It does not include the mail in your Gmail: Erase.me never keeps email bodies, and copies of the requests you sent stay in your own Gmail.",
+                     *       "companies": [
+                     *         {
+                     *           "name": "Example Shop",
+                     *           "domains": [
+                     *             "shop.example"
+                     *           ],
+                     *           "category": "ecommerce",
+                     *           "firstSeen": "2025-03-02T08:00:00.000Z",
+                     *           "lastSeen": "2026-11-18T08:00:00.000Z",
+                     *           "signals": [
+                     *             "welcome",
+                     *             "receipt"
+                     *           ],
+                     *           "status": "requested",
+                     *           "keptAt": null
+                     *         }
+                     *       ],
+                     *       "requests": [
+                     *         {
+                     *           "company": "Example Shop",
+                     *           "channel": "email",
+                     *           "status": "replied_deleted",
+                     *           "createdAt": "2026-11-20T09:30:00.000Z",
+                     *           "sentAt": "2026-11-20T09:30:00.000Z",
+                     *           "followupDueAt": "2026-12-20T09:30:00.000Z",
+                     *           "outcome": "confirmed_erased",
+                     *           "text": {
+                     *             "approved": true,
+                     *             "to": "privacy@example.com",
+                     *             "subject": "Request to erase my personal data",
+                     *             "body": "Dear Grievance Officer, ..."
+                     *           },
+                     *           "followups": [],
+                     *           "replies": {
+                     *             "count": 1,
+                     *             "automaticCount": 0,
+                     *             "firstAt": "2026-11-25T11:00:00.000Z"
+                     *           },
+                     *           "history": [
+                     *             {
+                     *               "at": "2026-11-20T09:30:00.000Z",
+                     *               "event": "drafted",
+                     *               "by": "system"
+                     *             },
+                     *             {
+                     *               "at": "2026-11-20T09:30:00.000Z",
+                     *               "event": "approved",
+                     *               "by": "user"
+                     *             },
+                     *             {
+                     *               "at": "2026-11-20T09:30:00.000Z",
+                     *               "event": "sent",
+                     *               "by": "user"
+                     *             },
+                     *             {
+                     *               "at": "2026-11-25T11:00:00.000Z",
+                     *               "event": "reply_received",
+                     *               "by": "system"
+                     *             },
+                     *             {
+                     *               "at": "2026-11-26T09:00:00.000Z",
+                     *               "event": "outcome_set",
+                     *               "by": "user",
+                     *               "outcome": "confirmed_erased"
+                     *             }
+                     *           ]
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DataExport"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

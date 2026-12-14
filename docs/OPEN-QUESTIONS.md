@@ -106,3 +106,9 @@ Status after the web build (task 7): the app does not copy this wording. Phase 1
 - `audit_log.ip` now holds the caller's IP for admin actions. Decide how long audit rows, and the IP in them, are kept (PRD retention table has no admin row yet).
 - The edge half of the IP allowlist (load balancer) is part of 2A.5; until then the API refuses on its own.
 - Do operators and support need anything beyond `GET /v1/admin/me` before their screens (3.2 to 3.7)? Today only owners have routes.
+
+## Download my data (2.9), noted 2026-12-14
+
+- PRD F15 left open whether the download works during the deletion undo period. The back end allows it, since "Your data" is the one place that still works then and the person may want a copy before the data goes. Change `allowsPendingDeletion` on `exportMyData` if the owner decides otherwise.
+- The file is JSON only. A CSV of the companies list could be added for spreadsheets if the board asks for it.
+- The file includes the approved text of each request, which ends with the person's own name and address as they signed it. That is their own data; nothing else about the account (Google id, inbox addresses) is included.

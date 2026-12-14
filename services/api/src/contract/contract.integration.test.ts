@@ -491,6 +491,15 @@ describe('responses match the document', () => {
     expect(String(now.res.headers['set-cookie'])).toMatch(/Max-Age=0/);
   });
 
+  it('download my data: the file and its codes match the document', async () => {
+    const a = await actor(h, 'contract-export');
+    await a.seed({ name: 'Contract Shop' });
+    const res = (await checked('GET', '/v1/me/export', { cookie: a.s.cookie })).res;
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ format: 'erase-me-data', version: 1, requests: [] });
+    expect((await checked('GET', '/v1/me/export', {})).code).toBe('unauthorized');
+  });
+
   it('inbox limit', async () => {
     const s = await signIn(h, { email: 'contract7@example.test', sub: 'g-contract7' });
     for (let i = 1; i <= 5; i++) await connectInbox(h, s, { email: `c7-box${i}@example.test`, sub: `g-c7-box${i}` });

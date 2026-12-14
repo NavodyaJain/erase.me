@@ -189,6 +189,8 @@ export interface HarnessOptions {
   withKeys?: boolean;
   envOverrides?: Record<string, string>;
   authRateLimitPerMinute?: number;
+  /** "Download my data" calls per person per minute. Tests default to no practical limit. */
+  exportRateLimitPerMinute?: number;
   /** Replaces the default sender choice (fake in test). */
   sender?: SenderChoice;
   /** Pretends the owner signed off the follow-up wording. Default: the shipped constant (signed off on 2026-12-06). */
@@ -236,6 +238,7 @@ export async function buildHarness(t: TestDb, opts: HarnessOptions = {}): Promis
       queue,
       now: () => new Date(clock.now),
       authRateLimitPerMinute: opts.authRateLimitPerMinute ?? 10_000,
+      exportRateLimitPerMinute: opts.exportRateLimitPerMinute ?? 10_000,
       ...(opts.sender ? { sender: opts.sender } : {}),
       ...(opts.followupWordingSignedOff !== undefined ? { followupWordingSignedOff: opts.followupWordingSignedOff } : {}),
       ...(opts.realSendAllowedFor ? { realSend: { allows: opts.realSendAllowedFor } } : {}),
