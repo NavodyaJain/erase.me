@@ -167,7 +167,7 @@ Requests and tracker (F6, F7)
 - Exposure and Aadhaar map (F5): `GET /v1/exposure/summary`, `GET /v1/exposure/companies`, `PUT /v1/exposure/companies/{id}/status` (you-said, confirmed, company-confirmed; "likely" is computed). No field accepts a document number
 - Money (F4): `GET /v1/money/summary`, `GET /v1/money/subscriptions`
 - Overview (F3): `GET /v1/overview` (today the web app composes it from the lists)
-- Registry (F9): `GET /v1/registry/leaderboard?sort=best|slowest|never` (public, cached, 10-request rule), `GET /v1/registry/companies/{slug}`, `GET /v1/registry/methodology`, `POST /v1/registry/corrections`, `POST /v1/registry/companies/{slug}/claim`
+- Registry (F9): `GET /v1/registry/leaderboard?sort=best|slowest|never` (public, cached, 10-request rule), `GET /v1/registry/companies/{slug}`, `GET /v1/registry/methodology` (built, 10.1: public, cached 5 minutes, version 1), `POST /v1/registry/corrections`, `POST /v1/registry/companies/{slug}/claim`
 - Support (F12): `POST /v1/tickets`, `GET /v1/tickets`, `GET /v1/tickets/{id}`, `POST /v1/tickets/{id}/messages` ("Report a problem" creates a ticket)
 - Admin (F11), under `/v1/admin`, separate auth:
   - Built (ADR 0022): `GET auth/google/start`, `GET auth/google/callback`, `POST auth/totp/enroll`, `POST auth/totp/verify`, `POST auth/logout`, `GET me`, `GET audit`, `GET|POST admins`, `PATCH admins/{id}` (staff and roles; replaces `GET|PUT roles`)
@@ -253,7 +253,7 @@ registry_stats(company_id, methodology_version, window_start, window_end, total_
                info_requested_count, cited_retention_count, refused_count, median_reply_days, no_reply_count, refreshed_at)
 company_statements(id, company_id, body, verified_email_domain, status[pending|published|removed], created_at, published_at)
 registry_corrections(id, company_id, reported_by_type, detail, status[open|accepted|rejected], resolution, created_at, resolved_at)
-registry_methodology(version, effective_from, min_requests, min_distinct_users, window_months, exclusions, notes)
+-- registry_methodology is not a table: its versions live in code (modules/registry/methodology.ts), so a change is reviewed like code
 feature_flags(key, value)
 ```
 

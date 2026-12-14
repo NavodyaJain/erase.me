@@ -3,6 +3,7 @@ import { ID_PREFIXES, type IdKind } from '../common/ids.js';
 import { hashDraft } from '../modules/requests/draft-hash.js';
 import { renderDraft } from '../modules/requests/draft-template.js';
 import { renderFollowup } from '../modules/requests/followup-template.js';
+import { METHODOLOGY_VERSIONS, describeMethodology } from '../modules/registry/methodology.js';
 import {
   AccountDeletion,
   DataExport,
@@ -44,6 +45,7 @@ import {
   AuditQueryParams,
   MetricsQueryParams,
   MetricsReport,
+  RegistryMethodology,
   TotpEnrollment,
   TotpVerifyBody,
   UpdateAdminBody,
@@ -80,7 +82,7 @@ export interface OperationDoc {
   method: 'get' | 'put' | 'post' | 'patch' | 'delete';
   /** Fastify style: `/v1/requests/:id/send`. */
   path: string;
-  tag: 'Auth' | 'Account' | 'Inboxes' | 'Companies' | 'Requests' | 'Admin';
+  tag: 'Auth' | 'Account' | 'Inboxes' | 'Companies' | 'Requests' | 'Registry' | 'Admin';
   summary: string;
   description?: string;
   /** Needs the session cookie. State-changing calls also need the CSRF header. */
@@ -1004,6 +1006,20 @@ export const operations: OperationDoc[] = [
           prob('send_disabled', 'Sending is not available', 'Sending is not switched on in this environment.'),
         ],
       },
+    },
+  },
+  // ----- registry -----
+  {
+    operationId: 'getRegistryMethodology',
+    method: 'get',
+    path: '/v1/registry/methodology',
+    tag: 'Registry',
+    summary: 'How the public registry counts requests',
+    description:
+      'The methodology in effect today (PRD F9b rule 8): thresholds, the evidence rule, labels, exclusions and limitations, with its version and the history of versions. Public, no session, cached for 5 minutes. No company or request data.',
+    auth: false,
+    responses: {
+      200: { description: 'The methodology', schema: RegistryMethodology, example: describeMethodology(METHODOLOGY_VERSIONS[0]!) },
     },
   },
   // ----- admin (roadmap 3.1, 3.8) -----

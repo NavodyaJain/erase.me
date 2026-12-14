@@ -127,3 +127,13 @@ How each PRD section 10 measure is counted today. Each one needs the owner's sig
 - Requests sent by the fake sender (development or test) are counted, and the report says how many there were.
 - Inboxes and requests of deleted accounts are gone after the purge, so a range that includes deleted people counts less than it did. Fine for test users; to revisit before launch.
 - Only owners see the report for now; whether operators see it comes with the Performance board (3.6, 11.2).
+
+## Registry methodology (10.1), noted 2026-12-14
+
+Version 1 is written as the PRD has it. These choices need the owner's sign-off, and the whole text needs the legal review (10.5) before anything is public.
+
+- **A reply after day 30:** a request with no company reply by day 30 counts as "no reply detected". If the company replies later, it moves to "replied" (or to the answer the person reported), because the numbers are recomputed from events. The PRD defines "no reply detected" as no reply by day 30; the other reading would keep it there for good.
+- **The thresholds apply to counted requests:** 10 or more requests whose 30 days are over (or that have a reply) from at least 5 people. Requests still in progress do not count toward them.
+- **"Requests the user cancelled" (rule 5):** a sent request cannot be cancelled in Erase.me, so nothing is excluded for this. The exclusions are web forms, bounces and test sends.
+- **The DPDP line:** the limitations say the provisions on data principals' rights are not yet in force. That line has to change, as a new version, once they are.
+- **"honored":** added to the banned-word lint (F9-AC4), so it now fails the build anywhere in shipped code and copy.

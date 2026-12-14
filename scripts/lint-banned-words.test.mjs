@@ -13,6 +13,8 @@ test('flags unhedged banned phrases', () => {
   assert.deepEqual(rules('A non-compliant company'), ['compliant']);
   assert.deepEqual(rules('Violating the Act is illegal'), ['legal-accusation', 'legal-accusation']);
   assert.deepEqual(rules('Your data is safe with us'), ['data-safe']);
+  assert.deepEqual(rules('The company honored the request'), ['honored']);
+  assert.deepEqual(rules('Requests honoured: 4'), ['honored']);
   assert.deepEqual(rules('TicketLy leaked you'), ['leaked']);
   assert.deepEqual(rules('Your address was leaked'), ['leaked']);
 });

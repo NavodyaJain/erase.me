@@ -1,5 +1,5 @@
 // banned-words:ignore-file  (this file defines the rules, so it contains the words)
-// Banned-word lint (PRD 4.4, F9b-AC1). Flags unhedged claims in product source and copy.
+// Banned-word lint (PRD 4.4, F9-AC4, F9b-AC1). Flags unhedged claims in product source and copy.
 // Hedged wording such as "may have leaked" and negated wording such as "not guaranteed" is allowed.
 // Escape hatches: put `banned-words:ignore` on a line, or `banned-words:ignore-file` in the first 5 lines.
 import fs from 'node:fs';
@@ -14,6 +14,7 @@ export const RULES = [
   { id: 'guaranteed', re: /\bguaranteed\b/gi, allowIfBefore: NEGATION_BEFORE, message: 'claims a guarantee' },
   { id: 'compliant', re: /\b(?:non-?compliant|compliant)\b/gi, message: 'compliance is a legal conclusion; use the neutral response labels' },
   { id: 'legal-accusation', re: /\b(?:violating|illegal)\b/gi, message: 'legal accusation; use neutral wording' },
+  { id: 'honored', re: /\bhonou?red\b/gi, message: 'says a company honored a request; answers are "reported by users" (ADR 0011, F9-AC4)' },
   { id: 'data-safe', re: /\byour data is safe\b/gi, message: 'unsupported safety claim' },
   { id: 'leaked', re: /\bleaked\b/gi, allowIfBefore: HEDGE_BEFORE, message: 'states a leak as fact; hedge it ("may have shared", "may have leaked")' },
 ];
