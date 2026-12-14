@@ -155,7 +155,7 @@ Requests and tracker (F6, F7)
 - `PUT /v1/inboxes/{id}/auto-resync`, `POST /v1/inboxes/{id}/auto-resync-notice`, `GET /v1/scan-limits` (ADR 0019)
 - `POST /v1/requests/{id}/submitted` (web form sent by the person)
 - `POST /v1/requests/{id}/possible-reply` (web form: the person says whether a message from the company's domain is a reply; ADR 0018)
-- `PUT /v1/requests/{id}/outcome` (the person's report; a "cited a legal record-keeping reason" value is planned)
+- `PUT /v1/requests/{id}/outcome` (the person's report, including `legal_reason_cited`: "Company cited a legal record-keeping reason", ADR 0011)
 - `POST /v1/requests/{id}/followup`, `PATCH /v1/requests/{id}/followup/draft`, `POST /v1/requests/{id}/followup/approve`, `POST /v1/requests/{id}/followup/send`, `POST /v1/requests/{id}/followup/submitted`
 
 **Planned**
@@ -180,7 +180,7 @@ Requests and tracker (F6, F7)
   - `GET users` (masked), `POST users/{id}/reveal` (requires `reason`, time-boxed, audited)
   - `GET|PUT roles`
   - `GET registry/corrections`, `PATCH registry/corrections/{id}`, `PATCH registry/statements/{id}`
-  - `GET audit`, `GET audit/export`
+  - `GET audit`, `GET audit/export` (owner only; CSV, oldest first, UTC days, 30 days by default and at most 366, at most 50,000 entries; the export is itself audited as `admin.audit.exported` with its range before any entry is read)
   - `GET metrics` (owner only): the PRD section 10 measures for a range of UTC days, counts only, audited as `admin.metrics.viewed`. The same report prints with `pnpm --filter @erase/api metrics [from] [to]`, audited as `metrics.reported`
 
 ### 6.4 Data model (PostgreSQL)
@@ -227,7 +227,7 @@ audit_log(id, at, actor_type, actor_id, role, action, target_type, target_id, re
                                                                               -- append-only
 ```
 
-Request status: `drafted | approved | sent | reply_received | replied_deleted | replied_info_requested | replied_refused | no_reply | closed | bounced`. The `replied_*` values record the **person's** report.
+Request status: `drafted | approved | sent | reply_received | replied_deleted | replied_info_requested | replied_refused | replied_legal_reason | no_reply | closed | bounced`. The `replied_*` values record the **person's** report.
 
 **Planned**
 ```
@@ -397,7 +397,7 @@ These bind the current fixed template (`services/api`, no AI) and any later AI d
 - Data minimisation: store only fields listed in PRD section 8. No message bodies, reply text or Aadhaar numbers are stored. Reply text is fetched only under the opt-in of 6.6 (ADR 0012); consent and withdrawal are recorded.
 - Purpose limitation: data is used only for the user's own audit and requests, and for anonymised registry counts if those are built.
 - Account deletion (PRD F15): `DELETE /v1/me` marks the account and revokes each inbox at Google (a failure is recorded as a count and shown to the person). For `ACCOUNT_PURGE_AFTER_DAYS` (7) the session is limited to the deletion routes, nothing is polled, drafted or sent, and undo is possible. `POST /v1/me/deletion/now` or the hourly `purge` task then removes all personal data through the `SECURITY DEFINER` functions, leaving a tombstone row.
-- Data download **(planned)**: `GET /v1/me/export` builds the signed-in user's companies list and request history on demand, from their own rows only; never tokens or secrets; not stored; audited without content; rate limited.
+- Data download: `GET /v1/me/export` builds the signed-in user's companies list and request history on demand, from their own rows only, as one JSON file (`format: "erase-me-data"`, `version: 1`); no ids, tokens, secrets, hashes, Gmail or thread ids, and from replies only counts and the first time; not stored; audited as `account.data_exported` without content; limited per person (5 a minute); it works while deletion is pending.
 - Aadhaar map (ADR 0006): statuses and sources only. An opt-in body scan is not in scope; it would be local-only and needs its own privacy review.
 - Breach process and contact documented in `docs/security/`; Erase.me needs its own privacy policy, terms and grievance contact before any external user.
 

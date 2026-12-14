@@ -294,6 +294,13 @@ describe('the follow-up', () => {
     expect(api.requests.some((r) => r.path.endsWith('/send') || r.path.endsWith('/approve'))).toBe(false);
   });
 
+  it('shows a reported legal record-keeping reason as the person reported it, while the choice itself waits for its board', async () => {
+    show(get(view('replied_legal_reason', { outcome: { value: 'legal_reason_cited', setByUser: true, at: T } })));
+    await screen.findByText(copy.outcome.reported(copy.outcome.options.legal_reason_cited));
+    expect(screen.queryByRole('radio', { name: copy.outcome.options.legal_reason_cited })).toBeNull();
+    expect(screen.getByRole('radio', { name: copy.outcome.options.refused })).toBeTruthy();
+  });
+
   it('shows nothing about a follow-up when none applies', async () => {
     show(get(view('replied_refused', { outcome: { value: 'refused', setByUser: true, at: T } })));
     await screen.findByText(copy.outcome.reported(copy.outcome.options.refused));

@@ -60,6 +60,14 @@ Branch on `code`. `title` and `detail` are sentences for a person; they never co
 | 503 | `real_send_blocked`, `send_disabled` | Sending is switched off here (real sending is off until it is enabled, the statute wording is verified and the follow-up wording is signed off, and only for accounts on the owner's allowlist). The draft can still be edited and approved. |
 | 503 | `auth_not_configured`, `encryption_not_configured`, `not_ready` | The server is missing configuration. |
 
+### New in stage 2: Download my data
+
+| Call | Answers | What each error means for the screen |
+| --- | --- | --- |
+| `GET /v1/me/export` | 200 the file (`Content-Disposition: attachment`); 401 `unauthorized`; 429 `rate_limited` | `rate_limited`: the person asked for the file several times in a minute; ask them to wait a moment. It works while deletion is pending. |
+
+The file holds the companies list and the request history as Erase.me holds them: names, dates, statuses, the approved text, follow-ups, reply counts and the person's own reported answers. It has no ids, tokens, hashes or reply content, and no copy stays on the server. Save it as it comes; do not show the raw JSON as a screen.
+
 ### New in Phase 2: reporting an outcome and marking a form request as submitted
 
 | Call | Answers | What each error means for the screen |
@@ -67,7 +75,7 @@ Branch on `code`. `title` and `detail` are sentences for a person; they never co
 | `PUT /v1/requests/{id}/outcome` | 200 the request; 400 `validation_failed` (not one of the four outcomes, or an extra field); 404 `not_found`; 409 `invalid_transition` | `invalid_transition`: the request has not been sent yet (a draft or approved one), or it is closed or bounced, so there is no outcome to report. Do not offer the control; `canSetOutcome` says when it applies. |
 | `POST /v1/requests/{id}/submitted` | 200 the request (also when it was already marked); 400 `validation_failed`; 404 `not_found`; 409 `not_a_form_request`, `draft_changed`, `must_keep`, `kept`, `company_excluded`, `no_contact`, `contact_bounced`, `contact_changed`, `draft_integrity`, `already_sent`, `invalid_transition`; 422 `draft_unsafe` | The guards of approve and send run again. `draft_changed`: show the latest draft and ask for the copy again; do not retry by itself. `draft_unsafe` with `open_placeholder`: the unresolved `[OPEN]` line is still in the draft. `canMarkSubmitted` says when the action applies. |
 
-The outcome is what the person **reports**: `confirmed_erased`, `refused`, `needs_more_info`, or `no_answer_yet` to take a report back. Erase.me never infers it, not from a reply it found, who sent it or what it said. Always show it as **"Reported by you"**, never as a verified fact, and say nothing about what the company did or will do. `replies` on a request view is only counts and times found from message headers (`count` replies from a person, `automaticCount` automatic ones, which do not change the status); Erase.me does not read or keep what a reply says, so point the person to Gmail to read it.
+The outcome is what the person **reports**: `confirmed_erased`, `refused`, `needs_more_info`, `legal_reason_cited` ("Company cited a legal record-keeping reason", its own answer and never a refusal), or `no_answer_yet` to take a report back. Erase.me never infers it, not from a reply it found, who sent it or what it said. Always show it as **"Reported by you"**, never as a verified fact, and say nothing about what the company did or will do. `replies` on a request view is only counts and times found from message headers (`count` replies from a person, `automaticCount` automatic ones, which do not change the status); Erase.me does not read or keep what a reply says, so point the person to Gmail to read it.
 
 `POST /v1/requests/{id}/submitted` sends nothing. The person pasted the draft into the company's web form and says so, naming the exact draft they copied (`draftHash`). The request then becomes `sent` with `channel: "web_form"`, which starts the clock for a reply. A web form has no Gmail thread, so there are no reply checks for it and the person reports the outcome.
 
@@ -115,8 +123,11 @@ For the staff console only, served to `ADMIN_WEB_ORIGIN` and never to the user w
 | `admin_exists` | 409 | That address is already on the staff list. |
 | `cannot_change_self` | 409 | Nobody changes their own role, status or authenticator. Ask another owner. |
 | `admin_not_configured` | 503 | `ADMIN_WEB_ORIGIN` or Google sign-in is not set up on this server. |
+| `export_too_large` | 422 | The audit log export would hold more than 50,000 entries. Choose fewer days or add a filter. |
 
 Only an `owner` can read the audit log (`GET /v1/admin/audit`) and manage staff (`/v1/admin/admins`). Reading either is itself written to the audit log before the answer is sent.
+
+An owner can also download the log as a CSV file (`GET /v1/admin/audit/export`): the entries for a range of UTC days, oldest first, with the same filters as the list. Without `from` and `to` it covers the 30 days up to today, and it covers at most 366 days. A value a spreadsheet would read as a formula starts with an apostrophe. The export is recorded as `admin.audit.exported`, with its range, before any entry is read.
 
 ### New in stage 11: the success measures
 

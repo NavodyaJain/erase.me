@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ID_PREFIXES, ULID_PATTERN, type IdKind } from '../common/ids.js';
 import { ADMIN_ROLES, ADMIN_STATUSES } from '../db/schema/admin.js';
-import { COMPANY_CATEGORIES, INBOX_STATUSES, REPLY_SENDER_MATCHES, REQUEST_CHANNELS, REQUEST_EVENT_TYPES, REQUEST_STATUSES, SCAN_STATUSES } from '../db/schema/enums.js';
+import { ACTOR_TYPES, COMPANY_CATEGORIES, FOLLOWUP_STATUSES, INBOX_STATUSES, REPLY_SENDER_MATCHES, REQUEST_CHANNELS, REQUEST_EVENT_TYPES, REQUEST_STATUSES, SCAN_STATUSES, USER_COMPANY_STATUSES } from '../db/schema/enums.js';
 import { OUTCOME_VALUES } from '../modules/requests/outcomes.js';
 
 /**
@@ -125,6 +125,7 @@ export const PROBLEM_CODES = [
   'admin_exists',
   'cannot_change_self',
   'admin_not_configured',
+  'export_too_large',
 ] as const;
 export type ProblemCode = (typeof PROBLEM_CODES)[number];
 
@@ -233,6 +234,56 @@ export const Scan = component(
   }),
 );
 export const ScanResponse = component('ScanResponse', z.object({ scan: Scan }));
+
+const ExportText = z
+  .object({
+    approved: z.boolean().describe('True for the exact text the person approved. False for the latest draft when none was approved.'),
+    to: z.string(),
+    subject: z.string(),
+    body: z.string(),
+  })
+  .nullable();
+
+export const DataExport = component(
+  'DataExport',
+  z
+    .object({
+      format: z.literal('erase-me-data'),
+      version: z.literal(1),
+      generatedAt: isoDateTime,
+      about: z.string().describe('What the file holds and what it does not, in plain words.'),
+      companies: z.array(
+        z.object({
+          name: z.string(),
+          domains: z.array(z.string()),
+          category: z.enum(COMPANY_CATEGORIES),
+          firstSeen: isoDateTime,
+          lastSeen: isoDateTime,
+          signals: z.array(z.string()).describe('The kinds of mail seen from this company, from headers only.'),
+          status: z.enum(USER_COMPANY_STATUSES),
+          keptAt: isoDateTime.nullable().describe('When the person chose to keep this company, if they did.'),
+        }),
+      ),
+      requests: z.array(
+        z.object({
+          company: z.string(),
+          channel: z.enum(REQUEST_CHANNELS),
+          status: z.enum(REQUEST_STATUSES),
+          createdAt: isoDateTime,
+          sentAt: isoDateTime.nullable(),
+          followupDueAt: isoDateTime.nullable(),
+          outcome: z.enum(OUTCOME_VALUES).nullable().describe('What the person reported. Never inferred.'),
+          text: ExportText,
+          followups: z.array(z.object({ number: z.number().int().min(1), status: z.enum(FOLLOWUP_STATUSES), sentAt: isoDateTime.nullable(), text: ExportText })),
+          replies: z
+            .object({ count: z.number().int().min(0), automaticCount: z.number().int().min(0), firstAt: isoDateTime.nullable() })
+            .describe('Counts and a time, found from message headers. Erase.me does not keep what a reply says.'),
+          history: z.array(z.object({ at: isoDateTime, event: z.enum(REQUEST_EVENT_TYPES), by: z.enum(ACTOR_TYPES), outcome: z.enum(OUTCOME_VALUES).optional() })),
+        }),
+      ),
+    })
+    .describe('Download my data (F15): the companies list and request history Erase.me holds about the person. No ids, tokens, hashes or reply content.'),
+);
 
 export const AccountDeletion = component(
   'AccountDeletion',
@@ -643,3 +694,23 @@ export const AuditQueryParams = z
     targetId: z.string().max(64).optional(),
   })
   .strict();
+
+/** The longest range one export may cover, in days. */
+export const AUDIT_EXPORT_MAX_DAYS = 366;
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const AuditExportParams = z
+  .object({
+    from: isoDate.optional().describe('First day to include (UTC). Defaults to 29 days before `to`, so the export covers 30 days'),
+    to: isoDate.optional().describe('Last day to include (UTC). Defaults to today'),
+    actorType: z.enum(['user', 'system', 'admin']).optional(),
+    actorId: z.string().max(64).optional(),
+    action: z.string().max(100).optional(),
+    targetType: z.string().max(64).optional(),
+    targetId: z.string().max(64).optional(),
+  })
+  .strict()
+  .refine((q) => !q.from || !q.to || q.from <= q.to, { message: '`from` must be on or before `to`', path: ['from'] })
+  .refine((q) => !q.from || !q.to || (Date.parse(q.to) - Date.parse(q.from)) / DAY_MS < AUDIT_EXPORT_MAX_DAYS, {
+    message: `An export covers at most ${AUDIT_EXPORT_MAX_DAYS} days`,
+    path: ['from'],
+  });

@@ -168,12 +168,12 @@ Depends on: stage 1; new screens wait for D.1. Runs alongside D and 3A, and cont
 | --- | --- | --- | --- | --- |
 | 2.1 | Money: subscriptions, yearly total, renewals, cancel links **[board]**. **Partly:** the real "May have a paid plan" list (companies that sent receipts, last seen, no amount) is on the Overview and the Money screen, beside a labelled sample board. Amounts, yearly total, renewals and cancel links are not built | F4 | 1.2 | Partly |
 | 2.2 | "May have to keep records": second flag, reviewed wording, request allowed **[board]** | 4.3.4, F5, F6 | 1.10 | To do |
-| 2.3 | Outcome "Company cited a legal record-keeping reason" **[board]** | F7, ADR 0011 | 1.5 | To do |
+| 2.3 | Outcome "Company cited a legal record-keeping reason" **[board]**. **Partly:** the back end is built (outcome `legal_reason_cited`, status `replied_legal_reason`, its own answer and never a refusal); the screen shows it when set, and offers it as a choice once its board is approved | F7, ADR 0011 | 1.5 | Partly |
 | 2.4 | Risk and KYC: holdings, risk levels, screen **[board]** | F5 | 2.2 | To do |
 | 2.5 | Aadhaar map: likely, you-said, confirmed, company-confirmed **[board]** | F5, ADR 0006 | 2.4 | To do |
 | 2.7 | Correct and merge companies **[board]** | F2 | 1.8 | To do |
 | 2.8 | Full overview: four numbers, ranked actions, navigation (the leak action arrives with 2C) **[board]** | F3 | 2.1, 2.4 | To do |
-| 2.9 | "Download my data": the companies list and request history the app holds **[board]** | F15 | 1.2, 1.5 | To do |
+| 2.9 | "Download my data": the companies list and request history the app holds **[board]**. **Partly:** the back end is built (`GET /v1/me/export`: one JSON file built on demand, no ids, tokens, hashes or reply content, audited without content, limited per person, works while deletion is pending); the screen waits for its board | F15 | 1.2, 1.5 | Partly |
 
 ## Stage 2A: staging deployment
 
@@ -223,7 +223,7 @@ performance, audit export.
 | 3.4 | Content CMS: templates and legal wording **[board]** | ADR 0008 | 3.1 | To do |
 | 3.5 | Requests, overview, operations **[board]** | F11 | 3.1 | To do |
 | 3.6 | Performance (first version; measures arrive in stage 11) **[board]** | F11 | 3.5 | To do |
-| 3.7 | Audit log export **[board]** | F11 | 3.1 | To do |
+| 3.7 | Audit log export **[board]**. **Partly:** the back end is built (`GET /v1/admin/audit/export`, owner only, CSV); the Export log button waits for the admin audit board | F11 | 3.1 | Partly |
 | 3.8 | Admin IP allowlist, at the edge and in the API. **Partly:** the API part is built (`ADMIN_IP_ALLOWLIST`, `TRUST_PROXY_HOPS`, ADR 0022); the edge part is in 2A.5 | F11, TRD 8.1 | 3.1 | Partly |
 
 ## Stage 3A: contacts intelligence

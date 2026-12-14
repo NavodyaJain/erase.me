@@ -62,6 +62,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/audit/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the audit log as CSV (owner)
+         * @description The entries for a range of days, oldest first, as one CSV file with a header row. The range is in UTC days, 30 days up to today unless `from` and `to` say otherwise, and at most 366 days. Filters are the same as the list. The export is itself recorded (`admin.audit.exported`, with the range) before any entry is read. A cell a spreadsheet would read as a formula starts with an apostrophe.
+         */
+        get: operations["exportAuditLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/auth/google/callback": {
         parameters: {
             query?: never;
@@ -523,6 +543,26 @@ export interface paths {
          * @description Only inside the undo period. Everything the person had is still there. Their Gmail inboxes were disconnected when deletion was asked for, so they connect them again to scan or follow up.
          */
         post: operations["undoDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download my data
+         * @description The companies list and the request history Erase.me holds about the signed-in person, as one JSON file (`Content-Disposition: attachment`). Built on demand from their own rows and never stored. It has no ids, tokens, hashes or reply content: a reply is only counted. Works while deletion is pending, since “Your data” is the one place that still works then. Limited per person.
+         */
+        get: operations["exportMyData"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1001,7 +1041,7 @@ export interface components {
                 /** @description Prefixed ULID (`req_` followed by 26 characters) */
                 id: string;
                 /** @enum {string} */
-                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "no_reply" | "closed" | "bounced";
+                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "replied_legal_reason" | "no_reply" | "closed" | "bounced";
             } | null;
             /** @description First found in the latest finished scan of its inbox, and that was not the first scan */
             newSinceLastScan: boolean;
@@ -1041,6 +1081,97 @@ export interface components {
         };
         CreateDraftsResponse: {
             results: components["schemas"]["DraftOutcome"][];
+        };
+        /** @description Download my data (F15): the companies list and request history Erase.me holds about the person. No ids, tokens, hashes or reply content. */
+        DataExport: {
+            /** @constant */
+            format: "erase-me-data";
+            /** @constant */
+            version: 1;
+            /**
+             * Format: date-time
+             * @description UTC timestamp, ISO 8601
+             */
+            generatedAt: string;
+            /** @description What the file holds and what it does not, in plain words. */
+            about: string;
+            companies: {
+                name: string;
+                domains: string[];
+                /** @enum {string} */
+                category: "loan_app" | "wallet_payments" | "broker_investing" | "credit" | "ecommerce" | "travel" | "streaming" | "education" | "social" | "saas" | "account_provider" | "games" | "other";
+                /**
+                 * Format: date-time
+                 * @description UTC timestamp, ISO 8601
+                 */
+                firstSeen: string;
+                /**
+                 * Format: date-time
+                 * @description UTC timestamp, ISO 8601
+                 */
+                lastSeen: string;
+                /** @description The kinds of mail seen from this company, from headers only. */
+                signals: string[];
+                /** @enum {string} */
+                status: "active" | "not_mine" | "requested";
+                /** @description When the person chose to keep this company, if they did. */
+                keptAt: string | null;
+            }[];
+            requests: {
+                company: string;
+                /** @enum {string} */
+                channel: "email" | "web_form";
+                /** @enum {string} */
+                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "replied_legal_reason" | "no_reply" | "closed" | "bounced";
+                /**
+                 * Format: date-time
+                 * @description UTC timestamp, ISO 8601
+                 */
+                createdAt: string;
+                sentAt: string | null;
+                followupDueAt: string | null;
+                /** @description What the person reported. Never inferred. */
+                outcome: ("confirmed_erased" | "refused" | "needs_more_info" | "legal_reason_cited" | "no_answer_yet") | null;
+                text: {
+                    /** @description True for the exact text the person approved. False for the latest draft when none was approved. */
+                    approved: boolean;
+                    to: string;
+                    subject: string;
+                    body: string;
+                } | null;
+                followups: {
+                    number: number;
+                    /** @enum {string} */
+                    status: "drafted" | "approved" | "sent" | "submitted" | "cancelled";
+                    sentAt: string | null;
+                    text: {
+                        /** @description True for the exact text the person approved. False for the latest draft when none was approved. */
+                        approved: boolean;
+                        to: string;
+                        subject: string;
+                        body: string;
+                    } | null;
+                }[];
+                /** @description Counts and a time, found from message headers. Erase.me does not keep what a reply says. */
+                replies: {
+                    count: number;
+                    automaticCount: number;
+                    firstAt: string | null;
+                };
+                history: {
+                    /**
+                     * Format: date-time
+                     * @description UTC timestamp, ISO 8601
+                     */
+                    at: string;
+                    /** @enum {string} */
+                    event: "drafted" | "edited" | "approved" | "sent" | "bounced" | "reply_label" | "followup_drafted" | "closed" | "reply_received" | "outcome_set" | "followup_approved" | "followup_sent" | "submitted" | "reply_dismissed";
+                    /** @enum {string} */
+                    by: "user" | "system" | "admin";
+                    /** @enum {string} */
+                    outcome?: "confirmed_erased" | "refused" | "needs_more_info" | "legal_reason_cited" | "no_answer_yet";
+                }[];
+            }[];
         };
         DraftOutcome: {
             /** @description Prefixed ULID (`ucm_` followed by 26 characters) */
@@ -1212,7 +1343,7 @@ export interface components {
              * @description A stable machine-readable code. Branch on this, not on `title` or `detail`.
              * @enum {string}
              */
-            code: "validation_failed" | "malformed_request" | "idempotency_key_required" | "idempotency_key_invalid" | "unauthorized" | "forbidden" | "deletion_pending" | "not_found" | "undo_window_closed" | "not_pending_deletion" | "inbox_limit" | "inbox_not_connected" | "send_permission_missing" | "already_sent" | "approval_required" | "draft_changed" | "fictional_company" | "invalid_transition" | "not_a_form_request" | "followup_not_due" | "followup_limit_reached" | "request_not_closable" | "request_not_editable" | "send_in_progress" | "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "contact_unreviewed" | "contact_stale" | "use_form" | "draft_integrity" | "draft_unsafe" | "idempotency_key_reuse" | "rate_limited" | "daily_cap_reached" | "internal_error" | "send_failed" | "send_outcome_unknown" | "auth_not_configured" | "encryption_not_configured" | "send_disabled" | "real_send_blocked" | "not_ready" | "ip_not_allowed" | "second_factor_required" | "totp_invalid" | "totp_locked" | "totp_already_enrolled" | "totp_not_enrolled" | "admin_exists" | "cannot_change_self" | "admin_not_configured";
+            code: "validation_failed" | "malformed_request" | "idempotency_key_required" | "idempotency_key_invalid" | "unauthorized" | "forbidden" | "deletion_pending" | "not_found" | "undo_window_closed" | "not_pending_deletion" | "inbox_limit" | "inbox_not_connected" | "send_permission_missing" | "already_sent" | "approval_required" | "draft_changed" | "fictional_company" | "invalid_transition" | "not_a_form_request" | "followup_not_due" | "followup_limit_reached" | "request_not_closable" | "request_not_editable" | "send_in_progress" | "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "contact_unreviewed" | "contact_stale" | "use_form" | "draft_integrity" | "draft_unsafe" | "idempotency_key_reuse" | "rate_limited" | "daily_cap_reached" | "internal_error" | "send_failed" | "send_outcome_unknown" | "auth_not_configured" | "encryption_not_configured" | "send_disabled" | "real_send_blocked" | "not_ready" | "ip_not_allowed" | "second_factor_required" | "totp_invalid" | "totp_locked" | "totp_already_enrolled" | "totp_not_enrolled" | "admin_exists" | "cannot_change_self" | "admin_not_configured" | "export_too_large";
             /** @description A sentence a person can act on. Never contains draft text, addresses or tokens. */
             detail?: string;
             /** @description The request path, without the query string */
@@ -1294,7 +1425,7 @@ export interface components {
             /** @description Prefixed ULID (`req_` followed by 26 characters) */
             id: string;
             /** @enum {string} */
-            status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "no_reply" | "closed" | "bounced";
+            status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "replied_legal_reason" | "no_reply" | "closed" | "bounced";
             company: {
                 name: string;
                 mustKeep: boolean;
@@ -1311,7 +1442,7 @@ export interface components {
              */
             channel: "email" | "web_form";
             /** @description What the person reported (never inferred). `no_answer_yet` while waiting. Null before the request is sent. */
-            outcome: ("confirmed_erased" | "refused" | "needs_more_info" | "no_answer_yet") | null;
+            outcome: ("confirmed_erased" | "refused" | "needs_more_info" | "legal_reason_cited" | "no_answer_yet") | null;
             /**
              * Format: date-time
              * @description UTC timestamp, ISO 8601
@@ -1347,7 +1478,7 @@ export interface components {
                 /** @description Prefixed ULID (`req_` followed by 26 characters) */
                 id: string;
                 /** @enum {string} */
-                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "no_reply" | "closed" | "bounced";
+                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "replied_legal_reason" | "no_reply" | "closed" | "bounced";
                 /** @enum {string} */
                 channel: "email" | "web_form";
                 /**
@@ -1444,7 +1575,7 @@ export interface components {
             /** @description What the person reports the company answered. Never inferred from a reply. `no_answer_yet` while waiting. Null before the request is sent, and after it bounced. */
             outcome: {
                 /** @enum {string} */
-                value: "confirmed_erased" | "refused" | "needs_more_info" | "no_answer_yet";
+                value: "confirmed_erased" | "refused" | "needs_more_info" | "legal_reason_cited" | "no_answer_yet";
                 /** @description True when the person reported it. Always shown as "Reported by you", never as a verified fact. */
                 setByUser: boolean;
                 at: string | null;
@@ -1899,6 +2030,78 @@ export interface operations {
             };
             /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportAuditLog: {
+        parameters: {
+            query?: {
+                /** @description First day to include (UTC). Defaults to 29 days before `to`, so the export covers 30 days */
+                from?: string;
+                /** @description Last day to include (UTC). Defaults to today */
+                to?: string;
+                actorType?: "user" | "system" | "admin";
+                actorId?: string;
+                action?: string;
+                targetType?: string;
+                targetId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV file, as an attachment named `erase-me-audit-<from>-to-<to>.csv` */
+            200: {
+                headers: {
+                    /** @description `attachment` with the file name */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example id,at,actorType,actorId,role,action,targetType,targetId,reason,ip,requestId
+                     *     aud_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA,2026-11-20T09:30:00.000Z,admin,adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA,owner,admin.audit.exported,,,2026-11-15 to 2026-12-14,203.0.113.7,00000000-0000-4000-8000-000000000000
+                     */
+                    "text/csv": string;
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description More entries than one export holds */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3701,6 +3904,120 @@ export interface operations {
             };
         };
     };
+    exportMyData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "format": "erase-me-data",
+                     *       "version": 1,
+                     *       "generatedAt": "2026-11-30T10:00:00.000Z",
+                     *       "about": "The companies Erase.me found for you and the requests you made through it, as Erase.me holds them. It does not include the mail in your Gmail: Erase.me never keeps email bodies, and copies of the requests you sent stay in your own Gmail.",
+                     *       "companies": [
+                     *         {
+                     *           "name": "Example Shop",
+                     *           "domains": [
+                     *             "shop.example"
+                     *           ],
+                     *           "category": "ecommerce",
+                     *           "firstSeen": "2025-03-02T08:00:00.000Z",
+                     *           "lastSeen": "2026-11-18T08:00:00.000Z",
+                     *           "signals": [
+                     *             "welcome",
+                     *             "receipt"
+                     *           ],
+                     *           "status": "requested",
+                     *           "keptAt": null
+                     *         }
+                     *       ],
+                     *       "requests": [
+                     *         {
+                     *           "company": "Example Shop",
+                     *           "channel": "email",
+                     *           "status": "replied_deleted",
+                     *           "createdAt": "2026-11-20T09:30:00.000Z",
+                     *           "sentAt": "2026-11-20T09:30:00.000Z",
+                     *           "followupDueAt": "2026-12-20T09:30:00.000Z",
+                     *           "outcome": "confirmed_erased",
+                     *           "text": {
+                     *             "approved": true,
+                     *             "to": "privacy@example.com",
+                     *             "subject": "Request to erase my personal data",
+                     *             "body": "Dear Grievance Officer, ..."
+                     *           },
+                     *           "followups": [],
+                     *           "replies": {
+                     *             "count": 1,
+                     *             "automaticCount": 0,
+                     *             "firstAt": "2026-11-25T11:00:00.000Z"
+                     *           },
+                     *           "history": [
+                     *             {
+                     *               "at": "2026-11-20T09:30:00.000Z",
+                     *               "event": "drafted",
+                     *               "by": "system"
+                     *             },
+                     *             {
+                     *               "at": "2026-11-20T09:30:00.000Z",
+                     *               "event": "approved",
+                     *               "by": "user"
+                     *             },
+                     *             {
+                     *               "at": "2026-11-20T09:30:00.000Z",
+                     *               "event": "sent",
+                     *               "by": "user"
+                     *             },
+                     *             {
+                     *               "at": "2026-11-25T11:00:00.000Z",
+                     *               "event": "reply_received",
+                     *               "by": "system"
+                     *             },
+                     *             {
+                     *               "at": "2026-11-26T09:00:00.000Z",
+                     *               "event": "outcome_set",
+                     *               "by": "user",
+                     *               "outcome": "confirmed_erased"
+                     *             }
+                     *           ]
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DataExport"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listRequests: {
         parameters: {
             query?: never;
@@ -3917,8 +4234,8 @@ export interface operations {
                      *         "version": 1,
                      *         "to": "grievance@example.com",
                      *         "subject": "Request to erase my personal data",
-                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
-                     *         "hash": "8ea81b39ae209bfb2f7432f8495d63292e5d882d58356ad75ff6db67a17d04c6",
+                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
+                     *         "hash": "6a9952437dc57ba8bbd988602695fa10e1a5c311d165cfe06cebac9d83c50c23",
                      *         "createdBy": "template",
                      *         "createdAt": "2026-11-22T10:00:00.000Z"
                      *       },
@@ -4027,7 +4344,7 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "draftHash": "8ea81b39ae209bfb2f7432f8495d63292e5d882d58356ad75ff6db67a17d04c6"
+                 *       "draftHash": "6a9952437dc57ba8bbd988602695fa10e1a5c311d165cfe06cebac9d83c50c23"
                  *     }
                  */
                 "application/json": {
@@ -4074,8 +4391,8 @@ export interface operations {
                      *         "version": 1,
                      *         "to": "grievance@example.com",
                      *         "subject": "Request to erase my personal data",
-                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
-                     *         "hash": "8ea81b39ae209bfb2f7432f8495d63292e5d882d58356ad75ff6db67a17d04c6",
+                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
+                     *         "hash": "6a9952437dc57ba8bbd988602695fa10e1a5c311d165cfe06cebac9d83c50c23",
                      *         "createdBy": "template",
                      *         "createdAt": "2026-11-22T10:00:00.000Z"
                      *       },
@@ -4229,8 +4546,8 @@ export interface operations {
                      *         "version": 1,
                      *         "to": "grievance@example.com",
                      *         "subject": "Request to erase my personal data",
-                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
-                     *         "hash": "8ea81b39ae209bfb2f7432f8495d63292e5d882d58356ad75ff6db67a17d04c6",
+                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
+                     *         "hash": "6a9952437dc57ba8bbd988602695fa10e1a5c311d165cfe06cebac9d83c50c23",
                      *         "createdBy": "template",
                      *         "createdAt": "2026-11-22T10:00:00.000Z"
                      *       },
@@ -4348,7 +4665,7 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "baseHash": "8ea81b39ae209bfb2f7432f8495d63292e5d882d58356ad75ff6db67a17d04c6",
+                 *       "baseHash": "6a9952437dc57ba8bbd988602695fa10e1a5c311d165cfe06cebac9d83c50c23",
                  *       "subject": "Request to erase my personal data",
                  *       "body": "I would like to ask Sample Shop to erase the personal data it holds about me."
                  *     }
@@ -4399,7 +4716,7 @@ export interface operations {
                      *         "version": 2,
                      *         "to": "grievance@example.com",
                      *         "subject": "Request to erase my personal data",
-                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
+                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
                      *         "hash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
                      *         "createdBy": "user",
                      *         "createdAt": "2026-11-22T10:00:00.000Z"
@@ -4562,8 +4879,8 @@ export interface operations {
                      *         "version": 1,
                      *         "to": "grievance@example.com",
                      *         "subject": "Request to erase my personal data",
-                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
-                     *         "hash": "8ea81b39ae209bfb2f7432f8495d63292e5d882d58356ad75ff6db67a17d04c6",
+                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
+                     *         "hash": "6a9952437dc57ba8bbd988602695fa10e1a5c311d165cfe06cebac9d83c50c23",
                      *         "createdBy": "template",
                      *         "createdAt": "2026-11-22T10:00:00.000Z"
                      *       },
@@ -4625,7 +4942,7 @@ export interface operations {
                      *           "version": 1,
                      *           "to": "grievance@example.com",
                      *           "subject": "Re: Request to erase my personal data",
-                     *           "body": "To the Grievance Officer, Sample Shop\n\nI am following up on my email of 22 November 2026, in which I asked about personal data that Sample Shop likely holds about me. I have not seen a reply yet. Messages can go astray, so I am writing again in case it did not reach the right person.\n\nMy details\nName: Asha Rao\nEmail address: asha.rao@example.com\n\nMy request\nMy request is the same as before: I would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a reply, even a short one, that tells me:\n1. whether you received my first message;\n2. whether the data has been erased, or when you expect to be able to tell me; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you have already replied, thank you. Please point me to your answer, as I may have missed it.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you for your time.\nAsha Rao",
+                     *           "body": "To the Grievance Officer, Sample Shop\n\nI am following up on my email of 22 November 2026, in which I asked about personal data that Sample Shop likely holds about me. I have not seen a reply yet. Messages can go astray, so I am writing again in case it did not reach the right person.\n\nMy details\nName: Asha Rao\nEmail address: asha.rao@example.com\n\nMy request\nMy request is the same as before: I would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a reply, even a short one, that tells me:\n1. whether you received my first message;\n2. whether the data has been erased, or when you expect to be able to tell me; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you have already replied, thank you. Please point me to your answer, as I may have missed it.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you for your time.\nAsha Rao",
                      *           "hash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
                      *           "createdBy": "template",
                      *           "createdAt": "2026-11-22T10:00:00.000Z"
@@ -4757,8 +5074,8 @@ export interface operations {
                      *         "version": 1,
                      *         "to": "grievance@example.com",
                      *         "subject": "Request to erase my personal data",
-                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
-                     *         "hash": "8ea81b39ae209bfb2f7432f8495d63292e5d882d58356ad75ff6db67a17d04c6",
+                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
+                     *         "hash": "6a9952437dc57ba8bbd988602695fa10e1a5c311d165cfe06cebac9d83c50c23",
                      *         "createdBy": "template",
                      *         "createdAt": "2026-11-22T10:00:00.000Z"
                      *       },
@@ -4820,7 +5137,7 @@ export interface operations {
                      *           "version": 1,
                      *           "to": "grievance@example.com",
                      *           "subject": "Re: Request to erase my personal data",
-                     *           "body": "To the Grievance Officer, Sample Shop\n\nI am following up on my email of 22 November 2026, in which I asked about personal data that Sample Shop likely holds about me. I have not seen a reply yet. Messages can go astray, so I am writing again in case it did not reach the right person.\n\nMy details\nName: Asha Rao\nEmail address: asha.rao@example.com\n\nMy request\nMy request is the same as before: I would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a reply, even a short one, that tells me:\n1. whether you received my first message;\n2. whether the data has been erased, or when you expect to be able to tell me; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you have already replied, thank you. Please point me to your answer, as I may have missed it.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you for your time.\nAsha Rao",
+                     *           "body": "To the Grievance Officer, Sample Shop\n\nI am following up on my email of 22 November 2026, in which I asked about personal data that Sample Shop likely holds about me. I have not seen a reply yet. Messages can go astray, so I am writing again in case it did not reach the right person.\n\nMy details\nName: Asha Rao\nEmail address: asha.rao@example.com\n\nMy request\nMy request is the same as before: I would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a reply, even a short one, that tells me:\n1. whether you received my first message;\n2. whether the data has been erased, or when you expect to be able to tell me; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you have already replied, thank you. Please point me to your answer, as I may have missed it.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you for your time.\nAsha Rao",
                      *           "hash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
                      *           "createdBy": "template",
                      *           "createdAt": "2026-11-22T10:00:00.000Z"
@@ -4957,8 +5274,8 @@ export interface operations {
                      *         "version": 1,
                      *         "to": "grievance@example.com",
                      *         "subject": "Request to erase my personal data",
-                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
-                     *         "hash": "8ea81b39ae209bfb2f7432f8495d63292e5d882d58356ad75ff6db67a17d04c6",
+                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
+                     *         "hash": "6a9952437dc57ba8bbd988602695fa10e1a5c311d165cfe06cebac9d83c50c23",
                      *         "createdBy": "template",
                      *         "createdAt": "2026-11-22T10:00:00.000Z"
                      *       },
@@ -5020,7 +5337,7 @@ export interface operations {
                      *           "version": 1,
                      *           "to": "grievance@example.com",
                      *           "subject": "Re: Request to erase my personal data",
-                     *           "body": "To the Grievance Officer, Sample Shop\n\nI am following up on my email of 22 November 2026, in which I asked about personal data that Sample Shop likely holds about me. I have not seen a reply yet. Messages can go astray, so I am writing again in case it did not reach the right person.\n\nMy details\nName: Asha Rao\nEmail address: asha.rao@example.com\n\nMy request\nMy request is the same as before: I would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a reply, even a short one, that tells me:\n1. whether you received my first message;\n2. whether the data has been erased, or when you expect to be able to tell me; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you have already replied, thank you. Please point me to your answer, as I may have missed it.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you for your time.\nAsha Rao",
+                     *           "body": "To the Grievance Officer, Sample Shop\n\nI am following up on my email of 22 November 2026, in which I asked about personal data that Sample Shop likely holds about me. I have not seen a reply yet. Messages can go astray, so I am writing again in case it did not reach the right person.\n\nMy details\nName: Asha Rao\nEmail address: asha.rao@example.com\n\nMy request\nMy request is the same as before: I would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a reply, even a short one, that tells me:\n1. whether you received my first message;\n2. whether the data has been erased, or when you expect to be able to tell me; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you have already replied, thank you. Please point me to your answer, as I may have missed it.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you for your time.\nAsha Rao",
                      *           "hash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
                      *           "createdBy": "template",
                      *           "createdAt": "2026-11-22T10:00:00.000Z"
@@ -5279,8 +5596,8 @@ export interface operations {
                      *         "version": 1,
                      *         "to": "grievance@example.com",
                      *         "subject": "Request to erase my personal data",
-                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
-                     *         "hash": "8ea81b39ae209bfb2f7432f8495d63292e5d882d58356ad75ff6db67a17d04c6",
+                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
+                     *         "hash": "6a9952437dc57ba8bbd988602695fa10e1a5c311d165cfe06cebac9d83c50c23",
                      *         "createdBy": "template",
                      *         "createdAt": "2026-11-22T10:00:00.000Z"
                      *       },
@@ -5342,7 +5659,7 @@ export interface operations {
                      *           "version": 1,
                      *           "to": "grievance@example.com",
                      *           "subject": "Re: Request to erase my personal data",
-                     *           "body": "To the Grievance Officer, Sample Shop\n\nI am following up on my email of 22 November 2026, in which I asked about personal data that Sample Shop likely holds about me. I have not seen a reply yet. Messages can go astray, so I am writing again in case it did not reach the right person.\n\nMy details\nName: Asha Rao\nEmail address: asha.rao@example.com\n\nMy request\nMy request is the same as before: I would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a reply, even a short one, that tells me:\n1. whether you received my first message;\n2. whether the data has been erased, or when you expect to be able to tell me; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you have already replied, thank you. Please point me to your answer, as I may have missed it.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you for your time.\nAsha Rao",
+                     *           "body": "To the Grievance Officer, Sample Shop\n\nI am following up on my email of 22 November 2026, in which I asked about personal data that Sample Shop likely holds about me. I have not seen a reply yet. Messages can go astray, so I am writing again in case it did not reach the right person.\n\nMy details\nName: Asha Rao\nEmail address: asha.rao@example.com\n\nMy request\nMy request is the same as before: I would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a reply, even a short one, that tells me:\n1. whether you received my first message;\n2. whether the data has been erased, or when you expect to be able to tell me; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you have already replied, thank you. Please point me to your answer, as I may have missed it.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you for your time.\nAsha Rao",
                      *           "hash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
                      *           "createdBy": "template",
                      *           "createdAt": "2026-11-22T10:00:00.000Z"
@@ -5436,7 +5753,7 @@ export interface operations {
                      * @description What the company answered, as the person reports it. `no_answer_yet` takes it back.
                      * @enum {string}
                      */
-                    outcome: "confirmed_erased" | "refused" | "needs_more_info" | "no_answer_yet";
+                    outcome: "confirmed_erased" | "refused" | "needs_more_info" | "legal_reason_cited" | "no_answer_yet";
                 };
             };
         };
@@ -5478,8 +5795,8 @@ export interface operations {
                      *         "version": 1,
                      *         "to": "grievance@example.com",
                      *         "subject": "Request to erase my personal data",
-                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
-                     *         "hash": "8ea81b39ae209bfb2f7432f8495d63292e5d882d58356ad75ff6db67a17d04c6",
+                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
+                     *         "hash": "6a9952437dc57ba8bbd988602695fa10e1a5c311d165cfe06cebac9d83c50c23",
                      *         "createdBy": "template",
                      *         "createdAt": "2026-11-22T10:00:00.000Z"
                      *       },
@@ -5666,8 +5983,8 @@ export interface operations {
                      *         "version": 1,
                      *         "to": "grievance@example.com",
                      *         "subject": "Request to erase my personal data",
-                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
-                     *         "hash": "8ea81b39ae209bfb2f7432f8495d63292e5d882d58356ad75ff6db67a17d04c6",
+                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
+                     *         "hash": "6a9952437dc57ba8bbd988602695fa10e1a5c311d165cfe06cebac9d83c50c23",
                      *         "createdBy": "template",
                      *         "createdAt": "2026-11-22T10:00:00.000Z"
                      *       },
@@ -5904,7 +6221,7 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "draftHash": "8ea81b39ae209bfb2f7432f8495d63292e5d882d58356ad75ff6db67a17d04c6"
+                 *       "draftHash": "6a9952437dc57ba8bbd988602695fa10e1a5c311d165cfe06cebac9d83c50c23"
                  *     }
                  */
                 "application/json": {
@@ -5951,8 +6268,8 @@ export interface operations {
                      *         "version": 1,
                      *         "to": "https://example.com/privacy/request",
                      *         "subject": "Request to erase my personal data",
-                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am also making this request under any erasure process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
-                     *         "hash": "8ea81b39ae209bfb2f7432f8495d63292e5d882d58356ad75ff6db67a17d04c6",
+                     *         "body": "To the Grievance Officer, Sample Shop\n\nI am writing to ask about personal data that Sample Shop likely holds about me.\n\nMy details\nName: Asha Rao\nEmail address: asha@example.com\n\nWhat I think you hold\nFrom emails that Sample Shop sent to this address, I think you likely hold an account or purchase record.\n\nMy request\nI would like to ask Sample Shop to erase the personal data it holds about me. I would be grateful for a written reply within 30 days that tells me:\n1. whether the data has been erased;\n2. if you keep any of it, what you keep, why, and for how long; and\n3. if you need anything from me to confirm who I am, what you need.\n\nIf you can, I would also appreciate a short summary of the personal data you hold about me.\n\nI understand that sections 11(1) and 12 of the Digital Personal Data Protection Act, 2023 give a Data Principal a right to a summary of the personal data a company holds and a right to ask for erasure, and that under section 12(3) erasure is expected unless the company needs to keep the data for the specified purpose or to comply with a law. I understand these rights are due to take effect in stages, from about May 2027. I am writing now so that this request is on record, and I ask you to treat it under those provisions as they apply to you, and under any process described in your privacy policy.\n\nI am sending this from the email address above. Please reply to it.\n\nThank you.\nAsha Rao",
+                     *         "hash": "6a9952437dc57ba8bbd988602695fa10e1a5c311d165cfe06cebac9d83c50c23",
                      *         "createdBy": "template",
                      *         "createdAt": "2026-11-22T10:00:00.000Z"
                      *       },

@@ -10,6 +10,9 @@ import type { Db } from './db/client.js';
 import type { InProcessJobQueue } from './jobs/queue.js';
 import { createAuditRepository } from './modules/audit/audit.repository.js';
 import { AccountService } from './modules/auth/account.service.js';
+import { exportRoutes } from './modules/export/export.controller.js';
+import { createExportRepository } from './modules/export/export.repository.js';
+import { ExportService } from './modules/export/export.service.js';
 import { createPurgeRepository, PurgeService } from './modules/purge/purge.service.js';
 import { authRoutes } from './modules/auth/auth.controller.js';
 import { createAuthGuard } from './modules/auth/auth.guard.js';
@@ -66,8 +69,12 @@ export interface AppDeps {
     now?: () => Date;
     /** Requests per minute per client on the auth start and callback routes. Default 30. */
     authRateLimitPerMinute?: number;
+    /** "Download my data" calls per person per minute. Default 5. */
+    exportRateLimitPerMinute?: number;
     /** Where the browser lands after Google. Defaults to WEB_ORIGIN. */
     postAuthRedirect?: string;
+    /** The most entries one audit log export holds. Default 50,000; tests lower it. */
+    auditExportMaxRows?: number;
     /** Tests inject a sender. Otherwise the choice follows selectSender (fake in development and test, real only when allowed). */
     sender?: SenderChoice;
     /** Tests set this to say which accounts may send for real. Otherwise it follows REAL_SEND_ALLOWLIST. */
@@ -251,6 +258,11 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     const requireAccount = createAuthGuard(sessions, deps.env.WEB_ORIGIN, { allowPendingDeletion: true });
     const limiter = createRateLimiter({ max: m.authRateLimitPerMinute ?? 30, windowMs: 60_000 });
     void app.register(authRoutes, { env: deps.env, auth, postAuthRedirect: m.postAuthRedirect ?? deps.env.WEB_ORIGIN, account, sessions, requireUser, requireAccount, limiter });
+    void app.register(exportRoutes, {
+      exporter: new ExportService(createExportRepository(m.db), audit, now),
+      requireAccount,
+      limiter: createRateLimiter({ max: m.exportRateLimitPerMinute ?? 5, windowMs: 60_000 }),
+    });
     void app.register(companiesRoutes, { companies: companiesService, requireUser });
     void app.register(requestsRoutes, { requests: requestsService, followups: followupsService, requireUser });
     void app.register(gmailRoutes, { env: deps.env, auth, inboxes, scans, requireUser });
@@ -265,7 +277,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     });
     void app.register(adminRoutes, {
       auth: adminAuth,
-      users: new AdminUsersService(adminRepo, audit, now),
+      users: new AdminUsersService(adminRepo, audit, now, m.auditExportMaxRows),
       allowlist: parseIpAllowlist(deps.env.ADMIN_IP_ALLOWLIST),
       adminOrigin: deps.env.ADMIN_WEB_ORIGIN,
       metrics: new MetricsService(createMetricsRepository(m.db), audit, now),

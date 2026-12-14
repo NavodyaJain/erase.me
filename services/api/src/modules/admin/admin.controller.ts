@@ -5,6 +5,7 @@ import type { RateLimiter } from '../../common/rate-limit.js';
 import {
   AddAdminBody,
   AdminParams,
+  AuditExportParams,
   AuditQueryParams,
   MetricsQueryParams,
   CallbackQuery,
@@ -145,6 +146,16 @@ export const adminRoutes: FastifyPluginAsync<AdminRoutesDeps> = async (app, deps
   app.get('/v1/admin/audit', { preHandler: owner }, async (request) => {
     const q = AuditQueryParams.parse(request.query);
     return users.auditLog(ctxOf(request), meta(request), q);
+  });
+
+  app.get('/v1/admin/audit/export', { preHandler: owner }, async (request, reply) => {
+    const q = AuditExportParams.parse(request.query);
+    const out = await users.exportAuditLog(ctxOf(request), meta(request), q);
+    return reply
+      .header('cache-control', 'no-store')
+      .header('content-disposition', `attachment; filename="${out.filename}"`)
+      .type('text/csv; charset=utf-8')
+      .send(out.csv);
   });
 
   app.get('/v1/admin/metrics', { preHandler: owner }, async (request, reply) => {

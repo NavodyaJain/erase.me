@@ -66,6 +66,7 @@ export const ERROR_MESSAGES: Record<Known, string> = {
   admin_exists: 'That address is already on the staff list.',
   cannot_change_self: 'You cannot change your own access. Ask another owner.',
   admin_not_configured: 'The admin app is not set up in this environment.',
+  export_too_large: 'That export would be too large. Choose fewer days or add a filter.',
   network_error: 'Could not reach Erase.me. Check your connection and try again.',
   unreadable_response: 'Something unexpected came back. Try again in a moment.',
 };

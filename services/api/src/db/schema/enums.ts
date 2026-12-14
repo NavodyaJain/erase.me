@@ -35,6 +35,7 @@ export const REQUEST_STATUSES = [
   'replied_deleted',
   'replied_info_requested',
   'replied_refused',
+  'replied_legal_reason',
   'no_reply',
   'closed',
   'bounced',
