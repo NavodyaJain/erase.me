@@ -31,9 +31,1707 @@
     {
       "name": "Requests",
       "description": "Draft, edit, approve and send erasure requests. Nothing is sent without the user’s approval."
+    },
+    {
+      "name": "Admin",
+      "description": "The admin app (roadmap 3.1, 3.8): its own Google sign-in, an authenticator-app code as the second factor, roles, and the audit log. Every admin route is behind the IP allowlist. Admin never sends a request or a follow-up."
     }
   ],
   "paths": {
+    "/v1/admin/admins": {
+      "get": {
+        "operationId": "listAdmins",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Everyone who may use the admin app (owner)",
+        "responses": {
+          "200": {
+            "description": "The staff list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminList"
+                },
+                "example": {
+                  "admins": [
+                    {
+                      "id": "adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                      "email": "owner@example.com",
+                      "name": "Sample Owner",
+                      "role": "owner",
+                      "status": "active",
+                      "secondFactor": "set_up",
+                      "lastSignInAt": "2026-11-22T10:00:00.000Z",
+                      "createdAt": "2026-11-20T09:30:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "second_factor_required": {
+                    "summary": "Enter your code first",
+                    "value": {
+                      "type": "urn:erase:problem:second_factor_required",
+                      "title": "Enter your code first",
+                      "status": 403,
+                      "code": "second_factor_required",
+                      "detail": "Enter the code from your authenticator app to finish signing in.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "addAdmin",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Add a staff member (owner)",
+        "description": "They sign in with the Google account at this address. The first sign-in ties that Google account to them, and they set up an authenticator app then.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "description": "Their Google account address",
+                    "type": "string",
+                    "maxLength": 254,
+                    "format": "email",
+                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "owner",
+                      "operator",
+                      "support"
+                    ],
+                    "description": "`owner`: everything. `operator`: requests, companies, users masked. `support`: tickets and masked user lookup."
+                  }
+                },
+                "required": [
+                  "email",
+                  "role"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "email": "operator@example.com",
+                "role": "operator"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminResponse"
+                },
+                "example": {
+                  "admin": {
+                    "id": "adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                    "email": "operator@example.com",
+                    "name": null,
+                    "role": "operator",
+                    "status": "active",
+                    "secondFactor": "not_set_up",
+                    "lastSignInAt": null,
+                    "createdAt": "2026-11-20T09:30:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "second_factor_required": {
+                    "summary": "Enter your code first",
+                    "value": {
+                      "type": "urn:erase:problem:second_factor_required",
+                      "title": "Enter your code first",
+                      "status": 403,
+                      "code": "second_factor_required",
+                      "detail": "Enter the code from your authenticator app to finish signing in.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already on the list",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "admin_exists": {
+                    "summary": "Already an admin",
+                    "value": {
+                      "type": "urn:erase:problem:admin_exists",
+                      "title": "Already an admin",
+                      "status": 409,
+                      "code": "admin_exists",
+                      "detail": "This address is already on the admin list.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": [],
+            "adminCsrfToken": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/admins/{id}": {
+      "patch": {
+        "operationId": "updateAdmin",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Change a staff member’s role or access (owner)",
+        "description": "Change the role, disable or enable, or clear the authenticator (a lost phone). Disabling and clearing end their sessions at once. Nobody can change their own access here.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Prefixed ULID (`adm_` followed by 26 characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^adm_[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "owner",
+                      "operator",
+                      "support"
+                    ],
+                    "description": "`owner`: everything. `operator`: requests, companies, users masked. `support`: tickets and masked user lookup."
+                  },
+                  "status": {
+                    "description": "`disabled` ends their sessions at once and stops them signing in",
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "disabled"
+                    ]
+                  },
+                  "resetSecondFactor": {
+                    "description": "Clears their authenticator (a lost phone) and ends their sessions. They set it up again at the next sign-in.",
+                    "type": "boolean",
+                    "const": true
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "role": "support"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminResponse"
+                },
+                "example": {
+                  "admin": {
+                    "id": "adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                    "email": "owner@example.com",
+                    "name": "Sample Owner",
+                    "role": "support",
+                    "status": "active",
+                    "secondFactor": "set_up",
+                    "lastSignInAt": "2026-11-22T10:00:00.000Z",
+                    "createdAt": "2026-11-20T09:30:00.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "second_factor_required": {
+                    "summary": "Enter your code first",
+                    "value": {
+                      "type": "urn:erase:problem:second_factor_required",
+                      "title": "Enter your code first",
+                      "status": 403,
+                      "code": "second_factor_required",
+                      "detail": "Enter the code from your authenticator app to finish signing in.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such staff member",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "type": "urn:erase:problem:not_found",
+                      "title": "Not found",
+                      "status": 404,
+                      "code": "not_found",
+                      "detail": "No such resource for this user. Another user’s resource looks the same.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Your own access",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "cannot_change_self": {
+                    "summary": "You cannot change your own access",
+                    "value": {
+                      "type": "urn:erase:problem:cannot_change_self",
+                      "title": "You cannot change your own access",
+                      "status": 409,
+                      "code": "cannot_change_self",
+                      "detail": "Ask another owner to make this change.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": [],
+            "adminCsrfToken": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/audit": {
+      "get": {
+        "operationId": "listAuditLog",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The audit log, newest first (owner)",
+        "description": "Looking at the log is itself recorded (`admin.audit.viewed`) before the entries are returned. Page with `before`.",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "Prefixed ULID (`aud_` followed by 26 characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^aud_[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          },
+          {
+            "name": "actorType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "user",
+                "system",
+                "admin"
+              ]
+            }
+          },
+          {
+            "name": "actorId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "targetType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "targetId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                },
+                "example": {
+                  "entries": [
+                    {
+                      "id": "aud_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                      "at": "2026-11-20T09:30:00.000Z",
+                      "actorType": "admin",
+                      "actorId": "adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                      "role": "owner",
+                      "action": "admin.audit.viewed",
+                      "targetType": null,
+                      "targetId": null,
+                      "reason": null,
+                      "ip": "203.0.113.7",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  ],
+                  "nextBefore": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "second_factor_required": {
+                    "summary": "Enter your code first",
+                    "value": {
+                      "type": "urn:erase:problem:second_factor_required",
+                      "title": "Enter your code first",
+                      "status": 403,
+                      "code": "second_factor_required",
+                      "detail": "Enter the code from your authenticator app to finish signing in.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/auth/google/callback": {
+      "get": {
+        "operationId": "finishAdminGoogleAuth",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Google redirects back here after admin sign-in",
+        "description": "Always redirects to the admin app’s `/sign-in`: `?step=enroll` (set up the authenticator app) or `?step=verify` (enter its code) after Google, or `?auth_error=<reason>` (`access_denied`, `invalid_state`, `exchange_failed`, `not_allowed`). Sets the admin cookie for a 10-minute second-factor step.",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the admin app",
+            "headers": {
+              "Location": {
+                "description": "Where the browser goes next",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "description": "The `erase_oauth_state` cookie (start, connect) or the `erase_session` cookie (after sign-in); for admin, `erase_admin_oauth_state` and the admin cookie",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Too many requests",
+                    "value": {
+                      "type": "urn:erase:problem:rate_limited",
+                      "title": "Too many requests",
+                      "status": 429,
+                      "code": "rate_limited",
+                      "detail": "Slow down and try again shortly.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Admin sign-in is not configured",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "admin_not_configured": {
+                    "summary": "Admin sign-in is not configured",
+                    "value": {
+                      "type": "urn:erase:problem:admin_not_configured",
+                      "title": "Admin sign-in is not configured",
+                      "status": 503,
+                      "code": "admin_not_configured",
+                      "detail": "Admin sign-in is switched off in this environment.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/admin/auth/google/start": {
+      "get": {
+        "operationId": "startAdminSignIn",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Start admin sign-in with Google",
+        "description": "The admin app’s own sign-in, with its own redirect URI and cookies. Only addresses an owner added can finish it, and Google only identifies the person: the session it starts needs the code from an authenticator app before anything else works.",
+        "responses": {
+          "302": {
+            "description": "Redirect to Google",
+            "headers": {
+              "Location": {
+                "description": "Where the browser goes next",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "description": "The `erase_oauth_state` cookie (start, connect) or the `erase_session` cookie (after sign-in); for admin, `erase_admin_oauth_state` and the admin cookie",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Too many requests",
+                    "value": {
+                      "type": "urn:erase:problem:rate_limited",
+                      "title": "Too many requests",
+                      "status": 429,
+                      "code": "rate_limited",
+                      "detail": "Slow down and try again shortly.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Admin sign-in is not configured",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "admin_not_configured": {
+                    "summary": "Admin sign-in is not configured",
+                    "value": {
+                      "type": "urn:erase:problem:admin_not_configured",
+                      "title": "Admin sign-in is not configured",
+                      "status": 503,
+                      "code": "admin_not_configured",
+                      "detail": "Admin sign-in is switched off in this environment.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/admin/auth/logout": {
+      "post": {
+        "operationId": "adminLogout",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Sign out of admin",
+        "description": "Ends the admin session on the server and clears the admin cookie. Works before the second factor too.",
+        "responses": {
+          "204": {
+            "description": "Signed out"
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": [],
+            "adminCsrfToken": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/auth/totp/enroll": {
+      "post": {
+        "operationId": "enrollAdminTotp",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Set up the authenticator app",
+        "description": "A new secret for the authenticator app. Works until a code from it has been accepted once; calling it again replaces the unconfirmed secret.",
+        "responses": {
+          "200": {
+            "description": "The secret, once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TotpEnrollment"
+                },
+                "example": {
+                  "secret": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+                  "otpauthUri": "otpauth://totp/Erase.me%20admin%3Aowner%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Erase.me+admin&algorithm=SHA1&digits=6&period=30"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already set up, or the session already passed the second factor",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "totp_already_enrolled": {
+                    "summary": "Authenticator already set up",
+                    "value": {
+                      "type": "urn:erase:problem:totp_already_enrolled",
+                      "title": "Authenticator already set up",
+                      "status": 409,
+                      "code": "totp_already_enrolled",
+                      "detail": "Enter the code from the authenticator app you set up before.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "invalid_transition": {
+                    "summary": "Already signed in",
+                    "value": {
+                      "type": "urn:erase:problem:invalid_transition",
+                      "title": "Already signed in",
+                      "status": 409,
+                      "code": "invalid_transition",
+                      "detail": "This session has already passed the second factor.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Token encryption is not configured",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "encryption_not_configured": {
+                    "summary": "Token encryption is not configured",
+                    "value": {
+                      "type": "urn:erase:problem:encryption_not_configured",
+                      "title": "Token encryption is not configured",
+                      "status": 503,
+                      "code": "encryption_not_configured",
+                      "detail": "The second factor cannot be stored in this environment.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": [],
+            "adminCsrfToken": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/auth/totp/verify": {
+      "post": {
+        "operationId": "verifyAdminTotp",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Enter the code from the authenticator app",
+        "description": "A right code finishes sign-in: the session becomes active for 8 hours (never extended) under a new cookie. A code works once. The fifth wrong code ends the session.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$",
+                    "description": "The six digits the authenticator app shows now"
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "code": "123456"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSignedIn"
+                },
+                "example": {
+                  "stage": "active",
+                  "expiresAt": "2026-11-20T17:30:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in, or too many wrong codes",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Sign in with Google first.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "totp_locked": {
+                    "summary": "Too many wrong codes",
+                    "value": {
+                      "type": "urn:erase:problem:totp_locked",
+                      "title": "Too many wrong codes",
+                      "status": 401,
+                      "code": "totp_locked",
+                      "detail": "Sign in with Google again to get a new try.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not set up yet, or already signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "totp_not_enrolled": {
+                    "summary": "Authenticator not set up",
+                    "value": {
+                      "type": "urn:erase:problem:totp_not_enrolled",
+                      "title": "Authenticator not set up",
+                      "status": 409,
+                      "code": "totp_not_enrolled",
+                      "detail": "Set up your authenticator app first.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "invalid_transition": {
+                    "summary": "Already signed in",
+                    "value": {
+                      "type": "urn:erase:problem:invalid_transition",
+                      "title": "Already signed in",
+                      "status": 409,
+                      "code": "invalid_transition",
+                      "detail": "This session has already passed the second factor.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Wrong code",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "totp_invalid": {
+                    "summary": "That code did not work",
+                    "value": {
+                      "type": "urn:erase:problem:totp_invalid",
+                      "title": "That code did not work",
+                      "status": 422,
+                      "code": "totp_invalid",
+                      "detail": "Check the code in your authenticator app and try again.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Too many requests",
+                    "value": {
+                      "type": "urn:erase:problem:rate_limited",
+                      "title": "Too many requests",
+                      "status": 429,
+                      "code": "rate_limited",
+                      "detail": "Slow down and try again shortly.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Token encryption is not configured",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "encryption_not_configured": {
+                    "summary": "Token encryption is not configured",
+                    "value": {
+                      "type": "urn:erase:problem:encryption_not_configured",
+                      "title": "Token encryption is not configured",
+                      "status": 503,
+                      "code": "encryption_not_configured",
+                      "detail": "The second factor cannot be stored in this environment.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": [],
+            "adminCsrfToken": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/me": {
+      "get": {
+        "operationId": "getAdminMe",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The signed-in staff member, and the admin CSRF token",
+        "description": "Works before the second factor, so the admin app knows which step to show.",
+        "responses": {
+          "200": {
+            "description": "The staff member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMe"
+                },
+                "example": {
+                  "id": "adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                  "email": "owner@example.com",
+                  "name": "Sample Owner",
+                  "role": "owner",
+                  "stage": "active",
+                  "secondFactor": "set_up",
+                  "expiresAt": "2026-11-20T17:30:00.000Z",
+                  "csrfToken": "example-admin-csrf-not-a-real-token"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ]
+      }
+    },
     "/v1/auth/google/callback": {
       "get": {
         "operationId": "finishGoogleAuth",
@@ -82,7 +1780,7 @@
                 }
               },
               "Set-Cookie": {
-                "description": "The `erase_oauth_state` cookie (start, connect) or the `erase_session` cookie (after sign-in)",
+                "description": "The `erase_oauth_state` cookie (start, connect) or the `erase_session` cookie (after sign-in); for admin, `erase_admin_oauth_state` and the admin cookie",
                 "schema": {
                   "type": "string"
                 }
@@ -205,7 +1903,7 @@
                 }
               },
               "Set-Cookie": {
-                "description": "The `erase_oauth_state` cookie (start, connect) or the `erase_session` cookie (after sign-in)",
+                "description": "The `erase_oauth_state` cookie (start, connect) or the `erase_session` cookie (after sign-in); for admin, `erase_admin_oauth_state` and the admin cookie",
                 "schema": {
                   "type": "string"
                 }
@@ -8518,6 +10216,18 @@
         "in": "header",
         "name": "x-csrf-token",
         "description": "The `csrfToken` from `GET /v1/me`. Required on every state-changing call."
+      },
+      "adminSessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "__Host-erase_admin",
+        "description": "The admin cookie, set by the admin sign-in. Host-only, SameSite=Strict. Named `erase_admin` over plain http in development."
+      },
+      "adminCsrfToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-csrf-token",
+        "description": "The `csrfToken` from `GET /v1/admin/me`. Required on every admin state-changing call."
       }
     },
     "schemas": {
@@ -8605,6 +10315,302 @@
           "googleAccess",
           "gmailCopies",
           "notice"
+        ],
+        "additionalProperties": false
+      },
+      "AdminList": {
+        "type": "object",
+        "properties": {
+          "admins": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminView"
+            }
+          }
+        },
+        "required": [
+          "admins"
+        ],
+        "additionalProperties": false
+      },
+      "AdminMe": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^adm_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "Prefixed ULID (`adm_` followed by 26 characters)"
+          },
+          "email": {
+            "type": "string",
+            "description": "The staff member’s own sign-in address"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "operator",
+              "support"
+            ],
+            "description": "`owner`: everything. `operator`: requests, companies, users masked. `support`: tickets and masked user lookup."
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "pending_2fa",
+              "active"
+            ],
+            "description": "`pending_2fa` until the code from the authenticator app is accepted. Only the second-factor routes work then."
+          },
+          "secondFactor": {
+            "type": "string",
+            "enum": [
+              "set_up",
+              "not_set_up"
+            ],
+            "description": "`not_set_up`: call the enrol route first"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The session ends then, whatever happens. It is never extended."
+          },
+          "csrfToken": {
+            "type": "string",
+            "description": "Send this in the `x-csrf-token` header on every admin POST, PATCH and DELETE"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "role",
+          "stage",
+          "secondFactor",
+          "expiresAt",
+          "csrfToken"
+        ],
+        "additionalProperties": false
+      },
+      "AdminResponse": {
+        "type": "object",
+        "properties": {
+          "admin": {
+            "$ref": "#/components/schemas/AdminView"
+          }
+        },
+        "required": [
+          "admin"
+        ],
+        "additionalProperties": false
+      },
+      "AdminSignedIn": {
+        "type": "object",
+        "properties": {
+          "stage": {
+            "type": "string",
+            "const": "active"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC timestamp, ISO 8601"
+          }
+        },
+        "required": [
+          "stage",
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "AdminView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^adm_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "Prefixed ULID (`adm_` followed by 26 characters)"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "description": "From Google at the first sign-in; null before it",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "operator",
+              "support"
+            ],
+            "description": "`owner`: everything. `operator`: requests, companies, users masked. `support`: tickets and masked user lookup."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "disabled"
+            ]
+          },
+          "secondFactor": {
+            "type": "string",
+            "enum": [
+              "set_up",
+              "not_set_up"
+            ]
+          },
+          "lastSignInAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "UTC timestamp, ISO 8601"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC timestamp, ISO 8601"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "role",
+          "status",
+          "secondFactor",
+          "lastSignInAt",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "AuditEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^aud_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "Prefixed ULID (`aud_` followed by 26 characters)"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC timestamp, ISO 8601"
+          },
+          "actorType": {
+            "type": "string",
+            "enum": [
+              "user",
+              "system",
+              "admin"
+            ]
+          },
+          "actorId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "description": "The admin’s role at the time. Admin entries only",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "description": "For example `admin.sign_in`, `request.sent`, `admin.audit.viewed`"
+          },
+          "targetType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "targetId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ip": {
+            "description": "The admin’s address. Admin entries only; never a user’s",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requestId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "actorType",
+          "actorId",
+          "role",
+          "action",
+          "targetType",
+          "targetId",
+          "reason",
+          "ip",
+          "requestId"
+        ],
+        "additionalProperties": false
+      },
+      "AuditPage": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            }
+          },
+          "nextBefore": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^aud_[0-9A-HJKMNP-TV-Z]{26}$",
+                "description": "Prefixed ULID (`aud_` followed by 26 characters)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `before` for the next, older page. Null on the last page"
+          }
+        },
+        "required": [
+          "entries",
+          "nextBefore"
         ],
         "additionalProperties": false
       },
@@ -9300,7 +11306,16 @@
               "encryption_not_configured",
               "send_disabled",
               "real_send_blocked",
-              "not_ready"
+              "not_ready",
+              "ip_not_allowed",
+              "second_factor_required",
+              "totp_invalid",
+              "totp_locked",
+              "totp_already_enrolled",
+              "totp_not_enrolled",
+              "admin_exists",
+              "cannot_change_self",
+              "admin_not_configured"
             ],
             "description": "A stable machine-readable code. Branch on this, not on `title` or `detail`."
           },
@@ -10571,6 +12586,27 @@
         "required": [
           "request",
           "delivery"
+        ],
+        "additionalProperties": false
+      },
+      "TotpEnrollment": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": "string",
+            "pattern": "^[A-Z2-7]+$",
+            "description": "Base32. Shown once, for typing into the app by hand"
+          },
+          "otpauthUri": {
+            "type": "string",
+            "format": "starts_with",
+            "pattern": "^otpauth:\\/\\/totp\\/.*",
+            "description": "Show this as a QR code"
+          }
+        },
+        "required": [
+          "secret",
+          "otpauthUri"
         ],
         "additionalProperties": false
       }

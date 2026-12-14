@@ -4,6 +4,7 @@ import { actorFactory, type Actor } from '../../test/actors.js';
 import { problemSchemaFor, spec, validateAgainst, type Json } from '../../test/contract.js';
 import { createTestDb, type TestDb } from '../../test/db-helper.js';
 import { ALL_TEST_ACCOUNTS, authed, buildHarness, connectInbox, signIn, type Harness } from '../../test/harness.js';
+import { ADMIN_COOKIE, addAdmin, adminGoogleStep, adminHeaders, adminMe, adminSignIn } from '../../test/admin.js';
 import { FakeGmailSender, SenderOutcomeUnknownError, SenderRejectedError, type RequestSender } from '../modules/requests/sender.js';
 
 /**
@@ -520,3 +521,78 @@ async function makeApprovedDraftOnly(a: Actor, harness: Harness = h) {
   const edited = (await harness.app.inject({ method: 'PATCH', url: `/v1/requests/${id}/draft`, headers: authed(a.s), payload: { baseHash: view.draft.hash, subject: view.draft.subject, body } })).json<{ draft: { hash: string } }>();
   return { id, hash: edited.draft.hash };
 }
+
+describe('admin responses match the document', () => {
+  it('sign-in, the second factor, staff and the audit log: every status and error code is documented', async () => {
+    const owner = { email: 'contract-owner@example.com', sub: 'g-contract-owner', name: 'Owner' };
+    const ownerId = await addAdmin(t.owner, owner.email);
+
+    const start = await checked('GET', '/v1/admin/auth/google/start');
+    expect(start.res.statusCode).toBe(302);
+    expect((await checked('GET', '/v1/admin/auth/google/callback?error=access_denied&state=x')).res.statusCode).toBe(302);
+    expect((await checked('GET', '/v1/admin/me')).code).toBe('unauthorized');
+
+    const g = await adminGoogleStep(h, owner);
+    const pending = g.cookie as string;
+    const me = await checked('GET', '/v1/admin/me', { cookie: pending });
+    const csrf = me.res.json<{ csrfToken: string }>().csrfToken;
+    const ph = adminHeaders({ cookie: pending, csrf });
+    expect((await checked('GET', '/v1/admin/audit', { cookie: pending })).code).toBe('second_factor_required');
+    expect((await checked('POST', '/v1/admin/auth/totp/verify', ph, { code: '123456' })).code).toBe('totp_not_enrolled');
+    expect((await checked('POST', '/v1/admin/auth/totp/verify', ph, { code: 'abc' })).code).toBe('validation_failed');
+    const enrol = await checked('POST', '/v1/admin/auth/totp/enroll', ph);
+    expect(enrol.res.statusCode).toBe(200);
+    expect((await checked('POST', '/v1/admin/auth/totp/enroll', ph)).res.statusCode).toBe(200); // a fresh secret until it is confirmed
+    const wrong = await checked('POST', '/v1/admin/auth/totp/verify', ph, { code: '000000' });
+    expect(['totp_invalid', undefined]).toContain(wrong.code);
+
+    const o = await adminSignIn(h, { ...owner });
+    const oh = adminHeaders(o);
+    expect((await checked('POST', '/v1/admin/auth/totp/enroll', oh)).code).toBe('invalid_transition');
+    expect((await checked('GET', '/v1/admin/me', { cookie: o.cookie })).res.statusCode).toBe(200);
+    expect((await checked('POST', '/v1/admin/admins', { cookie: o.cookie }, { email: 'x@example.com', role: 'support' })).code).toBe('forbidden'); // no CSRF token
+
+    const added = await checked('POST', '/v1/admin/admins', oh, { email: 'contract-support@example.com', role: 'support' });
+    expect(added.res.statusCode).toBe(201);
+    const supportId = added.res.json<{ admin: { id: string } }>().admin.id;
+    expect((await checked('POST', '/v1/admin/admins', oh, { email: 'contract-support@example.com', role: 'support' })).code).toBe('admin_exists');
+    expect((await checked('POST', '/v1/admin/admins', oh, { email: 'nope', role: 'support' })).code).toBe('validation_failed');
+    expect((await checked('GET', '/v1/admin/admins', { cookie: o.cookie })).res.statusCode).toBe(200);
+    expect((await checked('PATCH', `/v1/admin/admins/${supportId}`, oh, { role: 'operator' })).res.statusCode).toBe(200);
+    expect((await checked('PATCH', `/v1/admin/admins/${ownerId}`, oh, { status: 'disabled' })).code).toBe('cannot_change_self');
+    expect((await checked('PATCH', '/v1/admin/admins/adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA', oh, { role: 'support' })).code).toBe('not_found');
+    expect((await checked('GET', '/v1/admin/audit?limit=5', { cookie: o.cookie })).res.statusCode).toBe(200);
+    expect((await checked('GET', '/v1/admin/audit?limit=0', { cookie: o.cookie })).code).toBe('validation_failed');
+
+    const op = await adminSignIn(h, { email: 'contract-support@example.com', sub: 'g-contract-support', name: 'Op' });
+    expect((await checked('GET', '/v1/admin/audit', { cookie: op.cookie })).code).toBe('forbidden');
+    expect((await checked('GET', '/v1/admin/admins', { cookie: op.cookie })).code).toBe('forbidden');
+
+    // Five wrong codes end the sign-in.
+    const again = await adminGoogleStep(h, owner);
+    const csrf2 = (await adminMe(h, again.cookie as string)).json<{ csrfToken: string }>().csrfToken;
+    const ah = adminHeaders({ cookie: again.cookie as string, csrf: csrf2 });
+    const right = (await import('../modules/admin/totp.js')).totpAt(o.secret, h.clock.now.getTime());
+    const bad = right === '000000' ? '111111' : '000000';
+    let last: { code?: string } = {};
+    for (let i = 0; i < 5; i++) last = await checked('POST', '/v1/admin/auth/totp/verify', ah, { code: bad });
+    expect(last.code).toBe('totp_locked');
+
+    expect((await checked('POST', '/v1/admin/auth/logout', oh)).res.statusCode).toBe(204);
+    expect(ADMIN_COOKIE).toBe('erase_admin');
+  });
+
+  it('the IP allowlist and an unconfigured admin app answer as documented', async () => {
+    const outside = await buildHarness(t, { envOverrides: { ADMIN_IP_ALLOWLIST: '203.0.113.0/24' } });
+    const off = await buildHarness(t, { envOverrides: { ADMIN_WEB_ORIGIN: '' } });
+    try {
+      for (const [method, url] of [['GET', '/v1/admin/auth/google/start'], ['GET', '/v1/admin/me'], ['POST', '/v1/admin/admins'], ['PATCH', '/v1/admin/admins/adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA']] as const) {
+        expect(conforms(method, url, await outside.app.inject({ method, url })).code, url).toBe('ip_not_allowed');
+      }
+      expect(conforms('GET', '/v1/admin/auth/google/start', await off.app.inject({ method: 'GET', url: '/v1/admin/auth/google/start' })).code).toBe('admin_not_configured');
+    } finally {
+      await outside.app.close();
+      await off.app.close();
+    }
+  });
+});

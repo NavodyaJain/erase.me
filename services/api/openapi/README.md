@@ -100,6 +100,24 @@ Show `googleAccess.message` when it is not null: Google did not confirm removing
 
 After the undo period an hourly job deletes the personal data. A tombstone user row stays with no email, no name, no Google id and no hash of any of them. **The copies of sent requests in the person’s own Gmail are not touched**, and `gmailCopies` in every response says so. Detected companies are deleted `INBOX_RETENTION_DAYS` (30) after an inbox is disconnected, except those a request was made about, which stay with the inbox address removed. Closed requests are not deleted on a timer unless `REQUEST_RETENTION_DAYS` is set above 0.
 
+### New in Phase 3: the admin API (`/v1/admin/...`)
+
+For the staff console only, served to `ADMIN_WEB_ORIGIN` and never to the user web app. Staff sign in with Google and then a six-digit code from an authenticator app. Staff sessions use their own cookie (`erase_admin`, `__Host-erase_admin` over https) and their own CSRF token from `GET /v1/admin/me`; a user cookie is never accepted here and an admin cookie is never accepted elsewhere. A session lasts 8 hours from the code and is never extended. Every admin route refuses a caller outside `ADMIN_IP_ALLOWLIST`.
+
+| Code | Status | What to do |
+| --- | --- | --- |
+| `ip_not_allowed` | 403 | The caller's address is not on the allowlist. Say so; there is nothing to retry. |
+| `second_factor_required` | 403 | Signed in with Google but not yet with a code. Go to the code step. |
+| `totp_invalid` | 422 | Wrong or already used code. Ask again; after 5 wrong codes the sign-in ends. |
+| `totp_locked` | 401 | Five wrong codes. The cookie is cleared; start again with Google. |
+| `totp_already_enrolled` | 409 | The authenticator is set up. Ask for the code instead. |
+| `totp_not_enrolled` | 409 | No authenticator yet. Call `POST /v1/admin/auth/totp/enroll` first. |
+| `admin_exists` | 409 | That address is already on the staff list. |
+| `cannot_change_self` | 409 | Nobody changes their own role, status or authenticator. Ask another owner. |
+| `admin_not_configured` | 503 | `ADMIN_WEB_ORIGIN` or Google sign-in is not set up on this server. |
+
+Only an `owner` can read the audit log (`GET /v1/admin/audit`) and manage staff (`/v1/admin/admins`). Reading either is itself written to the audit log before the answer is sent.
+
 ## Outcomes that are not errors
 
 `POST /v1/requests/drafts` answers 200 with one outcome per company. Treat each as data:

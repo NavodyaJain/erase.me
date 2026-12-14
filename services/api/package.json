@@ -19,7 +19,8 @@
     "dev:coverage": "tsx --env-file=../../.env src/dev/coverage.ts",
     "openapi:generate": "tsx src/contract/cli.ts",
     "openapi:check": "tsx src/contract/cli.ts --check",
-    "e2e:server": "tsx e2e/server.ts"
+    "e2e:server": "tsx e2e/server.ts",
+    "admin": "tsx --env-file=../../.env src/admin-cli.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

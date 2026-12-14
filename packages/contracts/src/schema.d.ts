@@ -1,6 +1,187 @@
 /* Generated from services/api/openapi/openapi.json by `pnpm --filter @erase/contracts generate`. Do not edit. */
 
 export interface paths {
+    "/v1/admin/admins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everyone who may use the admin app (owner) */
+        get: operations["listAdmins"];
+        put?: never;
+        /**
+         * Add a staff member (owner)
+         * @description They sign in with the Google account at this address. The first sign-in ties that Google account to them, and they set up an authenticator app then.
+         */
+        post: operations["addAdmin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/admins/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a staff member’s role or access (owner)
+         * @description Change the role, disable or enable, or clear the authenticator (a lost phone). Disabling and clearing end their sessions at once. Nobody can change their own access here.
+         */
+        patch: operations["updateAdmin"];
+        trace?: never;
+    };
+    "/v1/admin/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The audit log, newest first (owner)
+         * @description Looking at the log is itself recorded (`admin.audit.viewed`) before the entries are returned. Page with `before`.
+         */
+        get: operations["listAuditLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/auth/google/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Google redirects back here after admin sign-in
+         * @description Always redirects to the admin app’s `/sign-in`: `?step=enroll` (set up the authenticator app) or `?step=verify` (enter its code) after Google, or `?auth_error=<reason>` (`access_denied`, `invalid_state`, `exchange_failed`, `not_allowed`). Sets the admin cookie for a 10-minute second-factor step.
+         */
+        get: operations["finishAdminGoogleAuth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/auth/google/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Start admin sign-in with Google
+         * @description The admin app’s own sign-in, with its own redirect URI and cookies. Only addresses an owner added can finish it, and Google only identifies the person: the session it starts needs the code from an authenticator app before anything else works.
+         */
+        get: operations["startAdminSignIn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign out of admin
+         * @description Ends the admin session on the server and clears the admin cookie. Works before the second factor too.
+         */
+        post: operations["adminLogout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/auth/totp/enroll": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set up the authenticator app
+         * @description A new secret for the authenticator app. Works until a code from it has been accepted once; calling it again replaces the unconfirmed secret.
+         */
+        post: operations["enrollAdminTotp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/auth/totp/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Enter the code from the authenticator app
+         * @description A right code finishes sign-in: the session becomes active for 8 hours (never extended) under a new cookie. A code works once. The fifth wrong code ends the session.
+         */
+        post: operations["verifyAdminTotp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in staff member, and the admin CSRF token
+         * @description Works before the second factor, so the admin app knows which step to show.
+         */
+        get: operations["getAdminMe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/google/callback": {
         parameters: {
             query?: never;
@@ -672,6 +853,99 @@ export interface components {
             gmailCopies: string;
             notice: string;
         };
+        AdminList: {
+            admins: components["schemas"]["AdminView"][];
+        };
+        AdminMe: {
+            /** @description Prefixed ULID (`adm_` followed by 26 characters) */
+            id: string;
+            /** @description The staff member’s own sign-in address */
+            email: string;
+            name: string | null;
+            /**
+             * @description `owner`: everything. `operator`: requests, companies, users masked. `support`: tickets and masked user lookup.
+             * @enum {string}
+             */
+            role: "owner" | "operator" | "support";
+            /**
+             * @description `pending_2fa` until the code from the authenticator app is accepted. Only the second-factor routes work then.
+             * @enum {string}
+             */
+            stage: "pending_2fa" | "active";
+            /**
+             * @description `not_set_up`: call the enrol route first
+             * @enum {string}
+             */
+            secondFactor: "set_up" | "not_set_up";
+            /**
+             * Format: date-time
+             * @description The session ends then, whatever happens. It is never extended.
+             */
+            expiresAt: string;
+            /** @description Send this in the `x-csrf-token` header on every admin POST, PATCH and DELETE */
+            csrfToken: string;
+        };
+        AdminResponse: {
+            admin: components["schemas"]["AdminView"];
+        };
+        AdminSignedIn: {
+            /** @constant */
+            stage: "active";
+            /**
+             * Format: date-time
+             * @description UTC timestamp, ISO 8601
+             */
+            expiresAt: string;
+        };
+        AdminView: {
+            /** @description Prefixed ULID (`adm_` followed by 26 characters) */
+            id: string;
+            email: string;
+            /** @description From Google at the first sign-in; null before it */
+            name: string | null;
+            /**
+             * @description `owner`: everything. `operator`: requests, companies, users masked. `support`: tickets and masked user lookup.
+             * @enum {string}
+             */
+            role: "owner" | "operator" | "support";
+            /** @enum {string} */
+            status: "active" | "disabled";
+            /** @enum {string} */
+            secondFactor: "set_up" | "not_set_up";
+            lastSignInAt: string | null;
+            /**
+             * Format: date-time
+             * @description UTC timestamp, ISO 8601
+             */
+            createdAt: string;
+        };
+        AuditEntry: {
+            /** @description Prefixed ULID (`aud_` followed by 26 characters) */
+            id: string;
+            /**
+             * Format: date-time
+             * @description UTC timestamp, ISO 8601
+             */
+            at: string;
+            /** @enum {string} */
+            actorType: "user" | "system" | "admin";
+            actorId: string | null;
+            /** @description The admin’s role at the time. Admin entries only */
+            role: string | null;
+            /** @description For example `admin.sign_in`, `request.sent`, `admin.audit.viewed` */
+            action: string;
+            targetType: string | null;
+            targetId: string | null;
+            reason: string | null;
+            /** @description The admin’s address. Admin entries only; never a user’s */
+            ip: string | null;
+            requestId: string | null;
+        };
+        AuditPage: {
+            entries: components["schemas"]["AuditEntry"][];
+            /** @description Pass as `before` for the next, older page. Null on the last page */
+            nextBefore: string | null;
+        };
         AutoResyncBody: {
             hours: 0 | 6 | 12 | 24;
         };
@@ -858,7 +1132,7 @@ export interface components {
              * @description A stable machine-readable code. Branch on this, not on `title` or `detail`.
              * @enum {string}
              */
-            code: "validation_failed" | "malformed_request" | "idempotency_key_required" | "idempotency_key_invalid" | "unauthorized" | "forbidden" | "deletion_pending" | "not_found" | "undo_window_closed" | "not_pending_deletion" | "inbox_limit" | "inbox_not_connected" | "send_permission_missing" | "already_sent" | "approval_required" | "draft_changed" | "fictional_company" | "invalid_transition" | "not_a_form_request" | "followup_not_due" | "followup_limit_reached" | "request_not_closable" | "request_not_editable" | "send_in_progress" | "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "contact_unreviewed" | "contact_stale" | "use_form" | "draft_integrity" | "draft_unsafe" | "idempotency_key_reuse" | "rate_limited" | "daily_cap_reached" | "internal_error" | "send_failed" | "send_outcome_unknown" | "auth_not_configured" | "encryption_not_configured" | "send_disabled" | "real_send_blocked" | "not_ready";
+            code: "validation_failed" | "malformed_request" | "idempotency_key_required" | "idempotency_key_invalid" | "unauthorized" | "forbidden" | "deletion_pending" | "not_found" | "undo_window_closed" | "not_pending_deletion" | "inbox_limit" | "inbox_not_connected" | "send_permission_missing" | "already_sent" | "approval_required" | "draft_changed" | "fictional_company" | "invalid_transition" | "not_a_form_request" | "followup_not_due" | "followup_limit_reached" | "request_not_closable" | "request_not_editable" | "send_in_progress" | "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "contact_unreviewed" | "contact_stale" | "use_form" | "draft_integrity" | "draft_unsafe" | "idempotency_key_reuse" | "rate_limited" | "daily_cap_reached" | "internal_error" | "send_failed" | "send_outcome_unknown" | "auth_not_configured" | "encryption_not_configured" | "send_disabled" | "real_send_blocked" | "not_ready" | "ip_not_allowed" | "second_factor_required" | "totp_invalid" | "totp_locked" | "totp_already_enrolled" | "totp_not_enrolled" | "admin_exists" | "cannot_change_self" | "admin_not_configured";
             /** @description A sentence a person can act on. Never contains draft text, addresses or tokens. */
             detail?: string;
             /** @description The request path, without the query string */
@@ -1208,6 +1482,15 @@ export interface components {
             /** @description Present when nothing really left the machine */
             notice?: string;
         };
+        TotpEnrollment: {
+            /** @description Base32. Shown once, for typing into the app by hand */
+            secret: string;
+            /**
+             * Format: starts_with
+             * @description Show this as a QR code
+             */
+            otpauthUri: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -1217,6 +1500,694 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listAdmins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The staff list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "admins": [
+                     *         {
+                     *           "id": "adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *           "email": "owner@example.com",
+                     *           "name": "Sample Owner",
+                     *           "role": "owner",
+                     *           "status": "active",
+                     *           "secondFactor": "set_up",
+                     *           "lastSignInAt": "2026-11-22T10:00:00.000Z",
+                     *           "createdAt": "2026-11-20T09:30:00.000Z"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AdminList"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "email": "operator@example.com",
+                 *       "role": "operator"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * Format: email
+                     * @description Their Google account address
+                     */
+                    email: string;
+                    /**
+                     * @description `owner`: everything. `operator`: requests, companies, users masked. `support`: tickets and masked user lookup.
+                     * @enum {string}
+                     */
+                    role: "owner" | "operator" | "support";
+                };
+            };
+        };
+        responses: {
+            /** @description Added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "admin": {
+                     *         "id": "adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *         "email": "operator@example.com",
+                     *         "name": null,
+                     *         "role": "operator",
+                     *         "status": "active",
+                     *         "secondFactor": "not_set_up",
+                     *         "lastSignInAt": null,
+                     *         "createdAt": "2026-11-20T09:30:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AdminResponse"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Already on the list */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed ULID (`adm_` followed by 26 characters) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "role": "support"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * @description `owner`: everything. `operator`: requests, companies, users masked. `support`: tickets and masked user lookup.
+                     * @enum {string}
+                     */
+                    role?: "owner" | "operator" | "support";
+                    /**
+                     * @description `disabled` ends their sessions at once and stops them signing in
+                     * @enum {string}
+                     */
+                    status?: "active" | "disabled";
+                    /**
+                     * @description Clears their authenticator (a lost phone) and ends their sessions. They set it up again at the next sign-in.
+                     * @constant
+                     */
+                    resetSecondFactor?: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Changed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "admin": {
+                     *         "id": "adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *         "email": "owner@example.com",
+                     *         "name": "Sample Owner",
+                     *         "role": "support",
+                     *         "status": "active",
+                     *         "secondFactor": "set_up",
+                     *         "lastSignInAt": "2026-11-22T10:00:00.000Z",
+                     *         "createdAt": "2026-11-20T09:30:00.000Z"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AdminResponse"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such staff member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Your own access */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listAuditLog: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description Prefixed ULID (`aud_` followed by 26 characters) */
+                before?: string;
+                actorType?: "user" | "system" | "admin";
+                actorId?: string;
+                action?: string;
+                targetType?: string;
+                targetId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "entries": [
+                     *         {
+                     *           "id": "aud_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *           "at": "2026-11-20T09:30:00.000Z",
+                     *           "actorType": "admin",
+                     *           "actorId": "adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *           "role": "owner",
+                     *           "action": "admin.audit.viewed",
+                     *           "targetType": null,
+                     *           "targetId": null,
+                     *           "reason": null,
+                     *           "ip": "203.0.113.7",
+                     *           "requestId": "00000000-0000-4000-8000-000000000000"
+                     *         }
+                     *       ],
+                     *       "nextBefore": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AuditPage"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    finishAdminGoogleAuth: {
+        parameters: {
+            query?: {
+                code?: string;
+                state?: string;
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to the admin app */
+            302: {
+                headers: {
+                    /** @description Where the browser goes next */
+                    Location?: string;
+                    /** @description The `erase_oauth_state` cookie (start, connect) or the `erase_session` cookie (after sign-in); for admin, `erase_admin_oauth_state` and the admin cookie */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Admin sign-in is not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startAdminSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to Google */
+            302: {
+                headers: {
+                    /** @description Where the browser goes next */
+                    Location?: string;
+                    /** @description The `erase_oauth_state` cookie (start, connect) or the `erase_session` cookie (after sign-in); for admin, `erase_admin_oauth_state` and the admin cookie */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Admin sign-in is not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminLogout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Signed out */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    enrollAdminTotp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The secret, once */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "secret": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+                     *       "otpauthUri": "otpauth://totp/Erase.me%20admin%3Aowner%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Erase.me+admin&algorithm=SHA1&digits=6&period=30"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["TotpEnrollment"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Already set up, or the session already passed the second factor */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Token encryption is not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    verifyAdminTotp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "code": "123456"
+                 *     }
+                 */
+                "application/json": {
+                    /** @description The six digits the authenticator app shows now */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signed in */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "stage": "active",
+                     *       "expiresAt": "2026-11-20T17:30:00.000Z"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AdminSignedIn"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in, or too many wrong codes */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not set up yet, or already signed in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Wrong code */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Token encryption is not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAdminMe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The staff member */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *       "email": "owner@example.com",
+                     *       "name": "Sample Owner",
+                     *       "role": "owner",
+                     *       "stage": "active",
+                     *       "secondFactor": "set_up",
+                     *       "expiresAt": "2026-11-20T17:30:00.000Z",
+                     *       "csrfToken": "example-admin-csrf-not-a-real-token"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AdminMe"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     finishGoogleAuth: {
         parameters: {
             query?: {
@@ -1235,7 +2206,7 @@ export interface operations {
                 headers: {
                     /** @description Where the browser goes next */
                     Location?: string;
-                    /** @description The `erase_oauth_state` cookie (start, connect) or the `erase_session` cookie (after sign-in) */
+                    /** @description The `erase_oauth_state` cookie (start, connect) or the `erase_session` cookie (after sign-in); for admin, `erase_admin_oauth_state` and the admin cookie */
                     "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };
@@ -1284,7 +2255,7 @@ export interface operations {
                 headers: {
                     /** @description Where the browser goes next */
                     Location?: string;
-                    /** @description The `erase_oauth_state` cookie (start, connect) or the `erase_session` cookie (after sign-in) */
+                    /** @description The `erase_oauth_state` cookie (start, connect) or the `erase_session` cookie (after sign-in); for admin, `erase_admin_oauth_state` and the admin cookie */
                     "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };

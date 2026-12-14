@@ -32,6 +32,17 @@ import {
   SendHeaders,
   SendResponse,
   SubmittedBody,
+  AddAdminBody,
+  AdminList,
+  AdminMe,
+  AdminParams,
+  AdminResponse,
+  AdminSignedIn,
+  AuditPage,
+  AuditQueryParams,
+  TotpEnrollment,
+  TotpVerifyBody,
+  UpdateAdminBody,
   type ProblemCode,
 } from './schemas.js';
 
@@ -63,13 +74,19 @@ export interface OperationDoc {
   method: 'get' | 'put' | 'post' | 'patch' | 'delete';
   /** Fastify style: `/v1/requests/:id/send`. */
   path: string;
-  tag: 'Auth' | 'Account' | 'Inboxes' | 'Companies' | 'Requests';
+  tag: 'Auth' | 'Account' | 'Inboxes' | 'Companies' | 'Requests' | 'Admin';
   summary: string;
   description?: string;
   /** Needs the session cookie. State-changing calls also need the CSRF header. */
   auth: boolean;
   /** Works while the person's deletion is pending. Every other signed-in route answers 403 `deletion_pending` then. */
   allowsPendingDeletion?: boolean;
+  /**
+   * Admin routes (roadmap 3.1, 3.8) use the admin cookie, never the user one, and every one of them is behind the IP
+   * allowlist. `public`: no session (Google start and callback). `pending`: works before the second factor.
+   * `active`: needs the second factor. `owner`: needs the second factor and the owner role.
+   */
+  admin?: 'public' | 'pending' | 'active' | 'owner';
   /** The auth start and callback routes are rate limited per client. */
   rateLimited?: boolean;
   params?: z.ZodObject;
@@ -224,6 +241,8 @@ const FOLLOWUP_GUARDS = [
 ];
 const NO_FOLLOWUP_NEEDED = prob('invalid_transition', 'No follow-up is needed', 'A reply has arrived on this request, so no follow-up is sent. Open it in Gmail to read it, then report what it says.');
 const ALREADY_SENT_FOLLOWUP = prob('already_sent', 'Already sent', 'This follow-up was already sent.');
+
+const ADMIN_EXAMPLE = { id: exId('adminUser'), email: 'owner@example.com', name: 'Sample Owner', role: 'owner', status: 'active', secondFactor: 'set_up', lastSignInAt: T1, createdAt: T0 };
 
 // ---------- operations ----------
 
@@ -936,4 +955,168 @@ export const operations: OperationDoc[] = [
       },
     },
   },
+  // ----- admin (roadmap 3.1, 3.8) -----
+  {
+    operationId: 'startAdminSignIn',
+    method: 'get',
+    path: '/v1/admin/auth/google/start',
+    tag: 'Admin',
+    summary: 'Start admin sign-in with Google',
+    description:
+      'The admin app’s own sign-in, with its own redirect URI and cookies. Only addresses an owner added can finish it, and Google only identifies the person: the session it starts needs the code from an authenticator app before anything else works.',
+    auth: false,
+    admin: 'public',
+    rateLimited: true,
+    responses: {
+      302: { description: 'Redirect to Google', redirect: true },
+      503: { description: 'Admin sign-in is not configured', problems: [prob('admin_not_configured', 'Admin sign-in is not configured', 'Admin sign-in is switched off in this environment.')] },
+    },
+  },
+  {
+    operationId: 'finishAdminGoogleAuth',
+    method: 'get',
+    path: '/v1/admin/auth/google/callback',
+    tag: 'Admin',
+    summary: 'Google redirects back here after admin sign-in',
+    description:
+      'Always redirects to the admin app’s `/sign-in`: `?step=enroll` (set up the authenticator app) or `?step=verify` (enter its code) after Google, or `?auth_error=<reason>` (`access_denied`, `invalid_state`, `exchange_failed`, `not_allowed`). Sets the admin cookie for a 10-minute second-factor step.',
+    auth: false,
+    admin: 'public',
+    rateLimited: true,
+    query: CallbackQuery,
+    responses: {
+      302: { description: 'Redirect to the admin app', redirect: true },
+      503: { description: 'Admin sign-in is not configured', problems: [prob('admin_not_configured', 'Admin sign-in is not configured', 'Admin sign-in is switched off in this environment.')] },
+    },
+  },
+  {
+    operationId: 'enrollAdminTotp',
+    method: 'post',
+    path: '/v1/admin/auth/totp/enroll',
+    tag: 'Admin',
+    summary: 'Set up the authenticator app',
+    description: 'A new secret for the authenticator app. Works until a code from it has been accepted once; calling it again replaces the unconfirmed secret.',
+    auth: false,
+    admin: 'pending',
+    responses: {
+      200: { description: 'The secret, once', schema: TotpEnrollment, example: { secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', otpauthUri: 'otpauth://totp/Erase.me%20admin%3Aowner%40example.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Erase.me+admin&algorithm=SHA1&digits=6&period=30' } },
+      409: { description: 'Already set up, or the session already passed the second factor', problems: [prob('totp_already_enrolled', 'Authenticator already set up', 'Enter the code from the authenticator app you set up before.'), prob('invalid_transition', 'Already signed in', 'This session has already passed the second factor.')] },
+      503: { description: 'Token encryption is not configured', problems: [prob('encryption_not_configured', 'Token encryption is not configured', 'The second factor cannot be stored in this environment.')] },
+    },
+  },
+  {
+    operationId: 'verifyAdminTotp',
+    method: 'post',
+    path: '/v1/admin/auth/totp/verify',
+    tag: 'Admin',
+    summary: 'Enter the code from the authenticator app',
+    description:
+      'A right code finishes sign-in: the session becomes active for 8 hours (never extended) under a new cookie. A code works once. The fifth wrong code ends the session.',
+    auth: false,
+    admin: 'pending',
+    rateLimited: true,
+    body: TotpVerifyBody,
+    bodyExample: { code: '123456' },
+    responses: {
+      200: { description: 'Signed in', schema: AdminSignedIn, example: { stage: 'active', expiresAt: '2026-11-20T17:30:00.000Z' } },
+      401: { description: 'Not signed in, or too many wrong codes', problems: [prob('unauthorized', 'Sign in required', 'Sign in with Google first.'), prob('totp_locked', 'Too many wrong codes', 'Sign in with Google again to get a new try.')] },
+      409: { description: 'Not set up yet, or already signed in', problems: [prob('totp_not_enrolled', 'Authenticator not set up', 'Set up your authenticator app first.'), prob('invalid_transition', 'Already signed in', 'This session has already passed the second factor.')] },
+      422: { description: 'Wrong code', problems: [prob('totp_invalid', 'That code did not work', 'Check the code in your authenticator app and try again.')] },
+      503: { description: 'Token encryption is not configured', problems: [prob('encryption_not_configured', 'Token encryption is not configured', 'The second factor cannot be stored in this environment.')] },
+    },
+  },
+  {
+    operationId: 'adminLogout',
+    method: 'post',
+    path: '/v1/admin/auth/logout',
+    tag: 'Admin',
+    summary: 'Sign out of admin',
+    description: 'Ends the admin session on the server and clears the admin cookie. Works before the second factor too.',
+    auth: false,
+    admin: 'pending',
+    responses: { 204: { description: 'Signed out' } },
+  },
+  {
+    operationId: 'getAdminMe',
+    method: 'get',
+    path: '/v1/admin/me',
+    tag: 'Admin',
+    summary: 'The signed-in staff member, and the admin CSRF token',
+    description: 'Works before the second factor, so the admin app knows which step to show.',
+    auth: false,
+    admin: 'pending',
+    responses: {
+      200: {
+        description: 'The staff member',
+        schema: AdminMe,
+        example: { id: exId('adminUser'), email: 'owner@example.com', name: 'Sample Owner', role: 'owner', stage: 'active', secondFactor: 'set_up', expiresAt: '2026-11-20T17:30:00.000Z', csrfToken: 'example-admin-csrf-not-a-real-token' },
+      },
+    },
+  },
+  {
+    operationId: 'listAuditLog',
+    method: 'get',
+    path: '/v1/admin/audit',
+    tag: 'Admin',
+    summary: 'The audit log, newest first (owner)',
+    description: 'Looking at the log is itself recorded (`admin.audit.viewed`) before the entries are returned. Page with `before`.',
+    auth: false,
+    admin: 'owner',
+    query: AuditQueryParams,
+    responses: {
+      200: {
+        description: 'A page of entries',
+        schema: AuditPage,
+        example: {
+          entries: [{ id: exId('audit'), at: T0, actorType: 'admin', actorId: exId('adminUser'), role: 'owner', action: 'admin.audit.viewed', targetType: null, targetId: null, reason: null, ip: '203.0.113.7', requestId: '00000000-0000-4000-8000-000000000000' }],
+          nextBefore: null,
+        },
+      },
+    },
+  },
+  {
+    operationId: 'listAdmins',
+    method: 'get',
+    path: '/v1/admin/admins',
+    tag: 'Admin',
+    summary: 'Everyone who may use the admin app (owner)',
+    auth: false,
+    admin: 'owner',
+    responses: { 200: { description: 'The staff list', schema: AdminList, example: { admins: [ADMIN_EXAMPLE] } } },
+  },
+  {
+    operationId: 'addAdmin',
+    method: 'post',
+    path: '/v1/admin/admins',
+    tag: 'Admin',
+    summary: 'Add a staff member (owner)',
+    description: 'They sign in with the Google account at this address. The first sign-in ties that Google account to them, and they set up an authenticator app then.',
+    auth: false,
+    admin: 'owner',
+    body: AddAdminBody,
+    bodyExample: { email: 'operator@example.com', role: 'operator' },
+    responses: {
+      201: { description: 'Added', schema: AdminResponse, example: { admin: { ...ADMIN_EXAMPLE, email: 'operator@example.com', name: null, role: 'operator', secondFactor: 'not_set_up', lastSignInAt: null } } },
+      409: { description: 'Already on the list', problems: [prob('admin_exists', 'Already an admin', 'This address is already on the admin list.')] },
+    },
+  },
+  {
+    operationId: 'updateAdmin',
+    method: 'patch',
+    path: '/v1/admin/admins/:id',
+    tag: 'Admin',
+    summary: 'Change a staff member’s role or access (owner)',
+    description: 'Change the role, disable or enable, or clear the authenticator (a lost phone). Disabling and clearing end their sessions at once. Nobody can change their own access here.',
+    auth: false,
+    admin: 'owner',
+    params: AdminParams,
+    body: UpdateAdminBody,
+    bodyExample: { role: 'support' },
+    responses: {
+      200: { description: 'Changed', schema: AdminResponse, example: { admin: { ...ADMIN_EXAMPLE, role: 'support' } } },
+      404: { description: 'No such staff member', problems: [NOT_FOUND] },
+      409: { description: 'Your own access', problems: [prob('cannot_change_self', 'You cannot change your own access', 'Ask another owner to make this change.')] },
+    },
+  },
 ];
+

@@ -217,14 +217,14 @@ performance, audit export.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
-| 3.1 | Admin sign-in with 2FA, roles, audit log including views **[board]** | F11 | 1.1 | To do |
+| 3.1 | Admin sign-in with 2FA, roles, audit log including views **[board]**. **Partly:** the back end is built (Google then a TOTP code, staff tables and cookie, owner/operator/support, audit log with views, first owner from the command line, ADR 0022); the screens wait for their boards | F11 | 1.1 | Partly |
 | 3.2 | Users (masked, reveal, look up) **[board]** | F11 | 3.1 | To do |
 | 3.3 | Directory CMS **[board]** | F11, ADR 0008 | 3.1, 2.2 | To do |
 | 3.4 | Content CMS: templates and legal wording **[board]** | ADR 0008 | 3.1 | To do |
 | 3.5 | Requests, overview, operations **[board]** | F11 | 3.1 | To do |
 | 3.6 | Performance (first version; measures arrive in stage 11) **[board]** | F11 | 3.5 | To do |
 | 3.7 | Audit log export **[board]** | F11 | 3.1 | To do |
-| 3.8 | Admin IP allowlist, at the edge and in the API | F11, TRD 8.1 | 3.1 | To do |
+| 3.8 | Admin IP allowlist, at the edge and in the API. **Partly:** the API part is built (`ADMIN_IP_ALLOWLIST`, `TRUST_PROXY_HOPS`, ADR 0022); the edge part is in 2A.5 | F11, TRD 8.1 | 3.1 | Partly |
 
 ## Stage 3A: contacts intelligence
 

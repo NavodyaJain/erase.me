@@ -65,15 +65,19 @@ describe('the generated OpenAPI document', () => {
 
   it('requires the session cookie, and the CSRF token on every state-changing call', () => {
     for (const { path: p, method, op } of allOperations()) {
-      const needsSession = !p.startsWith('/v1/auth/google/');
+      const admin = p.startsWith('/v1/admin/');
+      const needsSession = !p.startsWith('/v1/auth/google/') && !p.startsWith('/v1/admin/auth/google/');
       const schemes = (op.security as Array<Record<string, unknown>>).flatMap((s) => Object.keys(s));
       if (!needsSession) {
         expect(schemes, `${method} ${p}`).toEqual([]);
         continue;
       }
-      expect(schemes, `${method} ${p}`).toContain('sessionCookie');
-      if (method === 'get') expect(schemes, `${method} ${p}`).not.toContain('csrfToken');
-      else expect(schemes, `${method} ${p}`).toContain('csrfToken');
+      // Staff and users never share a session: admin routes take the admin cookie and nothing else.
+      const [cookie, csrf, other] = admin ? ['adminSessionCookie', 'adminCsrfToken', 'sessionCookie'] : ['sessionCookie', 'csrfToken', 'adminSessionCookie'];
+      expect(schemes, `${method} ${p}`).toContain(cookie);
+      expect(schemes, `${method} ${p}`).not.toContain(other);
+      if (method === 'get') expect(schemes, `${method} ${p}`).not.toContain(csrf);
+      else expect(schemes, `${method} ${p}`).toContain(csrf);
       expect(op.responses['401'], `${method} ${p}`).toBeDefined();
       if (method !== 'get') expect(op.responses['403'], `${method} ${p}`).toBeDefined();
     }

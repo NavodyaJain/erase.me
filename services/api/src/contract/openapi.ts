@@ -108,7 +108,7 @@ function response(status: number, r: ResponseDoc): Json {
       description: r.description,
       headers: {
         Location: { description: 'Where the browser goes next', schema: { type: 'string' } },
-        'Set-Cookie': { description: 'The `erase_oauth_state` cookie (start, connect) or the `erase_session` cookie (after sign-in)', schema: { type: 'string' } },
+        'Set-Cookie': { description: 'The `erase_oauth_state` cookie (start, connect) or the `erase_session` cookie (after sign-in); for admin, `erase_admin_oauth_state` and the admin cookie', schema: { type: 'string' } },
       },
     };
   }
@@ -123,7 +123,19 @@ function response(status: number, r: ResponseDoc): Json {
 function standardResponses(op: OperationDoc): Record<number, Json> {
   const out: Record<number, Json> = {};
   const unsafe = op.method !== 'get';
-  if (op.auth) {
+  if (op.admin) {
+    const ip = { code: 'ip_not_allowed' as const, title: 'Not allowed from this network', detail: 'The admin app can only be used from an allowed network.' };
+    const csrf = { code: 'forbidden' as const, title: 'Not allowed', detail: 'Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.' };
+    const second = { code: 'second_factor_required' as const, title: 'Enter your code first', detail: 'Enter the code from your authenticator app to finish signing in.' };
+    if (op.admin !== 'public') {
+      out[401] = problemResponse(401, 'Not signed in to admin', [{ code: 'unauthorized', title: 'Sign in required', detail: 'Send the admin cookie (sign in to admin first).' }]);
+    }
+    out[403] = problemResponse(403, 'Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet', [
+      ip,
+      ...(op.admin !== 'public' && (unsafe || op.admin === 'owner') ? [csrf] : []),
+      ...(op.admin === 'active' || op.admin === 'owner' ? [second] : []),
+    ]);
+  } else if (op.auth) {
     out[401] = problemResponse(401, 'Not signed in', [{ code: 'unauthorized', title: 'Sign in required', detail: 'Send the `erase_session` cookie (sign in first).' }]);
     if (!op.allowsPendingDeletion) {
       out[403] = problemResponse(403, unsafe ? 'Missing or wrong CSRF token, a request from another origin, or deletion pending' : 'Deletion is pending', [
@@ -171,7 +183,13 @@ function operationObject(op: OperationDoc): Json {
       ? { requestBody: { required: true, content: { 'application/json': { schema: inline(op.body, 'input'), ...(op.bodyExample !== undefined ? { example: op.bodyExample } : {}) } } } }
       : {}),
     responses: merged,
-    security: op.auth ? [op.method === 'get' ? { sessionCookie: [] } : { sessionCookie: [], csrfToken: [] }] : [],
+    security: op.admin
+      ? op.admin === 'public'
+        ? []
+        : [op.method === 'get' ? { adminSessionCookie: [] } : { adminSessionCookie: [], adminCsrfToken: [] }]
+      : op.auth
+        ? [op.method === 'get' ? { sessionCookie: [] } : { sessionCookie: [], csrfToken: [] }]
+        : [],
   };
 }
 
@@ -181,6 +199,11 @@ const TAGS = [
   { name: 'Inboxes', description: 'Connecting a Gmail inbox and scanning it for companies. Header metadata only.' },
   { name: 'Companies', description: 'Companies that may hold the user’s data, and "keep this".' },
   { name: 'Requests', description: 'Draft, edit, approve and send erasure requests. Nothing is sent without the user’s approval.' },
+  {
+    name: 'Admin',
+    description:
+      'The admin app (roadmap 3.1, 3.8): its own Google sign-in, an authenticator-app code as the second factor, roles, and the audit log. Every admin route is behind the IP allowlist. Admin never sends a request or a follow-up.',
+  },
 ];
 
 const DESCRIPTION = [
@@ -222,6 +245,13 @@ export function buildOpenApi(): Json {
       securitySchemes: {
         sessionCookie: { type: 'apiKey', in: 'cookie', name: 'erase_session', description: 'Set by the sign-in callback. HttpOnly. Send with credentials included.' },
         csrfToken: { type: 'apiKey', in: 'header', name: 'x-csrf-token', description: 'The `csrfToken` from `GET /v1/me`. Required on every state-changing call.' },
+        adminSessionCookie: {
+          type: 'apiKey',
+          in: 'cookie',
+          name: '__Host-erase_admin',
+          description: 'The admin cookie, set by the admin sign-in. Host-only, SameSite=Strict. Named `erase_admin` over plain http in development.',
+        },
+        adminCsrfToken: { type: 'apiKey', in: 'header', name: 'x-csrf-token', description: 'The `csrfToken` from `GET /v1/admin/me`. Required on every admin state-changing call.' },
       },
       schemas,
     },

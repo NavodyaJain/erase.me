@@ -56,6 +56,16 @@ export const ERROR_MESSAGES: Record<Known, string> = {
   real_send_blocked: 'Real sending is not switched on for this account. You can still edit and approve drafts.',
   send_permission_missing: 'Gmail has not allowed Erase.me to send from this inbox. Reconnect Gmail on the Inboxes page and allow sending.',
   not_ready: 'The service is starting up. Try again in a moment.',
+  // Staff-only codes from /v1/admin. The person's app never calls those routes; these are here so the list stays complete.
+  ip_not_allowed: 'This address is not allowed to use the admin app.',
+  second_factor_required: 'Enter the code from your authenticator app to finish signing in.',
+  totp_invalid: 'That code did not work. Enter the newest code from your authenticator app.',
+  totp_locked: 'Too many wrong codes, so this sign-in ended. Sign in with Google again.',
+  totp_already_enrolled: 'Your authenticator app is already set up. Enter the code it shows.',
+  totp_not_enrolled: 'Set up your authenticator app before entering a code.',
+  admin_exists: 'That address is already on the staff list.',
+  cannot_change_self: 'You cannot change your own access. Ask another owner.',
+  admin_not_configured: 'The admin app is not set up in this environment.',
   network_error: 'Could not reach Erase.me. Check your connection and try again.',
   unreadable_response: 'Something unexpected came back. Try again in a moment.',
 };
