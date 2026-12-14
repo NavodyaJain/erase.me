@@ -108,6 +108,7 @@ describe('PUT /v1/requests/:id/outcome: report what the company answered', () =>
     ['confirmed_erased', 'replied_deleted'],
     ['refused', 'replied_refused'],
     ['needs_more_info', 'replied_info_requested'],
+    ['legal_reason_cited', 'replied_legal_reason'],
   ])('%s puts a sent request in %s, as reported by the person, with an event and an audit entry', async (outcome, status) => {
     const a = await actor(h, `out-${outcome}`);
     const r = await sentRequest(a);
@@ -135,6 +136,20 @@ describe('PUT /v1/requests/:id/outcome: report what the company answered', () =>
     expect(back.request.status).toBe('sent');
     expect(back.outcome).toEqual({ value: 'no_answer_yet', setByUser: false, at: null });
     expect((await eventsOf(r.id, 'outcome_set')).map((e) => e.payload.outcome)).toEqual(['refused', 'confirmed_erased', 'no_answer_yet']);
+  });
+
+  it('keeps "cited a legal record-keeping reason" apart from a refusal: it can be changed to one and back, and stays once closed', async () => {
+    const a = await actor(h, 'out-legal');
+    const r = await sentRequest(a);
+    expect((await A.outcome(a.s, r.id, { outcome: 'legal_reason_cited' })).json<View>().request.status).toBe('replied_legal_reason');
+    expect((await A.outcome(a.s, r.id, { outcome: 'refused' })).json<View>().request.status).toBe('replied_refused');
+    const back = (await A.outcome(a.s, r.id, { outcome: 'legal_reason_cited' })).json<View>();
+    expect(back.request.status).toBe('replied_legal_reason');
+    expect(back.outcome).toMatchObject({ value: 'legal_reason_cited', setByUser: true });
+    expect(back.canSetOutcome).toBe(true);
+    expect((await eventsOf(r.id, 'outcome_set')).map((e) => e.payload.outcome)).toEqual(['legal_reason_cited', 'refused', 'legal_reason_cited']);
+    await setStatus(r.id, 'closed');
+    expect((await A.get(a.s, r.id)).json<View>().outcome).toMatchObject({ value: 'legal_reason_cited', setByUser: true });
   });
 
   it('takes "no answer yet" back to no_reply once the follow-up day has passed', async () => {

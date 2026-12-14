@@ -339,7 +339,7 @@ describe('responses match the document', () => {
     expect((await checked('PUT', outcomeUrl(r.id), authed(a.s), { outcome: 'not-an-outcome' })).code).toBe('validation_failed');
     expect((await checked('PUT', outcomeUrl('req_00000000000000000000000000'), authed(a.s), { outcome: 'refused' })).code).toBe('not_found');
     expect((await checked('POST', `/v1/requests/${r.id}/send`, { ...authed(a.s), 'idempotency-key': key() })).res.statusCode).toBe(200);
-    for (const outcome of ['confirmed_erased', 'refused', 'needs_more_info', 'no_answer_yet']) {
+    for (const outcome of ['confirmed_erased', 'refused', 'needs_more_info', 'legal_reason_cited', 'no_answer_yet']) {
       const res = (await checked('PUT', outcomeUrl(r.id), authed(a.s), { outcome })).res;
       expect(res.statusCode).toBe(200);
       expect(res.json<{ outcome: { value: string; setByUser: boolean } }>().outcome.value).toBe(outcome);

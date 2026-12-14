@@ -25,14 +25,14 @@ export type RequestEventType =
  *
  * - `reply_received` is set by the system when a message from someone else is found on the sent thread. It is never an
  *   outcome. `no_reply` is set by the system once the follow-up day has passed with nothing received.
- * - The `replied_*` states are the outcome the user reports (confirmed erased, refused, needs more info). Nothing infers
+ * - The `replied_*` states are the outcome the user reports (confirmed erased, refused, needs more info, cited a legal record-keeping reason). Nothing infers
  *   them. The user can also go back to "no answer yet" (`sent`, or `no_reply` once overdue) or correct an outcome, and
  *   can set one without any reply having been detected, so each of `sent`, `reply_received`, `no_reply` and the outcomes
  *   can move to any other of those. An answered or unanswered request can then be closed; a sent one cannot be closed directly.
  * - An edit after approval moves `approved -> drafted`: the earlier approval no longer counts (F6-AC2).
  * - Only `closed` and `bounced` free the company for a new request (unique index in the schema).
  */
-const OUTCOME_STATES = ['replied_deleted', 'replied_info_requested', 'replied_refused'] as const;
+const OUTCOME_STATES = ['replied_deleted', 'replied_info_requested', 'replied_refused', 'replied_legal_reason'] as const;
 /** The states a sent request moves between while it is waiting for, or has received, an answer. */
 const TRACKING_STATES = ['sent', 'reply_received', 'no_reply', ...OUTCOME_STATES] as const;
 const trackingFrom = (self: RequestStatus): RequestStatus[] => TRACKING_STATES.filter((s) => s !== self);
@@ -48,6 +48,7 @@ const TRANSITIONS: Record<RequestStatus, readonly RequestStatus[]> = {
   replied_deleted: [...trackingFrom('replied_deleted'), 'closed'],
   replied_info_requested: [...trackingFrom('replied_info_requested'), 'closed'],
   replied_refused: [...trackingFrom('replied_refused'), 'closed'],
+  replied_legal_reason: [...trackingFrom('replied_legal_reason'), 'closed'],
   closed: [],
   bounced: [],
 };
