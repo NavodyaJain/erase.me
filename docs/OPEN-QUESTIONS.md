@@ -112,3 +112,18 @@ Status after the web build (task 7): the app does not copy this wording. Phase 1
 - PRD F15 left open whether the download works during the deletion undo period. The back end allows it, since "Your data" is the one place that still works then and the person may want a copy before the data goes. Change `allowsPendingDeletion` on `exportMyData` if the owner decides otherwise.
 - The file is JSON only. A CSV of the companies list could be added for spreadsheets if the board asks for it.
 - The file includes the approved text of each request, which ends with the person's own name and address as they signed it. That is their own data; nothing else about the account (Google id, inbox addresses) is included.
+
+## Success measures (11.1), noted 2026-12-14
+
+How each PRD section 10 measure is counted today. Each one needs the owner's sign-off, or a change.
+
+- **Activation:** there are no invites yet, so it is people who signed up in the range and have connected a Gmail at any time since.
+- **Time to first request:** from a person's first inbox connection to their first request sent (email or web form), for people whose first request falls in the range. Median, in minutes.
+- **Requests per user:** requests sent in the range, divided by the people who sent at least one in the range ("active").
+- **Reply rate:** requests sent in the range whose 30 days are over, bounced ones left out; replied means a reply from a person (not an automatic one) within 30 days. Replies to web-form requests count as possible replies, since only a sender's domain links them.
+- **Reported erasure rate:** among requests sent in the range with an outcome the person reported (the latest one, so a taken-back outcome does not count), the share reported as "confirmed erased".
+- **Approval before send:** the person's approval of the exact text sent (same hash), recorded before the send. Anything under 100% is a bug to look at.
+- **Draft edit rate:** requests the person edited before sending, follow-up edits left out.
+- Requests sent by the fake sender (development or test) are counted, and the report says how many there were.
+- Inboxes and requests of deleted accounts are gone after the purge, so a range that includes deleted people counts less than it did. Fine for test users; to revisit before launch.
+- Only owners see the report for now; whether operators see it comes with the Performance board (3.6, 11.2).

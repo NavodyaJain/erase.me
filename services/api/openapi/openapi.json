@@ -1980,6 +1980,212 @@
         ]
       }
     },
+    "/v1/admin/metrics": {
+      "get": {
+        "operationId": "getMetrics",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The success measures for a range of days (owner)",
+        "description": "The seven measures of PRD section 10, counted from request records: numbers only, never a person, company, address or text. UTC days, 30 days up to today unless `from` and `to` say otherwise, at most 366. Looking is itself recorded (`admin.metrics.viewed`, with the range). The same report is printed by `pnpm --filter @erase/api metrics`.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "First day to count (UTC). Defaults to 29 days before `to`, so the report covers 30 days",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Last day to count (UTC). Defaults to today",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The measures",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetricsReport"
+                },
+                "example": {
+                  "from": "2026-11-15",
+                  "to": "2026-12-14",
+                  "generatedAt": "2026-11-20T09:30:00.000Z",
+                  "activation": {
+                    "signedUp": 12,
+                    "connectedGmail": 9,
+                    "share": 0.75
+                  },
+                  "timeToFirstRequest": {
+                    "people": 7,
+                    "medianMinutes": 11.5
+                  },
+                  "requestsPerUser": {
+                    "requestsSent": 25,
+                    "people": 7,
+                    "average": 3.57
+                  },
+                  "replyRate": {
+                    "requests": 10,
+                    "replied": 4,
+                    "share": 0.4
+                  },
+                  "reportedErasureRate": {
+                    "reported": 5,
+                    "confirmedErased": 2,
+                    "share": 0.4
+                  },
+                  "approvalBeforeSend": {
+                    "requestsSent": 25,
+                    "approvedFirst": 25,
+                    "share": 1
+                  },
+                  "draftEditRate": {
+                    "requestsSent": 25,
+                    "edited": 6,
+                    "share": 0.24
+                  },
+                  "sentByFakeSender": 0
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "second_factor_required": {
+                    "summary": "Enter your code first",
+                    "value": {
+                      "type": "urn:erase:problem:second_factor_required",
+                      "title": "Enter your code first",
+                      "status": 403,
+                      "code": "second_factor_required",
+                      "detail": "Enter the code from your authenticator app to finish signing in.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ]
+      }
+    },
     "/v1/auth/google/callback": {
       "get": {
         "operationId": "finishGoogleAuth",
@@ -11463,6 +11669,7 @@
                     "replied_deleted",
                     "replied_info_requested",
                     "replied_refused",
+                    "replied_legal_reason",
                     "no_reply",
                     "closed",
                     "bounced"
@@ -11505,6 +11712,7 @@
                         "confirmed_erased",
                         "refused",
                         "needs_more_info",
+                        "legal_reason_cited",
                         "no_answer_yet"
                       ]
                     },
@@ -11694,6 +11902,7 @@
                           "confirmed_erased",
                           "refused",
                           "needs_more_info",
+                          "legal_reason_cited",
                           "no_answer_yet"
                         ]
                       }
@@ -12032,6 +12241,244 @@
           "csrfToken"
         ],
         "additionalProperties": false
+      },
+      "MetricsReport": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar date, YYYY-MM-DD"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Inclusive"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC timestamp, ISO 8601"
+          },
+          "activation": {
+            "type": "object",
+            "properties": {
+              "signedUp": {
+                "type": "integer"
+              },
+              "connectedGmail": {
+                "type": "integer"
+              },
+              "share": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Between 0 and 1. Null when there is nothing to count yet"
+              }
+            },
+            "required": [
+              "signedUp",
+              "connectedGmail",
+              "share"
+            ],
+            "additionalProperties": false,
+            "description": "People who signed up in the range, and how many of them have connected a Gmail. Target 60% or more"
+          },
+          "timeToFirstRequest": {
+            "type": "object",
+            "properties": {
+              "people": {
+                "type": "integer"
+              },
+              "medianMinutes": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "people",
+              "medianMinutes"
+            ],
+            "additionalProperties": false,
+            "description": "People whose first request was sent in the range: the median time from their first inbox connection to that send. Target 15 minutes or less"
+          },
+          "requestsPerUser": {
+            "type": "object",
+            "properties": {
+              "requestsSent": {
+                "type": "integer"
+              },
+              "people": {
+                "type": "integer"
+              },
+              "average": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "requestsSent",
+              "people",
+              "average"
+            ],
+            "additionalProperties": false,
+            "description": "Requests sent in the range, per person who sent at least one. Target 3 or more"
+          },
+          "replyRate": {
+            "type": "object",
+            "properties": {
+              "requests": {
+                "type": "integer"
+              },
+              "replied": {
+                "type": "integer"
+              },
+              "share": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Between 0 and 1. Null when there is nothing to count yet"
+              }
+            },
+            "required": [
+              "requests",
+              "replied",
+              "share"
+            ],
+            "additionalProperties": false,
+            "description": "Requests sent in the range whose 30 days are over (bounced ones left out), and how many had a reply from a person, not an automatic one, within 30 days. Tracked, no target"
+          },
+          "reportedErasureRate": {
+            "type": "object",
+            "properties": {
+              "reported": {
+                "type": "integer"
+              },
+              "confirmedErased": {
+                "type": "integer"
+              },
+              "share": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Between 0 and 1. Null when there is nothing to count yet"
+              }
+            },
+            "required": [
+              "reported",
+              "confirmedErased",
+              "share"
+            ],
+            "additionalProperties": false,
+            "description": "Requests sent in the range with an outcome the person reported, and how many of those say the company confirmed erasure. Tracked, no target"
+          },
+          "approvalBeforeSend": {
+            "type": "object",
+            "properties": {
+              "requestsSent": {
+                "type": "integer"
+              },
+              "approvedFirst": {
+                "type": "integer"
+              },
+              "share": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Between 0 and 1. Null when there is nothing to count yet"
+              }
+            },
+            "required": [
+              "requestsSent",
+              "approvedFirst",
+              "share"
+            ],
+            "additionalProperties": false,
+            "description": "Requests sent in the range with the person’s approval of that exact text recorded before the send. Must be 100%"
+          },
+          "draftEditRate": {
+            "type": "object",
+            "properties": {
+              "requestsSent": {
+                "type": "integer"
+              },
+              "edited": {
+                "type": "integer"
+              },
+              "share": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Between 0 and 1. Null when there is nothing to count yet"
+              }
+            },
+            "required": [
+              "requestsSent",
+              "edited",
+              "share"
+            ],
+            "additionalProperties": false,
+            "description": "Requests sent in the range that the person edited before sending. Tracked"
+          },
+          "sentByFakeSender": {
+            "type": "integer",
+            "description": "Requests counted above that went through the fake sender (development or test), not Gmail"
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "generatedAt",
+          "activation",
+          "timeToFirstRequest",
+          "requestsPerUser",
+          "replyRate",
+          "reportedErasureRate",
+          "approvalBeforeSend",
+          "draftEditRate",
+          "sentByFakeSender"
+        ],
+        "additionalProperties": false,
+        "description": "The success measures of PRD section 10. Counts only: no person, company, address or text."
       },
       "PossibleReplyBody": {
         "type": "object",

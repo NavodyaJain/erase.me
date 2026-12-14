@@ -639,6 +639,50 @@ export const AuditPage = component(
     nextBefore: idOf('audit').nullable().describe('Pass as `before` for the next, older page. Null on the last page'),
   }),
 );
+const METRICS_DAY_MS = 24 * 60 * 60 * 1000;
+export const MetricsQueryParams = z
+  .object({
+    from: isoDate.optional().describe('First day to count (UTC). Defaults to 29 days before `to`, so the report covers 30 days'),
+    to: isoDate.optional().describe('Last day to count (UTC). Defaults to today'),
+  })
+  .strict()
+  .refine((q) => !q.from || !q.to || q.from <= q.to, { message: '`from` must be on or before `to`', path: ['from'] })
+  .refine((q) => !q.from || !q.to || (Date.parse(q.to) - Date.parse(q.from)) / METRICS_DAY_MS < 366, { message: 'A report covers at most 366 days', path: ['from'] });
+
+const share = z.number().min(0).max(1).nullable().describe('Between 0 and 1. Null when there is nothing to count yet');
+export const MetricsReport = component(
+  'MetricsReport',
+  z
+    .object({
+      from: isoDate,
+      to: isoDate.describe('Inclusive'),
+      generatedAt: isoDateTime,
+      activation: z
+        .object({ signedUp: z.number().int(), connectedGmail: z.number().int(), share })
+        .describe('People who signed up in the range, and how many of them have connected a Gmail. Target 60% or more'),
+      timeToFirstRequest: z
+        .object({ people: z.number().int(), medianMinutes: z.number().nullable() })
+        .describe('People whose first request was sent in the range: the median time from their first inbox connection to that send. Target 15 minutes or less'),
+      requestsPerUser: z
+        .object({ requestsSent: z.number().int(), people: z.number().int(), average: z.number().nullable() })
+        .describe('Requests sent in the range, per person who sent at least one. Target 3 or more'),
+      replyRate: z
+        .object({ requests: z.number().int(), replied: z.number().int(), share })
+        .describe('Requests sent in the range whose 30 days are over (bounced ones left out), and how many had a reply from a person, not an automatic one, within 30 days. Tracked, no target'),
+      reportedErasureRate: z
+        .object({ reported: z.number().int(), confirmedErased: z.number().int(), share })
+        .describe('Requests sent in the range with an outcome the person reported, and how many of those say the company confirmed erasure. Tracked, no target'),
+      approvalBeforeSend: z
+        .object({ requestsSent: z.number().int(), approvedFirst: z.number().int(), share })
+        .describe('Requests sent in the range with the person’s approval of that exact text recorded before the send. Must be 100%'),
+      draftEditRate: z
+        .object({ requestsSent: z.number().int(), edited: z.number().int(), share })
+        .describe('Requests sent in the range that the person edited before sending. Tracked'),
+      sentByFakeSender: z.number().int().describe('Requests counted above that went through the fake sender (development or test), not Gmail'),
+    })
+    .describe('The success measures of PRD section 10. Counts only: no person, company, address or text.'),
+);
+
 export const AuditQueryParams = z
   .object({
     limit: z.coerce.number().int().min(1).max(200).default(50),

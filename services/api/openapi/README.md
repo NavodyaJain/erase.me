@@ -129,6 +129,10 @@ Only an `owner` can read the audit log (`GET /v1/admin/audit`) and manage staff 
 
 An owner can also download the log as a CSV file (`GET /v1/admin/audit/export`): the entries for a range of UTC days, oldest first, with the same filters as the list. Without `from` and `to` it covers the 30 days up to today, and it covers at most 366 days. A value a spreadsheet would read as a formula starts with an apostrophe. The export is recorded as `admin.audit.exported`, with its range, before any entry is read.
 
+### New in stage 11: the success measures
+
+`GET /v1/admin/metrics?from=YYYY-MM-DD&to=YYYY-MM-DD` (owner only) returns the seven measures of PRD section 10 for a range of UTC days: 30 days up to today by default, at most 366. Counts only, never a person, company, address or text. Each share is between 0 and 1, or null when there is nothing to count yet. Looking is recorded as `admin.metrics.viewed`. On the server, `pnpm --filter @erase/api metrics [from] [to]` prints the same report as a table.
+
 ## Outcomes that are not errors
 
 `POST /v1/requests/drafts` answers 200 with one outcome per company. Treat each as data:

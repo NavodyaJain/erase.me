@@ -202,6 +202,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The success measures for a range of days (owner)
+         * @description The seven measures of PRD section 10, counted from request records: numbers only, never a person, company, address or text. UTC days, 30 days up to today unless `from` and `to` say otherwise, at most 366. Looking is itself recorded (`admin.metrics.viewed`, with the range). The same report is printed by `pnpm --filter @erase/api metrics`.
+         */
+        get: operations["getMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/google/callback": {
         parameters: {
             query?: never;
@@ -1102,7 +1122,7 @@ export interface components {
                 /** @enum {string} */
                 channel: "email" | "web_form";
                 /** @enum {string} */
-                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "no_reply" | "closed" | "bounced";
+                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "replied_legal_reason" | "no_reply" | "closed" | "bounced";
                 /**
                  * Format: date-time
                  * @description UTC timestamp, ISO 8601
@@ -1111,7 +1131,7 @@ export interface components {
                 sentAt: string | null;
                 followupDueAt: string | null;
                 /** @description What the person reported. Never inferred. */
-                outcome: ("confirmed_erased" | "refused" | "needs_more_info" | "no_answer_yet") | null;
+                outcome: ("confirmed_erased" | "refused" | "needs_more_info" | "legal_reason_cited" | "no_answer_yet") | null;
                 text: {
                     /** @description True for the exact text the person approved. False for the latest draft when none was approved. */
                     approved: boolean;
@@ -1149,7 +1169,7 @@ export interface components {
                     /** @enum {string} */
                     by: "user" | "system" | "admin";
                     /** @enum {string} */
-                    outcome?: "confirmed_erased" | "refused" | "needs_more_info" | "no_answer_yet";
+                    outcome?: "confirmed_erased" | "refused" | "needs_more_info" | "legal_reason_cited" | "no_answer_yet";
                 }[];
             }[];
         };
@@ -1249,6 +1269,66 @@ export interface components {
             name: string;
             /** @description Send this in the `x-csrf-token` header on every POST, PUT, PATCH and DELETE */
             csrfToken: string;
+        };
+        /** @description The success measures of PRD section 10. Counts only: no person, company, address or text. */
+        MetricsReport: {
+            /** @description Calendar date, YYYY-MM-DD */
+            from: string;
+            /** @description Inclusive */
+            to: string;
+            /**
+             * Format: date-time
+             * @description UTC timestamp, ISO 8601
+             */
+            generatedAt: string;
+            /** @description People who signed up in the range, and how many of them have connected a Gmail. Target 60% or more */
+            activation: {
+                signedUp: number;
+                connectedGmail: number;
+                /** @description Between 0 and 1. Null when there is nothing to count yet */
+                share: number | null;
+            };
+            /** @description People whose first request was sent in the range: the median time from their first inbox connection to that send. Target 15 minutes or less */
+            timeToFirstRequest: {
+                people: number;
+                medianMinutes: number | null;
+            };
+            /** @description Requests sent in the range, per person who sent at least one. Target 3 or more */
+            requestsPerUser: {
+                requestsSent: number;
+                people: number;
+                average: number | null;
+            };
+            /** @description Requests sent in the range whose 30 days are over (bounced ones left out), and how many had a reply from a person, not an automatic one, within 30 days. Tracked, no target */
+            replyRate: {
+                requests: number;
+                replied: number;
+                /** @description Between 0 and 1. Null when there is nothing to count yet */
+                share: number | null;
+            };
+            /** @description Requests sent in the range with an outcome the person reported, and how many of those say the company confirmed erasure. Tracked, no target */
+            reportedErasureRate: {
+                reported: number;
+                confirmedErased: number;
+                /** @description Between 0 and 1. Null when there is nothing to count yet */
+                share: number | null;
+            };
+            /** @description Requests sent in the range with the person’s approval of that exact text recorded before the send. Must be 100% */
+            approvalBeforeSend: {
+                requestsSent: number;
+                approvedFirst: number;
+                /** @description Between 0 and 1. Null when there is nothing to count yet */
+                share: number | null;
+            };
+            /** @description Requests sent in the range that the person edited before sending. Tracked */
+            draftEditRate: {
+                requestsSent: number;
+                edited: number;
+                /** @description Between 0 and 1. Null when there is nothing to count yet */
+                share: number | null;
+            };
+            /** @description Requests counted above that went through the fake sender (development or test), not Gmail */
+            sentByFakeSender: number;
         };
         PossibleReplyBody: {
             isReply: boolean;
@@ -2369,6 +2449,100 @@ export interface operations {
                      *     }
                      */
                     "application/json": components["schemas"]["AdminMe"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMetrics: {
+        parameters: {
+            query?: {
+                /** @description First day to count (UTC). Defaults to 29 days before `to`, so the report covers 30 days */
+                from?: string;
+                /** @description Last day to count (UTC). Defaults to today */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The measures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "from": "2026-11-15",
+                     *       "to": "2026-12-14",
+                     *       "generatedAt": "2026-11-20T09:30:00.000Z",
+                     *       "activation": {
+                     *         "signedUp": 12,
+                     *         "connectedGmail": 9,
+                     *         "share": 0.75
+                     *       },
+                     *       "timeToFirstRequest": {
+                     *         "people": 7,
+                     *         "medianMinutes": 11.5
+                     *       },
+                     *       "requestsPerUser": {
+                     *         "requestsSent": 25,
+                     *         "people": 7,
+                     *         "average": 3.57
+                     *       },
+                     *       "replyRate": {
+                     *         "requests": 10,
+                     *         "replied": 4,
+                     *         "share": 0.4
+                     *       },
+                     *       "reportedErasureRate": {
+                     *         "reported": 5,
+                     *         "confirmedErased": 2,
+                     *         "share": 0.4
+                     *       },
+                     *       "approvalBeforeSend": {
+                     *         "requestsSent": 25,
+                     *         "approvedFirst": 25,
+                     *         "share": 1
+                     *       },
+                     *       "draftEditRate": {
+                     *         "requestsSent": 25,
+                     *         "edited": 6,
+                     *         "share": 0.24
+                     *       },
+                     *       "sentByFakeSender": 0
+                     *     }
+                     */
+                    "application/json": components["schemas"]["MetricsReport"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Not signed in to admin */

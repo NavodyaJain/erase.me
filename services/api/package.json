@@ -20,7 +20,8 @@
     "openapi:generate": "tsx src/contract/cli.ts",
     "openapi:check": "tsx src/contract/cli.ts --check",
     "e2e:server": "tsx e2e/server.ts",
-    "admin": "tsx --env-file=../../.env src/admin-cli.ts"
+    "admin": "tsx --env-file=../../.env src/admin-cli.ts",
+    "metrics": "tsx --env-file=../../.env src/metrics-cli.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

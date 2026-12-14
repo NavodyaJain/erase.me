@@ -580,10 +580,13 @@ describe('admin responses match the document', () => {
     expect((await checked('GET', '/v1/admin/audit/export', { cookie: o.cookie })).res.statusCode).toBe(200);
     expect((await checked('GET', '/v1/admin/audit/export?from=2026-01-01&to=2026-03-01&action=admin.sign_in', { cookie: o.cookie })).res.statusCode).toBe(200);
     expect((await checked('GET', '/v1/admin/audit/export?from=2024-01-01&to=2026-01-01', { cookie: o.cookie })).code).toBe('validation_failed');
+    expect((await checked('GET', '/v1/admin/metrics', { cookie: o.cookie })).res.statusCode).toBe(200);
+    expect((await checked('GET', '/v1/admin/metrics?from=2026-03-01&to=2026-02-01', { cookie: o.cookie })).code).toBe('validation_failed');
 
     const op = await adminSignIn(h, { email: 'contract-support@example.com', sub: 'g-contract-support', name: 'Op' });
     expect((await checked('GET', '/v1/admin/audit', { cookie: op.cookie })).code).toBe('forbidden');
     expect((await checked('GET', '/v1/admin/audit/export', { cookie: op.cookie })).code).toBe('forbidden');
+    expect((await checked('GET', '/v1/admin/metrics', { cookie: op.cookie })).code).toBe('forbidden');
     expect((await checked('GET', '/v1/admin/admins', { cookie: op.cookie })).code).toBe('forbidden');
 
     // Five wrong codes end the sign-in.

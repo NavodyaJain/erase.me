@@ -30,3 +30,6 @@ Rules: validate every input, no business logic in controllers, every admin/suppo
 ## Companies, keep, and the contract
 - `GET /v1/companies` lists the user's detected companies (confidence, signals, `mustKeep`, `kept`, activity hint, self-serve link, open request). `PUT` and `DELETE /v1/companies/:id/keep` set and clear "keep this".
 - The API contract is `openapi/openapi.json`, generated from `src/contract` (`pnpm --filter @erase/api openapi:generate`; `openapi:check` fails if it is stale, and CI runs it). See `openapi/README.md`. The typed client is `@erase/api-client`, built on the generated types in `@erase/contracts`.
+
+## Success measures (roadmap 11.1)
+`pnpm --filter @erase/api metrics [from] [to]` prints the PRD section 10 measures for a range of UTC days (YYYY-MM-DD; 30 days up to today by default) as a Markdown table. Counts only, so the output is safe to paste anywhere. Each run is written to the audit log as `metrics.reported`. Owners get the same numbers from `GET /v1/admin/metrics`. How each measure is counted is in `docs/OPEN-QUESTIONS.md`.

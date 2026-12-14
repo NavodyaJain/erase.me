@@ -7,6 +7,7 @@ import {
   AdminParams,
   AuditExportParams,
   AuditQueryParams,
+  MetricsQueryParams,
   CallbackQuery,
   TotpVerifyBody,
   UpdateAdminBody,
@@ -15,6 +16,7 @@ import { AdminProblems, type AdminAuthService, type AdminCallbackOutcome, type A
 import type { AdminRole } from './admin.repository.js';
 import { adminView, type AdminUsersService } from './admin-users.service.js';
 import type { IpAllowlist } from './ip-allowlist.js';
+import type { MetricsService } from '../metrics/metrics.service.js';
 
 export const ADMIN_CSRF_HEADER = 'x-csrf-token';
 const ADMIN_OAUTH_STATE_COOKIE = 'erase_admin_oauth_state';
@@ -39,12 +41,13 @@ export interface AdminRoutesDeps {
   allowlist: IpAllowlist;
   /** Undefined when ADMIN_WEB_ORIGIN is not set: sign-in then answers 503. */
   adminOrigin: string | undefined;
+  metrics: MetricsService;
   secure: boolean;
   limiter: RateLimiter;
 }
 
 export const adminRoutes: FastifyPluginAsync<AdminRoutesDeps> = async (app, deps) => {
-  const { auth, users, allowlist, adminOrigin, secure, limiter } = deps;
+  const { auth, users, allowlist, adminOrigin, secure, limiter, metrics } = deps;
   const sessionCookie = adminCookieName(secure);
   const meta = (request: FastifyRequest): AdminCallMeta => ({ ip: request.ip, requestId: request.id });
 
@@ -153,6 +156,13 @@ export const adminRoutes: FastifyPluginAsync<AdminRoutesDeps> = async (app, deps
       .header('content-disposition', `attachment; filename="${out.filename}"`)
       .type('text/csv; charset=utf-8')
       .send(out.csv);
+  });
+
+  app.get('/v1/admin/metrics', { preHandler: owner }, async (request, reply) => {
+    const q = MetricsQueryParams.parse(request.query);
+    const ctx = ctxOf(request);
+    const report = await metrics.report(q, { actorType: 'admin', actorId: ctx.admin.id, role: ctx.admin.role, ip: request.ip, requestId: request.id });
+    return reply.header('cache-control', 'no-store').send(report);
   });
 
   app.get('/v1/admin/admins', { preHandler: owner }, async (request) => ({ admins: await users.list(ctxOf(request), meta(request)) }));
