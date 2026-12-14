@@ -569,6 +569,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/registry/companies/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One company’s record
+         * @description The same numbers as the leaderboard for one company. Below the thresholds it answers `enoughRequests: false` and no number at all, not even a count. Public, no session, cached for 5 minutes.
+         */
+        get: operations["getRegistryCompany"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/registry/leaderboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Companies that meet the thresholds, with their numbers
+         * @description Read from the numbers the hourly refresh recomputes from request events. A company appears only with the methodology’s minimum counted requests from its minimum of different people (F9-AC1); every number comes with its sample size and dates (F9b-AC2). Answers are reported by users and count only with a reply from the company’s domain. Public, no session, cached for 5 minutes. Never per-request data (F9-AC2).
+         */
+        get: operations["getRegistryLeaderboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/registry/methodology": {
         parameters: {
             query?: never;
@@ -1437,6 +1477,89 @@ export interface components {
             }[];
         } & {
             [key: string]: unknown;
+        };
+        /** @description One company’s record. Requests sent through Erase.me only; not a legal finding or a compliance rating. */
+        RegistryCompany: {
+            slug: string;
+            name: string;
+            /** @constant */
+            enoughRequests: true;
+            /** @description Counted requests behind every number here */
+            basedOn: number;
+            /** @description First day requests were sent on */
+            from: string;
+            /** @description Last day, inclusive */
+            to: string;
+            /** @description Median days from sending to the first reply from the company’s domain. Null when none replied */
+            repliesInDays: number | null;
+            /** @description Answers are reported by users and count only with a reply from the company’s domain (ADR 0011). Labels are in the methodology */
+            shares: {
+                /** @description Whole percent of `basedOn` */
+                reportedErased: number;
+                /** @description Whole percent of `basedOn` */
+                reportedRefused: number;
+                /** @description Whole percent of `basedOn` */
+                reportedInfoRequested: number;
+                /** @description Whole percent of `basedOn` */
+                reportedLegalReason: number;
+                /** @description Whole percent of `basedOn` */
+                repliedNoAnswer: number;
+                /** @description Whole percent of `basedOn` */
+                noReply: number;
+            };
+            methodologyVersion: number;
+        } | {
+            slug: string;
+            name: string;
+            /**
+             * @description Not enough requests yet: below the methodology’s thresholds, so no number at all
+             * @constant
+             */
+            enoughRequests: false;
+            methodologyVersion: number;
+        };
+        /** @description How companies respond to deletion requests sent through Erase.me. Counts only, never a person or a request. */
+        RegistryLeaderboard: {
+            methodologyVersion: number;
+            /** @enum {string} */
+            sort: "best" | "slowest" | "never";
+            /** @description When the numbers were last recomputed. Null before the first run */
+            refreshedAt: string | null;
+            /** @description Only companies that meet the methodology’s thresholds */
+            companies: {
+                slug: string;
+                name: string;
+                /** @constant */
+                enoughRequests: true;
+                /** @description Counted requests behind every number here */
+                basedOn: number;
+                /** @description First day requests were sent on */
+                from: string;
+                /** @description Last day, inclusive */
+                to: string;
+                /** @description Median days from sending to the first reply from the company’s domain. Null when none replied */
+                repliesInDays: number | null;
+                /** @description Answers are reported by users and count only with a reply from the company’s domain (ADR 0011). Labels are in the methodology */
+                shares: {
+                    /** @description Whole percent of `basedOn` */
+                    reportedErased: number;
+                    /** @description Whole percent of `basedOn` */
+                    reportedRefused: number;
+                    /** @description Whole percent of `basedOn` */
+                    reportedInfoRequested: number;
+                    /** @description Whole percent of `basedOn` */
+                    reportedLegalReason: number;
+                    /** @description Whole percent of `basedOn` */
+                    repliedNoAnswer: number;
+                    /** @description Whole percent of `basedOn` */
+                    noReply: number;
+                };
+            }[];
+            /** @description Requests counted in no rate, across the registry: sent through a web form, or to an address that bounced */
+            excluded: {
+                webForm: number;
+                bounced: number;
+            };
         };
         /** @description How the public registry counts requests (PRD F9b). Requests sent through Erase.me only; never a compliance rating. */
         RegistryMethodology: {
@@ -4070,6 +4193,116 @@ export interface operations {
             };
             /** @description Too many requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getRegistryCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The record */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "slug": "sample-shop",
+                     *       "name": "Sample Shop",
+                     *       "enoughRequests": false,
+                     *       "methodologyVersion": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["RegistryCompany"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such company */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getRegistryLeaderboard: {
+        parameters: {
+            query?: {
+                /** @description `best`: the largest share with a reply, then the fastest. `slowest`: the longest median time to a reply. `never`: the largest share with no reply detected */
+                sort?: "best" | "slowest" | "never";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The leaderboard */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "methodologyVersion": 1,
+                     *       "sort": "best",
+                     *       "refreshedAt": "2026-11-20T09:30:00.000Z",
+                     *       "companies": [
+                     *         {
+                     *           "slug": "sample-shop",
+                     *           "name": "Sample Shop",
+                     *           "enoughRequests": true,
+                     *           "basedOn": 23,
+                     *           "from": "2025-11-21",
+                     *           "to": "2026-11-20",
+                     *           "repliesInDays": 6,
+                     *           "shares": {
+                     *             "reportedErased": 35,
+                     *             "reportedRefused": 9,
+                     *             "reportedInfoRequested": 13,
+                     *             "reportedLegalReason": 4,
+                     *             "repliedNoAnswer": 22,
+                     *             "noReply": 17
+                     *           }
+                     *         }
+                     *       ],
+                     *       "excluded": {
+                     *         "webForm": 4,
+                     *         "bounced": 1
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["RegistryLeaderboard"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

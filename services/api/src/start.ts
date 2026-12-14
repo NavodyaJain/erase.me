@@ -101,6 +101,10 @@ export async function start(opts: StartOptions = {}): Promise<void> {
   const resync = app.services?.resync;
   if (resync) scheduler.add(resync.task());
 
+  const registry = app.services?.registry;
+  // Hourly (TRD refresh-registry): recomputes the public numbers from request events, so a correction flows through.
+  if (registry) scheduler.add({ name: 'refresh-registry', everyMs: 60 * 60_000, run: () => registry.refresh() });
+
   const purge = app.services?.purge;
   // Hourly: removes ended sessions, disconnected inboxes past their retention and accounts past the undo period. Counts are logged, nothing else.
   if (purge) scheduler.add(purgeTask(purge));

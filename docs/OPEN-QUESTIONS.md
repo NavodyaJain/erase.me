@@ -138,6 +138,17 @@ Version 1 is written as the PRD has it. These choices need the owner's sign-off,
 - **The DPDP line:** the limitations say the provisions on data principals' rights are not yet in force. That line has to change, as a new version, once they are.
 - **"honored":** added to the banned-word lint (F9-AC4), so it now fails the build anywhere in shipped code and copy.
 
+## Company stats (10.2), noted 2026-12-14
+
+The stats job and the two public endpoints are built. These choices need the owner's sign-off before any screen uses them.
+
+- **"Best":** the highest share of counted requests that got any company reply, then the fastest median reply, then the name.
+- **"Slowest":** the highest median days to the first company reply. A company that never replied sorts last here, since it has no reply time; it leads "never" instead.
+- **"Never replies":** the highest share of counted requests with no reply detected after 30 days.
+- **Rounding:** shares are whole percents of the counted requests, each rounded on its own, so they may not add up to exactly 100. The median reply time is shown in whole days.
+- **Below the thresholds:** a company record says only that there are not enough requests yet, with no counts, so no one can work a number out from it.
+- **Fictional development companies** are counted by the job but never published.
+
 ## Pre-publish check (PF.2), noted 2026-12-14
 
 `pnpm check:publish` reads every file under `docs/` before anything there is published (PF.3 to PF.5). It does not replace the owner's read of each page (PF.9): it reads text and image metadata, not the pictures themselves.

@@ -137,6 +137,12 @@ An owner can also download the log as a CSV file (`GET /v1/admin/audit/export`):
 
 `GET /v1/registry/methodology` is public (no session) and cached for 5 minutes. It returns the methodology in effect today: its version, thresholds, the evidence rule, the public labels, exclusions, limitations and the history of versions. It holds no company or request data. The text needs legal review before the registry is public (ROADMAP 10.5).
 
+`GET /v1/registry/leaderboard?sort=best|slowest|never` and `GET /v1/registry/companies/{slug}` are public and cached for 5 minutes too. They read only the stored counts (`registry_stats`), never a request.
+
+- The leaderboard lists only companies with enough counted requests and people (the methodology's thresholds). `excluded` totals the web-form and bounced requests left out across the registry.
+- A company record below the thresholds is `{ slug, name, enoughRequests: false }` with no number at all. Above them it carries `basedOn` (the sample size), `from` and `to`, `repliesInDays` and whole-percent `shares`; every answer share is reported by users.
+- An unknown slug, or a fictional development company, answers 404 `not_found`.
+
 Every other route answers `Cache-Control: no-store`; only the registry sets its own.
 
 ## Outcomes that are not errors

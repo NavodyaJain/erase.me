@@ -46,6 +46,10 @@ import {
   MetricsQueryParams,
   MetricsReport,
   RegistryMethodology,
+  RegistryCompany,
+  RegistryCompanyParams,
+  RegistryLeaderboard,
+  LeaderboardQuery,
   TotpEnrollment,
   TotpVerifyBody,
   UpdateAdminBody,
@@ -1020,6 +1024,60 @@ export const operations: OperationDoc[] = [
     auth: false,
     responses: {
       200: { description: 'The methodology', schema: RegistryMethodology, example: describeMethodology(METHODOLOGY_VERSIONS[0]!) },
+    },
+  },
+  {
+    operationId: 'getRegistryLeaderboard',
+    method: 'get',
+    path: '/v1/registry/leaderboard',
+    tag: 'Registry',
+    summary: 'Companies that meet the thresholds, with their numbers',
+    description:
+      'Read from the numbers the hourly refresh recomputes from request events. A company appears only with the methodology’s minimum counted requests from its minimum of different people (F9-AC1); every number comes with its sample size and dates (F9b-AC2). Answers are reported by users and count only with a reply from the company’s domain. Public, no session, cached for 5 minutes. Never per-request data (F9-AC2).',
+    auth: false,
+    query: LeaderboardQuery,
+    responses: {
+      200: {
+        description: 'The leaderboard',
+        schema: RegistryLeaderboard,
+        example: {
+          methodologyVersion: 1,
+          sort: 'best',
+          refreshedAt: T0,
+          companies: [
+            {
+              slug: 'sample-shop',
+              name: 'Sample Shop',
+              enoughRequests: true,
+              basedOn: 23,
+              from: '2025-11-21',
+              to: '2026-11-20',
+              repliesInDays: 6,
+              shares: { reportedErased: 35, reportedRefused: 9, reportedInfoRequested: 13, reportedLegalReason: 4, repliedNoAnswer: 22, noReply: 17 },
+            },
+          ],
+          excluded: { webForm: 4, bounced: 1 },
+        },
+      },
+    },
+  },
+  {
+    operationId: 'getRegistryCompany',
+    method: 'get',
+    path: '/v1/registry/companies/:slug',
+    tag: 'Registry',
+    summary: 'One company’s record',
+    description:
+      'The same numbers as the leaderboard for one company. Below the thresholds it answers `enoughRequests: false` and no number at all, not even a count. Public, no session, cached for 5 minutes.',
+    auth: false,
+    params: RegistryCompanyParams,
+    responses: {
+      200: {
+        description: 'The record',
+        schema: RegistryCompany,
+        example: { slug: 'sample-shop', name: 'Sample Shop', enoughRequests: false, methodologyVersion: 1 },
+      },
+      404: { description: 'No such company', problems: [prob('not_found', 'Not found', 'The registry has no company with this name.')] },
     },
   },
   // ----- admin (roadmap 3.1, 3.8) -----

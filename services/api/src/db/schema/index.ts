@@ -7,3 +7,4 @@ export * from './auth.js';
 export * from './idempotency.js';
 export * from './jobs.js';
 export * from './admin.js';
+export * from './registry.js';

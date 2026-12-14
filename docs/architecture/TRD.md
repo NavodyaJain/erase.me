@@ -167,7 +167,7 @@ Requests and tracker (F6, F7)
 - Exposure and Aadhaar map (F5): `GET /v1/exposure/summary`, `GET /v1/exposure/companies`, `PUT /v1/exposure/companies/{id}/status` (you-said, confirmed, company-confirmed; "likely" is computed). No field accepts a document number
 - Money (F4): `GET /v1/money/summary`, `GET /v1/money/subscriptions`
 - Overview (F3): `GET /v1/overview` (today the web app composes it from the lists)
-- Registry (F9): `GET /v1/registry/leaderboard?sort=best|slowest|never` (public, cached, 10-request rule), `GET /v1/registry/companies/{slug}`, `GET /v1/registry/methodology` (built, 10.1: public, cached 5 minutes, version 1), `POST /v1/registry/corrections`, `POST /v1/registry/companies/{slug}/claim`
+- Registry (F9): `GET /v1/registry/leaderboard?sort=best|slowest|never` (built, 10.2: public, cached 5 minutes, only companies that meet the thresholds), `GET /v1/registry/companies/{slug}` (built, 10.2: below the thresholds it says so and carries no number), `GET /v1/registry/methodology` (built, 10.1: public, cached 5 minutes, version 1), `POST /v1/registry/corrections`, `POST /v1/registry/companies/{slug}/claim`
 - Support (F12): `POST /v1/tickets`, `GET /v1/tickets`, `GET /v1/tickets/{id}`, `POST /v1/tickets/{id}/messages` ("Report a problem" creates a ticket)
 - Admin (F11), under `/v1/admin`, separate auth:
   - Built (ADR 0022): `GET auth/google/start`, `GET auth/google/callback`, `POST auth/totp/enroll`, `POST auth/totp/verify`, `POST auth/logout`, `GET me`, `GET audit`, `GET|POST admins`, `PATCH admins/{id}` (staff and roles; replaces `GET|PUT roles`)
@@ -248,9 +248,10 @@ aliases(...), alias_messages(...)                                             --
 tickets(id, user_id, topic, subject, status[open|waiting_user|solved], assignee_id, request_id NULL, created_at, solved_at)
 ticket_messages(id, ticket_id, author_type[user|admin], author_id, body, created_at)
 admin_users(id, email, role, totp_secret_ciphertext, active)
-registry_stats(company_id, methodology_version, window_start, window_end, total_requests, distinct_users,
-               in_progress_count, excluded_bounced, excluded_cancelled, replied_count, reported_erased_count,
-               info_requested_count, cited_retention_count, refused_count, median_reply_days, no_reply_count, refreshed_at)
+registry_stats(company_id, methodology_version, window_start, window_end, counted_requests, distinct_users,   -- built, 10.2
+               in_progress, excluded_web_form, excluded_bounced, excluded_test_send, no_reply, replied_no_answer,
+               reported_erased, reported_refused, reported_info_requested, reported_legal_reason,
+               median_reply_days, refreshed_at)                               -- one row per company and version; counts only
 company_statements(id, company_id, body, verified_email_domain, status[pending|published|removed], created_at, published_at)
 registry_corrections(id, company_id, reported_by_type, detail, status[open|accepted|rejected], resolution, created_at, resolved_at)
 -- registry_methodology is not a table: its versions live in code (modules/registry/methodology.ts), so a change is reviewed like code
@@ -262,8 +263,8 @@ Constraints and rules
 - A `requests.status` transition is validated in the service layer against the state machine (PRD F7) and recorded as an event.
 - (planned) Only a `verified` contact with a source URL and a verified date can be approved or sent to (ADR 0013); changing it voids the approval, as today.
 - Sending requires an approval whose draft hash equals the current draft's, for requests and follow-ups. Database triggers refuse an unapproved send as well as the service.
-- (planned) Registry views read `registry_stats` only. Public output requires the methodology's minimum requests and distinct users, rounded percentages, sample size and date range. Words like compliant/non-compliant/violating/illegal are forbidden in API fields and enums. A reported answer counts only if `request_replies` has a reply with `sender_match = 'company'` and `automatic = false` for that request (ADR 0011); "cited a legal record-keeping reason" is shown only for a company with 10 or more requests in total; web-form requests are not counted; outputs say "reported by users" and never "honored".
-- (planned) `refresh-registry` recomputes from events so corrections flow through, recording the methodology version.
+- Registry views read `registry_stats` only (built, 10.2). Public output requires the methodology's minimum requests and distinct users, rounded percentages, sample size and date range. Words like compliant/non-compliant/violating/illegal are forbidden in API fields and enums. A reported answer counts only if `request_replies` has a reply with `sender_match = 'company'` and `automatic = false` for that request (ADR 0011); "cited a legal record-keeping reason" is shown only for a company with 10 or more requests in total; web-form requests are not counted; outputs say "reported by users" and never "honored".
+- `refresh-registry` recomputes from events so corrections flow through, recording the methodology version (built, 10.2). A company whose requests have all left the window is set back to zero. Fictional development companies are never published.
 - Indexes: `(user_id)` on user-owned tables; `(status, due_at)` on `requests`; `(company_id)`; GIN on `companies.domains`.
 - Ownership is enforced in services and repositories. Row-level security **[ASSUMPTION, not built]** would add defence in depth.
 
@@ -285,7 +286,7 @@ Jobs run **inside the API process**. Scans use an in-process queue behind a `Job
 | `contact-discovery` **(planned)** | For every queued domain, rate limited | Fetch the company's own public privacy, grievance and rights pages, extract by rules, store `auto_found` with source URL and snippet for review (8.5) |
 | `contact-recheck` **(planned)** | Daily | Mark a contact due for a check at `CONTACT_CHECK_DUE_DAYS` (180) and `stale` at `CONTACT_STALE_DAYS` (365) after its verified date; `stale` blocks approval and sending |
 | `gmail-push` **(planned, roadmap 12.6)** | Gmail Pub/Sub notification | Trigger a header-only reply check for the thread; polling stays as the fallback |
-| `refresh-registry` **(planned)** | Hourly | Recompute `registry_stats` |
+| `refresh-registry` | Hourly | Recompute `registry_stats` from request events and replies under the methodology in effect, for requests first sent in the last 12 months. Ids, times and codes only are read, and only counts are stored |
 
 A user whose account is pending deletion is skipped by every task except `purge`. Tasks are idempotent; a failed run is logged by error type and tried again at the next interval. Retries with backoff, a dead-letter queue and job metrics come with BullMQ **(planned)**.
 

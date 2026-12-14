@@ -5253,6 +5253,229 @@
         ]
       }
     },
+    "/v1/registry/companies/{slug}": {
+      "get": {
+        "operationId": "getRegistryCompany",
+        "tags": [
+          "Registry"
+        ],
+        "summary": "One company’s record",
+        "description": "The same numbers as the leaderboard for one company. Below the thresholds it answers `enoughRequests: false` and no number at all, not even a count. Public, no session, cached for 5 minutes.",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryCompany"
+                },
+                "example": {
+                  "slug": "sample-shop",
+                  "name": "Sample Shop",
+                  "enoughRequests": false,
+                  "methodologyVersion": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "404": {
+            "description": "No such company",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "type": "urn:erase:problem:not_found",
+                      "title": "Not found",
+                      "status": 404,
+                      "code": "not_found",
+                      "detail": "The registry has no company with this name.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/registry/leaderboard": {
+      "get": {
+        "operationId": "getRegistryLeaderboard",
+        "tags": [
+          "Registry"
+        ],
+        "summary": "Companies that meet the thresholds, with their numbers",
+        "description": "Read from the numbers the hourly refresh recomputes from request events. A company appears only with the methodology’s minimum counted requests from its minimum of different people (F9-AC1); every number comes with its sample size and dates (F9b-AC2). Answers are reported by users and count only with a reply from the company’s domain. Public, no session, cached for 5 minutes. Never per-request data (F9-AC2).",
+        "parameters": [
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "`best`: the largest share with a reply, then the fastest. `slowest`: the longest median time to a reply. `never`: the largest share with no reply detected",
+            "schema": {
+              "default": "best",
+              "type": "string",
+              "enum": [
+                "best",
+                "slowest",
+                "never"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The leaderboard",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryLeaderboard"
+                },
+                "example": {
+                  "methodologyVersion": 1,
+                  "sort": "best",
+                  "refreshedAt": "2026-11-20T09:30:00.000Z",
+                  "companies": [
+                    {
+                      "slug": "sample-shop",
+                      "name": "Sample Shop",
+                      "enoughRequests": true,
+                      "basedOn": 23,
+                      "from": "2025-11-21",
+                      "to": "2026-11-20",
+                      "repliesInDays": 6,
+                      "shares": {
+                        "reportedErased": 35,
+                        "reportedRefused": 9,
+                        "reportedInfoRequested": 13,
+                        "reportedLegalReason": 4,
+                        "repliedNoAnswer": 22,
+                        "noReply": 17
+                      }
+                    }
+                  ],
+                  "excluded": {
+                    "webForm": 4,
+                    "bounced": 1
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          }
+        },
+        "security": []
+      }
+    },
     "/v1/registry/methodology": {
       "get": {
         "operationId": "getRegistryMethodology",
@@ -12824,6 +13047,304 @@
           "errors"
         ],
         "additionalProperties": {}
+      },
+      "RegistryCompany": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "enoughRequests": {
+                "type": "boolean",
+                "const": true
+              },
+              "basedOn": {
+                "type": "integer",
+                "description": "Counted requests behind every number here"
+              },
+              "from": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "First day requests were sent on"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "description": "Last day, inclusive"
+              },
+              "repliesInDays": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Median days from sending to the first reply from the company’s domain. Null when none replied"
+              },
+              "shares": {
+                "type": "object",
+                "properties": {
+                  "reportedErased": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Whole percent of `basedOn`"
+                  },
+                  "reportedRefused": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Whole percent of `basedOn`"
+                  },
+                  "reportedInfoRequested": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Whole percent of `basedOn`"
+                  },
+                  "reportedLegalReason": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Whole percent of `basedOn`"
+                  },
+                  "repliedNoAnswer": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Whole percent of `basedOn`"
+                  },
+                  "noReply": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "description": "Whole percent of `basedOn`"
+                  }
+                },
+                "required": [
+                  "reportedErased",
+                  "reportedRefused",
+                  "reportedInfoRequested",
+                  "reportedLegalReason",
+                  "repliedNoAnswer",
+                  "noReply"
+                ],
+                "additionalProperties": false,
+                "description": "Answers are reported by users and count only with a reply from the company’s domain (ADR 0011). Labels are in the methodology"
+              },
+              "methodologyVersion": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "slug",
+              "name",
+              "enoughRequests",
+              "basedOn",
+              "from",
+              "to",
+              "repliesInDays",
+              "shares",
+              "methodologyVersion"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "enoughRequests": {
+                "type": "boolean",
+                "const": false,
+                "description": "Not enough requests yet: below the methodology’s thresholds, so no number at all"
+              },
+              "methodologyVersion": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "slug",
+              "name",
+              "enoughRequests",
+              "methodologyVersion"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "description": "One company’s record. Requests sent through Erase.me only; not a legal finding or a compliance rating."
+      },
+      "RegistryLeaderboard": {
+        "type": "object",
+        "properties": {
+          "methodologyVersion": {
+            "type": "integer"
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "best",
+              "slowest",
+              "never"
+            ]
+          },
+          "refreshedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "UTC timestamp, ISO 8601"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the numbers were last recomputed. Null before the first run"
+          },
+          "companies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "enoughRequests": {
+                  "type": "boolean",
+                  "const": true
+                },
+                "basedOn": {
+                  "type": "integer",
+                  "description": "Counted requests behind every number here"
+                },
+                "from": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "description": "First day requests were sent on"
+                },
+                "to": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "description": "Last day, inclusive"
+                },
+                "repliesInDays": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Median days from sending to the first reply from the company’s domain. Null when none replied"
+                },
+                "shares": {
+                  "type": "object",
+                  "properties": {
+                    "reportedErased": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "Whole percent of `basedOn`"
+                    },
+                    "reportedRefused": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "Whole percent of `basedOn`"
+                    },
+                    "reportedInfoRequested": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "Whole percent of `basedOn`"
+                    },
+                    "reportedLegalReason": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "Whole percent of `basedOn`"
+                    },
+                    "repliedNoAnswer": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "Whole percent of `basedOn`"
+                    },
+                    "noReply": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "description": "Whole percent of `basedOn`"
+                    }
+                  },
+                  "required": [
+                    "reportedErased",
+                    "reportedRefused",
+                    "reportedInfoRequested",
+                    "reportedLegalReason",
+                    "repliedNoAnswer",
+                    "noReply"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Answers are reported by users and count only with a reply from the company’s domain (ADR 0011). Labels are in the methodology"
+                }
+              },
+              "required": [
+                "slug",
+                "name",
+                "enoughRequests",
+                "basedOn",
+                "from",
+                "to",
+                "repliesInDays",
+                "shares"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Only companies that meet the methodology’s thresholds"
+          },
+          "excluded": {
+            "type": "object",
+            "properties": {
+              "webForm": {
+                "type": "integer"
+              },
+              "bounced": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "webForm",
+              "bounced"
+            ],
+            "additionalProperties": false,
+            "description": "Requests counted in no rate, across the registry: sent through a web form, or to an address that bounced"
+          }
+        },
+        "required": [
+          "methodologyVersion",
+          "sort",
+          "refreshedAt",
+          "companies",
+          "excluded"
+        ],
+        "additionalProperties": false,
+        "description": "How companies respond to deletion requests sent through Erase.me. Counts only, never a person or a request."
       },
       "RegistryMethodology": {
         "type": "object",

@@ -5,6 +5,7 @@ import { problemSchemaFor, spec, validateAgainst, type Json } from '../../test/c
 import { createTestDb, type TestDb } from '../../test/db-helper.js';
 import { ALL_TEST_ACCOUNTS, authed, buildHarness, connectInbox, signIn, type Harness } from '../../test/harness.js';
 import { ADMIN_COOKIE, addAdmin, adminGoogleStep, adminHeaders, adminMe, adminSignIn } from '../../test/admin.js';
+import { newId } from '../common/ids.js';
 import { FakeGmailSender, SenderOutcomeUnknownError, SenderRejectedError, type RequestSender } from '../modules/requests/sender.js';
 
 /**
@@ -510,6 +511,38 @@ describe('responses match the document', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('public, max-age=300');
     expect(res.json()).toMatchObject({ version: 1, thresholds: { minRequests: 10, minDistinctUsers: 5 } });
+  });
+
+  it('the registry leaderboard and company records are public and match the document', async () => {
+    const listed = 'contract-listed-shop';
+    const ids: Record<string, string> = {};
+    for (const [slug, name] of [[listed, 'Contract Listed Shop'], ['contract-small-shop', 'Contract Small Shop']] as const) {
+      ids[slug] = newId('company');
+      await t.owner.query(`INSERT INTO companies (id, slug, name, category, is_fictional) VALUES ($1, $2, $3, 'ecommerce', false)`, [ids[slug], slug, name]);
+    }
+    await t.owner.query(
+      `INSERT INTO registry_stats (company_id, methodology_version, window_start, window_end, counted_requests, distinct_users,
+                                   in_progress, excluded_web_form, excluded_bounced, excluded_test_send, no_reply, replied_no_answer,
+                                   reported_erased, reported_refused, reported_info_requested, reported_legal_reason, median_reply_days, refreshed_at)
+       VALUES ($1, 1, '2025-11-23', '2026-11-22', 12, 6, 0, 0, 0, 0, 3, 0, 6, 3, 0, 0, 4.5, now()),
+              ($2, 1, '2025-11-23', '2026-11-22', 4, 3, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, NULL, now())`,
+      [ids[listed], ids['contract-small-shop']],
+    );
+
+    const board = (await checked('GET', '/v1/registry/leaderboard?sort=slowest', {})).res;
+    expect(board.statusCode).toBe(200);
+    expect(board.headers['cache-control']).toBe('public, max-age=300');
+    expect(board.json()).toMatchObject({ sort: 'slowest', companies: [{ slug: listed, basedOn: 12, repliesInDays: 5 }] });
+    expect((await checked('GET', '/v1/registry/leaderboard?sort=worst', {})).code).toBe('validation_failed');
+
+    expect((await checked('GET', `/v1/registry/companies/${listed}`, {})).res.json()).toMatchObject({ enoughRequests: true, shares: { reportedErased: 50 } });
+    expect((await checked('GET', '/v1/registry/companies/contract-small-shop', {})).res.json()).toEqual({
+      slug: 'contract-small-shop',
+      name: 'Contract Small Shop',
+      enoughRequests: false,
+      methodologyVersion: 1,
+    });
+    expect((await checked('GET', '/v1/registry/companies/no-such-shop', {})).code).toBe('not_found');
   });
 
   it('inbox limit', async () => {
