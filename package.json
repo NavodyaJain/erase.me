@@ -8,9 +8,10 @@
     "build": "turbo run build",
     "lint": "turbo run lint && pnpm lint:words",
     "lint:words": "node scripts/lint-banned-words.mjs",
+    "check:publish": "node scripts/prepublish-check.mjs",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test && pnpm test:scripts",
-    "test:scripts": "node --test scripts/lint-banned-words.test.mjs"
+    "test:scripts": "node --test scripts/lint-banned-words.test.mjs scripts/prepublish-check.test.mjs"
   },
   "devDependencies": { "turbo": "^2.0.0" }
 }
