@@ -855,6 +855,254 @@
         ]
       }
     },
+    "/v1/admin/audit/export": {
+      "get": {
+        "operationId": "exportAuditLog",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Download the audit log as CSV (owner)",
+        "description": "The entries for a range of days, oldest first, as one CSV file with a header row. The range is in UTC days, 30 days up to today unless `from` and `to` say otherwise, and at most 366 days. Filters are the same as the list. The export is itself recorded (`admin.audit.exported`, with the range) before any entry is read. A cell a spreadsheet would read as a formula starts with an apostrophe.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "First day to include (UTC). Defaults to 29 days before `to`, so the export covers 30 days",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Last day to include (UTC). Defaults to today",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          {
+            "name": "actorType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "user",
+                "system",
+                "admin"
+              ]
+            }
+          },
+          {
+            "name": "actorId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "targetType",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "targetId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The CSV file, as an attachment named `erase-me-audit-<from>-to-<to>.csv`",
+            "headers": {
+              "Content-Disposition": {
+                "description": "`attachment` with the file name",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "id,at,actorType,actorId,role,action,targetType,targetId,reason,ip,requestId\r\naud_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA,2026-11-20T09:30:00.000Z,admin,adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA,owner,admin.audit.exported,,,2026-11-15 to 2026-12-14,203.0.113.7,00000000-0000-4000-8000-000000000000\r\n"
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "second_factor_required": {
+                    "summary": "Enter your code first",
+                    "value": {
+                      "type": "urn:erase:problem:second_factor_required",
+                      "title": "Enter your code first",
+                      "status": 403,
+                      "code": "second_factor_required",
+                      "detail": "Enter the code from your authenticator app to finish signing in.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "More entries than one export holds",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "export_too_large": {
+                    "summary": "Too many entries for one export",
+                    "value": {
+                      "type": "urn:erase:problem:export_too_large",
+                      "title": "Too many entries for one export",
+                      "status": 422,
+                      "code": "export_too_large",
+                      "detail": "One export holds at most 50,000 entries. Choose fewer days or add a filter.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ]
+      }
+    },
     "/v1/admin/auth/google/callback": {
       "get": {
         "operationId": "finishAdminGoogleAuth",
@@ -11867,7 +12115,8 @@
               "totp_not_enrolled",
               "admin_exists",
               "cannot_change_self",
-              "admin_not_configured"
+              "admin_not_configured",
+              "export_too_large"
             ],
             "description": "A stable machine-readable code. Branch on this, not on `title` or `detail`."
           },

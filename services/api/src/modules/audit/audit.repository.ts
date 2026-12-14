@@ -1,4 +1,4 @@
-import { and, desc, eq, lt, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, type SQL } from 'drizzle-orm';
 import { newId } from '../../common/ids.js';
 import type { Db } from '../../db/client.js';
 import { auditLog } from '../../db/schema/index.js';
@@ -41,6 +41,10 @@ export interface AuditQuery {
   action?: string;
   targetType?: string;
   targetId?: string;
+  /** Only entries at or after this time. */
+  from?: Date;
+  /** Only entries before this time. */
+  to?: Date;
 }
 
 /** Append-only. Holds ids and action names, never personal content. */
@@ -70,6 +74,8 @@ export function createAuditRepository(db: Db) {
       if (q.action) where.push(eq(auditLog.action, q.action));
       if (q.targetType) where.push(eq(auditLog.targetType, q.targetType));
       if (q.targetId) where.push(eq(auditLog.targetId, q.targetId));
+      if (q.from) where.push(gte(auditLog.at, q.from));
+      if (q.to) where.push(lt(auditLog.at, q.to));
       const rows = await db
         .select()
         .from(auditLog)

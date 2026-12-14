@@ -92,7 +92,7 @@ Sources of truth: `docs/product/PRD.md`, `docs/architecture/TRD.md`, `docs/desig
 | F10 | Landing page with demo, leaderboard, privacy, FAQ | landing-page | `web/app/page.tsx` is sign-in only | Not built | Board also says "leaked", "holds your data", "Read-only" | Not built yet; board out of date | L |
 | F10 AC | Accessibility 95+; works without animation | landing-page | none | Not built | - | Not built yet | S |
 | F11 | Admin: overview, requests, tickets, companies, users, lookup, audit; SSO, 2FA, roles, masking | 8 admin boards | `apps/admin` is a README only | Not built | - | Not built yet | L |
-| F11 audit | Every view and change logged; append-only; exportable | admin-audit-log | `api/audit/audit.repository.ts` | Partly | Changes by people and jobs are written, append-only. Views are not logged; no screen or export | Not built yet | M |
+| F11 audit | Every view and change logged; append-only; exportable | admin-audit-log | `api/audit/audit.repository.ts` | Partly | Changes by people and jobs are written, append-only. Admin views are logged (3.1) and the log exports as CSV (3.7, back end); no screen yet | Not built yet | M |
 | F12 | Help home, article, guides, raise and follow tickets | 5 support boards | `apps/support` is a README only | Not built | - | Not built yet | L |
 | F12 AC | Ticket visible only to author and authorised roles | support-my-tickets | none | Not built | - | Not built yet | M |
 | F13 | Product site: home, roadmap, research, case study, build log | 5 product boards | `apps/product` has empty content folders | Not built | Gate of Phase 3 is "results published" here | Not built yet | L |

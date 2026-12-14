@@ -6,12 +6,14 @@ import { ADMIN_ORIGIN, authed, buildHarness, signIn, type Harness } from '../../
 import { createAdminRepository } from './admin.repository.js';
 import { runAdminCommand } from './admin-commands.js';
 import { createAuditRepository } from '../audit/audit.repository.js';
+import { newId } from '../../common/ids.js';
 
 /** Admin sign-in with a second factor, roles and the audit log (roadmap 3.1), and the IP allowlist in the API (3.8). */
 
 let t: TestDb;
 let h: Harness;
 let n = 0;
+const HEADER = 'id,at,actorType,actorId,role,action,targetType,targetId,reason,ip,requestId';
 const who = (label: string) => ({ email: `${label}-${++n}@example.com`, sub: `g-admin-${label}-${n}`, name: `Staff ${label}` });
 const audit = async (action: string) =>
   (await t.owner.query<{ actor_id: string | null; role: string | null; ip: string | null; target_id: string | null; reason: string | null }>(
@@ -236,6 +238,73 @@ describe('the audit log', () => {
     const filtered = await h.app.inject({ method: 'GET', url: `/v1/admin/audit?action=admin.sign_in&actorId=${o.adminId}`, headers: { cookie: o.cookie } });
     expect(filtered.json<{ entries: Array<{ action: string }> }>().entries.map((e) => e.action)).toEqual(['admin.sign_in']);
     expect((await h.app.inject({ method: 'GET', url: '/v1/admin/audit?limit=500', headers: { cookie: o.cookie } })).json()).toMatchObject({ code: 'validation_failed' });
+  });
+
+  it('exports a range of days as CSV, oldest first, after recording the export', async () => {
+    const owner = who('exporter');
+    await addAdmin(t.owner, owner.email);
+    const o = await adminSignIn(h, owner);
+    // A row whose values a spreadsheet would read as a formula, with a comma and quotes.
+    await t.owner.query(
+      "INSERT INTO audit_log (id, actor_type, action, target_type, target_id, reason) VALUES ($1, 'system', 'export.test.formula', 'user', $2, $3)",
+      [newId('audit'), '=HYPERLINK("x")', 'one, "two"'],
+    );
+    // Entries carry the database's time, so the range is around the real day, not the test clock.
+    const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+    const range = `from=${day(-1)}&to=${day(1)}`;
+
+    const res = await h.app.inject({ method: 'GET', url: `/v1/admin/audit/export?${range}`, headers: { cookie: o.cookie } });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toBe('text/csv; charset=utf-8');
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['content-disposition']).toBe(`attachment; filename="erase-me-audit-${day(-1)}-to-${day(1)}.csv"`);
+    const lines = res.body.split('\r\n');
+    expect(lines[0]).toBe(HEADER);
+    expect(lines.at(-1)).toBe('');
+    const ids = lines.slice(1, -1).map((l) => l.split(',')[0] as string);
+    expect(ids.length).toBeGreaterThan(3);
+    expect([...ids].sort()).toEqual(ids); // oldest first
+    expect(lines.find((l) => l.includes('export.test.formula'))).toContain(`,user,"'=HYPERLINK(""x"")","one, ""two""",,`);
+    expect(lines.at(-2)).toContain(`,admin,${o.adminId},owner,admin.audit.exported,,,${day(-1)} to ${day(1)},127.0.0.1,`);
+    expect((await audit('admin.audit.exported')).at(-1)).toMatchObject({ actor_id: o.adminId, role: 'owner', reason: `${day(-1)} to ${day(1)}` });
+
+    const filtered = await h.app.inject({ method: 'GET', url: `/v1/admin/audit/export?${range}&action=admin.sign_in&actorId=${o.adminId}`, headers: { cookie: o.cookie } });
+    expect(filtered.body.split('\r\n').slice(1, -1)).toHaveLength(1);
+    const old = await h.app.inject({ method: 'GET', url: '/v1/admin/audit/export?from=2020-01-01&to=2020-01-31', headers: { cookie: o.cookie } });
+    expect(old.body).toBe(`${HEADER}\r\n`);
+
+    // With no range, the 30 days up to today (by the server's clock).
+    const today = h.clock.now.toISOString().slice(0, 10);
+    const from = new Date(Date.parse(today) - 29 * 86_400_000).toISOString().slice(0, 10);
+    const plain = await h.app.inject({ method: 'GET', url: '/v1/admin/audit/export', headers: { cookie: o.cookie } });
+    expect(plain.headers['content-disposition']).toBe(`attachment; filename="erase-me-audit-${from}-to-${today}.csv"`);
+  });
+
+  it('refuses a range longer than 366 days, a range that runs backwards, other roles, and an export too large for one file', async () => {
+    const owner = who('exporter2');
+    await addAdmin(t.owner, owner.email);
+    const o = await adminSignIn(h, owner);
+    const get = (url: string, cookie = o.cookie) => h.app.inject({ method: 'GET', url, headers: { cookie } });
+    expect((await get('/v1/admin/audit/export?from=2024-01-01&to=2025-01-01')).json()).toMatchObject({ code: 'validation_failed', errors: [{ path: 'from' }] });
+    expect((await get('/v1/admin/audit/export?from=2025-01-01&to=2025-12-31')).statusCode).toBe(200); // 366 days in all
+    expect((await get('/v1/admin/audit/export?from=2026-03-01&to=2026-02-01')).json()).toMatchObject({ code: 'validation_failed' });
+    expect((await get('/v1/admin/audit/export?from=2020-01-01')).json()).toMatchObject({ code: 'validation_failed' }); // `to` is today
+    expect((await get('/v1/admin/audit/export?limit=5')).json()).toMatchObject({ code: 'validation_failed' });
+
+    const support = who('export-support');
+    await addAdmin(t.owner, support.email, 'support');
+    const s = await adminSignIn(h, support);
+    expect((await get('/v1/admin/audit/export', s.cookie)).json()).toMatchObject({ code: 'forbidden' });
+
+    const small = await buildHarness(t, { auditExportMaxRows: 3 });
+    try {
+      const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+      const big = await small.app.inject({ method: 'GET', url: `/v1/admin/audit/export?from=${day(-1)}&to=${day(1)}`, headers: { cookie: o.cookie } });
+      expect(big.json()).toMatchObject({ code: 'export_too_large', status: 422 });
+      expect(big.json<{ detail: string }>().detail).toContain('at most 3 entries');
+    } finally {
+      await small.app.close();
+    }
   });
 
   it('never holds a staff member’s address or a code', async () => {

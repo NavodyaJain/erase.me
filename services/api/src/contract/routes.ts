@@ -40,6 +40,7 @@ import {
   AdminResponse,
   AdminSignedIn,
   AuditPage,
+  AuditExportParams,
   AuditQueryParams,
   TotpEnrollment,
   TotpVerifyBody,
@@ -67,6 +68,8 @@ export interface ResponseDoc {
   example?: unknown;
   /** A browser redirect: documents the `Location` and `Set-Cookie` headers. */
   redirect?: boolean;
+  /** A file download as `text/csv`: its example text. Documents the `Content-Disposition` header. */
+  csv?: string;
   problems?: ProblemDoc[];
 }
 
@@ -1117,6 +1120,28 @@ export const operations: OperationDoc[] = [
           entries: [{ id: exId('audit'), at: T0, actorType: 'admin', actorId: exId('adminUser'), role: 'owner', action: 'admin.audit.viewed', targetType: null, targetId: null, reason: null, ip: '203.0.113.7', requestId: '00000000-0000-4000-8000-000000000000' }],
           nextBefore: null,
         },
+      },
+    },
+  },
+  {
+    operationId: 'exportAuditLog',
+    method: 'get',
+    path: '/v1/admin/audit/export',
+    tag: 'Admin',
+    summary: 'Download the audit log as CSV (owner)',
+    description:
+      'The entries for a range of days, oldest first, as one CSV file with a header row. The range is in UTC days, 30 days up to today unless `from` and `to` say otherwise, and at most 366 days. Filters are the same as the list. The export is itself recorded (`admin.audit.exported`, with the range) before any entry is read. A cell a spreadsheet would read as a formula starts with an apostrophe.',
+    auth: false,
+    admin: 'owner',
+    query: AuditExportParams,
+    responses: {
+      200: {
+        description: 'The CSV file, as an attachment named `erase-me-audit-<from>-to-<to>.csv`',
+        csv: `id,at,actorType,actorId,role,action,targetType,targetId,reason,ip,requestId\r\n${exId('audit')},${T0},admin,${exId('adminUser')},owner,admin.audit.exported,,,2026-11-15 to 2026-12-14,203.0.113.7,00000000-0000-4000-8000-000000000000\r\n`,
+      },
+      422: {
+        description: 'More entries than one export holds',
+        problems: [{ code: 'export_too_large', title: 'Too many entries for one export', detail: 'One export holds at most 50,000 entries. Choose fewer days or add a filter.' }],
       },
     },
   },

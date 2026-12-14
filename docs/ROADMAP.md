@@ -223,7 +223,7 @@ performance, audit export.
 | 3.4 | Content CMS: templates and legal wording **[board]** | ADR 0008 | 3.1 | To do |
 | 3.5 | Requests, overview, operations **[board]** | F11 | 3.1 | To do |
 | 3.6 | Performance (first version; measures arrive in stage 11) **[board]** | F11 | 3.5 | To do |
-| 3.7 | Audit log export **[board]** | F11 | 3.1 | To do |
+| 3.7 | Audit log export **[board]**. **Partly:** the back end is built (`GET /v1/admin/audit/export`, owner only, CSV); the Export log button waits for the admin audit board | F11 | 3.1 | Partly |
 | 3.8 | Admin IP allowlist, at the edge and in the API. **Partly:** the API part is built (`ADMIN_IP_ALLOWLIST`, `TRUST_PROXY_HOPS`, ADR 0022); the edge part is in 2A.5 | F11, TRD 8.1 | 3.1 | Partly |
 
 ## Stage 3A: contacts intelligence

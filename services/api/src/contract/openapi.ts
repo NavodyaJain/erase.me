@@ -112,6 +112,13 @@ function response(status: number, r: ResponseDoc): Json {
       },
     };
   }
+  if (r.csv !== undefined) {
+    return {
+      description: r.description,
+      headers: { 'Content-Disposition': { description: '`attachment` with the file name', schema: { type: 'string' } } },
+      content: { 'text/csv': { schema: { type: 'string' }, example: r.csv } },
+    };
+  }
   if (!r.schema) return { description: r.description };
   return {
     description: r.description,

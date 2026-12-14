@@ -123,8 +123,11 @@ For the staff console only, served to `ADMIN_WEB_ORIGIN` and never to the user w
 | `admin_exists` | 409 | That address is already on the staff list. |
 | `cannot_change_self` | 409 | Nobody changes their own role, status or authenticator. Ask another owner. |
 | `admin_not_configured` | 503 | `ADMIN_WEB_ORIGIN` or Google sign-in is not set up on this server. |
+| `export_too_large` | 422 | The audit log export would hold more than 50,000 entries. Choose fewer days or add a filter. |
 
 Only an `owner` can read the audit log (`GET /v1/admin/audit`) and manage staff (`/v1/admin/admins`). Reading either is itself written to the audit log before the answer is sent.
+
+An owner can also download the log as a CSV file (`GET /v1/admin/audit/export`): the entries for a range of UTC days, oldest first, with the same filters as the list. Without `from` and `to` it covers the 30 days up to today, and it covers at most 366 days. A value a spreadsheet would read as a formula starts with an apostrophe. The export is recorded as `admin.audit.exported`, with its range, before any entry is read.
 
 ## Outcomes that are not errors
 
