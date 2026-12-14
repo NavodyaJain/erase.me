@@ -63,7 +63,7 @@ sign-in, no tracking. **It does not depend on admin, support or the app's stagin
 | # | Item | Needs | Status |
 | --- | --- | --- | --- |
 | PF.1 | Static site: home, navigation, "sample data" labels, its own static hosting **[board]**. Does not wait for D.1 | - | To do |
-| PF.2 | Pre-publish check of every document and image: no personal data, secrets, real company contacts or local paths. **Partly:** `pnpm check:publish` (`scripts/prepublish-check.mjs`) scans `docs/` for email addresses outside example domains, phone and identity numbers, secrets, local paths, and image metadata. It finds 31 sample Gmail addresses in the board sources, which wait for the owner's decision (`OPEN-QUESTIONS.md`); it is not in CI until they are fixed | - | Partly |
+| PF.2 | Pre-publish check of every document and image: no personal data, secrets, real company contacts or local paths. **Partly:** `pnpm check:publish` (`scripts/prepublish-check.mjs`) scans `docs/` for email addresses outside example domains, phone and identity numbers, secrets, local paths, and image metadata. It runs in CI. The board sources' sample addresses are example.com addresses since 2026-12-14; the 8 screenshots that show them still show the old gmail.com addresses until they are taken again | - | Partly |
 | PF.3 | Publish what exists: PRD, TRD, ADRs | PF.1, PF.2 | To do |
 | PF.4 | Publish the roadmap and the traceability audit | PF.1, PF.2 | To do |
 | PF.5 | Fix the board wording first (`design/BOARD-UPDATES.md`, P1), **then** publish the boards (`design/BOARDS.md`) | PF.1, PF.2 | To do |

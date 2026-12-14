@@ -33,6 +33,7 @@ jobs:
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint        # eslint plus the banned-word lint
+      - run: pnpm check:publish   # pre-publish check of docs/ (PF.2): personal data, secrets, local paths
       - run: pnpm typecheck
       - run: pnpm --filter @erase/api openapi:check   # fails if services/api/openapi/openapi.json is out of date
       # One package's tests at a time. Vitest gives a test worker 60 seconds to start, and four test runners starting
