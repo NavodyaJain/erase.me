@@ -8590,6 +8590,7 @@
                       "confirmed_erased",
                       "refused",
                       "needs_more_info",
+                      "legal_reason_cited",
                       "no_answer_yet"
                     ],
                     "description": "What the company answered, as the person reports it. `no_answer_yet` takes it back."
@@ -10764,6 +10765,7 @@
                       "replied_deleted",
                       "replied_info_requested",
                       "replied_refused",
+                      "replied_legal_reason",
                       "no_reply",
                       "closed",
                       "bounced"
@@ -11537,6 +11539,7 @@
               "replied_deleted",
               "replied_info_requested",
               "replied_refused",
+              "replied_legal_reason",
               "no_reply",
               "closed",
               "bounced"
@@ -11586,6 +11589,7 @@
                   "confirmed_erased",
                   "refused",
                   "needs_more_info",
+                  "legal_reason_cited",
                   "no_answer_yet"
                 ]
               },
@@ -11718,6 +11722,7 @@
                   "replied_deleted",
                   "replied_info_requested",
                   "replied_refused",
+                  "replied_legal_reason",
                   "no_reply",
                   "closed",
                   "bounced"
@@ -12127,6 +12132,7 @@
                       "confirmed_erased",
                       "refused",
                       "needs_more_info",
+                      "legal_reason_cited",
                       "no_answer_yet"
                     ]
                   },

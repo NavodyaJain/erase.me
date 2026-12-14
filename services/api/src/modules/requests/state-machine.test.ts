@@ -25,16 +25,16 @@ describe('state machine', () => {
   });
 
   it('after sending: a reply may be received, an outcome set (also with no reply seen), or the request found unanswered or bounced', () => {
-    for (const to of ['reply_received', 'replied_deleted', 'replied_info_requested', 'replied_refused', 'no_reply', 'bounced'] as RequestStatus[]) {
+    for (const to of ['reply_received', 'replied_deleted', 'replied_info_requested', 'replied_refused', 'replied_legal_reason', 'no_reply', 'bounced'] as RequestStatus[]) {
       expect(canTransition('sent', to), `sent -> ${to}`).toBe(true);
     }
-    for (const from of ['replied_deleted', 'replied_info_requested', 'replied_refused', 'no_reply'] as RequestStatus[]) {
+    for (const from of ['replied_deleted', 'replied_info_requested', 'replied_refused', 'replied_legal_reason', 'no_reply'] as RequestStatus[]) {
       expect(canTransition(from, 'closed'), `${from} -> closed`).toBe(true);
     }
   });
 
   it('lets the person set, change and take back an outcome, but a status is never the same as the one it leaves', () => {
-    const tracking: RequestStatus[] = ['sent', 'reply_received', 'no_reply', 'replied_deleted', 'replied_info_requested', 'replied_refused'];
+    const tracking: RequestStatus[] = ['sent', 'reply_received', 'no_reply', 'replied_deleted', 'replied_info_requested', 'replied_refused', 'replied_legal_reason'];
     for (const from of tracking) {
       for (const to of tracking) {
         expect(canTransition(from, to), `${from} -> ${to}`).toBe(from !== to);
@@ -48,10 +48,10 @@ describe('state machine', () => {
   });
 
   it('never moves a request back before sending, and never into bounced except from sent or no_reply', () => {
-    for (const from of ['reply_received', 'no_reply', 'replied_deleted', 'replied_info_requested', 'replied_refused'] as RequestStatus[]) {
+    for (const from of ['reply_received', 'no_reply', 'replied_deleted', 'replied_info_requested', 'replied_refused', 'replied_legal_reason'] as RequestStatus[]) {
       for (const to of ['drafted', 'approved'] as RequestStatus[]) expect(canTransition(from, to), `${from} -> ${to}`).toBe(false);
     }
-    for (const from of ['reply_received', 'replied_deleted', 'replied_info_requested', 'replied_refused', 'drafted', 'approved'] as RequestStatus[]) {
+    for (const from of ['reply_received', 'replied_deleted', 'replied_info_requested', 'replied_refused', 'replied_legal_reason', 'drafted', 'approved'] as RequestStatus[]) {
       expect(canTransition(from, 'bounced'), `${from} -> bounced`).toBe(false);
     }
     // A follow-up goes to the same contact as the first message, so a request still waiting (sent or no_reply) can bounce.

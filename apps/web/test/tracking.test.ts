@@ -48,8 +48,16 @@ describe('summary and filters', () => {
     expect(needsYou(item('sent', { followup: { state: 'not_due', canCreate: false } }))).toBe(false);
   });
 
+  it('counts a reported legal record-keeping reason as an answer, never as erased or waiting', () => {
+    const withLegal = [...list, item('replied_legal_reason')];
+    expect(summarise(withLegal)).toEqual({ sent: 8, replied: 4, waiting: 2, reportedErased: 1 });
+    expect(matches(item('replied_legal_reason'), 'erased')).toBe(false);
+    expect(matches(item('replied_legal_reason'), 'waiting')).toBe(false);
+    expect(needsYou(item('replied_legal_reason'))).toBe(false);
+  });
+
   it('offers Close only where the API accepts it', () => {
-    expect((['drafted', 'approved', 'no_reply', 'replied_deleted', 'replied_refused', 'replied_info_requested'] as const).every(canClose)).toBe(true);
+    expect((['drafted', 'approved', 'no_reply', 'replied_deleted', 'replied_refused', 'replied_info_requested', 'replied_legal_reason'] as const).every(canClose)).toBe(true);
     expect((['sent', 'reply_received', 'closed', 'bounced'] as const).some(canClose)).toBe(false);
   });
 });

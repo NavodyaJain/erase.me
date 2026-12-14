@@ -41,8 +41,12 @@ export function RepliesPanel({ view }: { view: RequestView }) {
   );
 }
 
+/**
+ * The answers offered here. "Company cited a legal record-keeping reason" (ROADMAP 2.3) is accepted by the API and shown
+ * when set, but it is offered as a choice only once its board is approved (ADR 0014).
+ */
 const CHOICES = ['confirmed_erased', 'refused', 'needs_more_info', 'no_answer_yet'] as const;
-type Choice = (typeof CHOICES)[number];
+type Choice = NonNullable<RequestView['outcome']>['value'];
 
 /** The person's own report of the answer. Always labelled "Reported by you". */
 export function OutcomePanel({ id, view }: { id: string; view: RequestView }) {

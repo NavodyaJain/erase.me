@@ -155,7 +155,7 @@ Requests and tracker (F6, F7)
 - `PUT /v1/inboxes/{id}/auto-resync`, `POST /v1/inboxes/{id}/auto-resync-notice`, `GET /v1/scan-limits` (ADR 0019)
 - `POST /v1/requests/{id}/submitted` (web form sent by the person)
 - `POST /v1/requests/{id}/possible-reply` (web form: the person says whether a message from the company's domain is a reply; ADR 0018)
-- `PUT /v1/requests/{id}/outcome` (the person's report; a "cited a legal record-keeping reason" value is planned)
+- `PUT /v1/requests/{id}/outcome` (the person's report, including `legal_reason_cited`: "Company cited a legal record-keeping reason", ADR 0011)
 - `POST /v1/requests/{id}/followup`, `PATCH /v1/requests/{id}/followup/draft`, `POST /v1/requests/{id}/followup/approve`, `POST /v1/requests/{id}/followup/send`, `POST /v1/requests/{id}/followup/submitted`
 
 **Planned**
@@ -226,7 +226,7 @@ audit_log(id, at, actor_type, actor_id, role, action, target_type, target_id, re
                                                                               -- append-only
 ```
 
-Request status: `drafted | approved | sent | reply_received | replied_deleted | replied_info_requested | replied_refused | no_reply | closed | bounced`. The `replied_*` values record the **person's** report.
+Request status: `drafted | approved | sent | reply_received | replied_deleted | replied_info_requested | replied_refused | replied_legal_reason | no_reply | closed | bounced`. The `replied_*` values record the **person's** report.
 
 **Planned**
 ```
