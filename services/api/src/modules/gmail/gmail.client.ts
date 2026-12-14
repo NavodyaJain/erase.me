@@ -11,7 +11,20 @@ const METADATA_HEADERS = ['From', 'Reply-To', 'Subject', 'Date', 'List-Unsubscri
  * sent it, which message it answers and whether it is automatic. Reply checks also ask Gmail for a partial response
  * (`THREAD_FIELDS`), so a snippet or body is not transferred in the first place.
  */
-const THREAD_HEADERS = ['From', 'Message-ID', 'In-Reply-To', 'References', 'Date', 'Auto-Submitted', 'Precedence', 'X-Autoreply', 'X-Autorespond'] as const;
+const THREAD_HEADERS = [
+  'From',
+  'Message-ID',
+  'In-Reply-To',
+  'References',
+  'Date',
+  'Auto-Submitted',
+  'Precedence',
+  'X-Autoreply',
+  'X-Autorespond',
+  // Delivery failures (roadmap 8.1), still headers only: a delivery report's type, and the addresses mail could not reach.
+  'Content-Type',
+  'X-Failed-Recipients',
+] as const;
 const THREAD_FIELDS = 'id,messages(id,internalDate,payload/headers)';
 
 export type GmailApiErrorCode = 'auth' | 'quota' | 'unavailable';
@@ -102,8 +115,13 @@ export interface GmailThreadMessage {
   messageId: string | undefined;
   inReplyTo: string | undefined;
   references: string[];
-  /** An automatic reply (out of office and similar), judged from headers alone. */
+  /** An automatic reply (out of office and similar), judged from headers alone. A delivery report is automatic too. */
   automatic: boolean;
+  /**
+   * The addresses a mail server says it could not deliver to (`X-Failed-Recipients`), in lower case. Empty for any other
+   * message. Compared in memory with the contact the request went to, never stored or logged.
+   */
+  failedRecipients: string[];
 }
 
 export interface GmailThread {
@@ -157,14 +175,37 @@ export function messageIdsIn(value: string | undefined): string[] {
 
 /**
  * Whether headers say a message was sent automatically. `Auto-Submitted` other than `no` (RFC 3834), the common
- * `X-Autoreply` and `X-Autorespond` markers, and a `Precedence` of auto_reply, bulk, junk or list. The subject is not
- * read: wording like "Out of office" is not used.
+ * `X-Autoreply` and `X-Autorespond` markers, and a `Precedence` of auto_reply, bulk, junk or list. A delivery report, a
+ * message naming failed recipients, and mail from a `mailer-daemon` or `postmaster` address are automatic too. The subject is
+ * not read: wording like "Out of office" is not used.
  */
 export function isAutomatic(h: (name: string) => string | undefined): boolean {
+  if (isDeliveryReport(h) || h('X-Failed-Recipients') !== undefined) return true;
+  // A mail server's own notice (a bounce or a delay) is never a person answering, whatever else its headers say.
+  if (/^(mailer-daemon|postmaster)@/.test(addressOf(h('From')) ?? '')) return true;
   const auto = h('Auto-Submitted')?.trim().toLowerCase();
   if (auto !== undefined && auto !== '' && auto !== 'no') return true;
   if (h('X-Autoreply') !== undefined || h('X-Autorespond') !== undefined) return true;
   return ['auto_reply', 'bulk', 'junk', 'list'].includes(h('Precedence')?.trim().toLowerCase() ?? '');
+}
+
+/**
+ * Whether headers say a message is a delivery status report (RFC 3464: `multipart/report; report-type=delivery-status`).
+ * Such a report can say mail failed or was only delayed; which one is in its body, which is never read. So a report alone
+ * is treated as automatic mail, not as a reply, and only `X-Failed-Recipients` marks a failure (see `failedRecipientsIn`).
+ */
+export function isDeliveryReport(h: (name: string) => string | undefined): boolean {
+  const type = h('Content-Type')?.toLowerCase() ?? '';
+  return /^\s*multipart\/report\b/.test(type) && /report-type\s*=\s*"?delivery-status"?/.test(type);
+}
+
+/** `a@x.example, b@y.example` (or one address) to the lower-case addresses. Anything that is not an address is left out. */
+export function failedRecipientsIn(value: string | undefined): string[] {
+  if (!value) return [];
+  return value
+    .split(/[,\s]+/)
+    .map((v) => addressOf(v))
+    .filter((v): v is string => v !== undefined);
 }
 
 const MessageResponse = z.object({
@@ -305,6 +346,7 @@ export class HttpGmailClient implements GmailClient {
         inReplyTo: messageIdsIn(header('In-Reply-To'))[0],
         references: messageIdsIn(header('References')),
         automatic: isAutomatic(header),
+        failedRecipients: failedRecipientsIn(header('X-Failed-Recipients')),
       });
     }
     return { id: parsed.data.id, messages };

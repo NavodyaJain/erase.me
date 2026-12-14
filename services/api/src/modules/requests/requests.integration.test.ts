@@ -1163,7 +1163,7 @@ describe('reply tracking through the app', () => {
     const sent = (await t.owner.query<{ thread_id: string; sent_rfc_message_id: string }>('SELECT thread_id, sent_rfc_message_id FROM requests WHERE id = $1', [r.id])).rows[0];
     if (!sent) throw new Error('no sent row');
     h.gmail.threads.set(sent.thread_id, [
-      { id: 'reply-track-1', receivedAt: new Date(), fromAddress: 'dpo@fictional.example', messageId: 'reply@fictional.example', inReplyTo: sent.sent_rfc_message_id, references: [sent.sent_rfc_message_id], automatic: false },
+      { id: 'reply-track-1', receivedAt: new Date(), fromAddress: 'dpo@fictional.example', messageId: 'reply@fictional.example', inReplyTo: sent.sent_rfc_message_id, references: [sent.sent_rfc_message_id], automatic: false, failedRecipients: [] },
     ]);
     const poller = h.app.services?.replies;
     if (!poller) throw new Error('the reply poller is not wired');
@@ -1184,7 +1184,7 @@ describe('reply tracking through the app', () => {
     const sent = (await t.owner.query<{ thread_id: string; sent_rfc_message_id: string }>('SELECT thread_id, sent_rfc_message_id FROM requests WHERE id = $1', [r.id])).rows[0];
     if (!sent) throw new Error('no sent row');
     h.gmail.threads.set(sent.thread_id, [
-      { id: 'auto-track-2', receivedAt: new Date(), fromAddress: 'noreply@fictional.example', messageId: 'a@x', inReplyTo: sent.sent_rfc_message_id, references: [sent.sent_rfc_message_id], automatic: true },
+      { id: 'auto-track-2', receivedAt: new Date(), fromAddress: 'noreply@fictional.example', messageId: 'a@x', inReplyTo: sent.sent_rfc_message_id, references: [sent.sent_rfc_message_id], automatic: true, failedRecipients: [] },
     ]);
     await h.app.services?.replies.runOnce();
     expect((await A(h).get(a.s, r.id)).json<View>().request.status).toBe('sent');

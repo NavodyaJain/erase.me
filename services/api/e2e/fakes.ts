@@ -89,7 +89,7 @@ export class FakeGmail implements GmailClient {
   constructor(private readonly now: () => number = Date.now) {}
 
   /** Puts a reply on a thread, as headers only. */
-  addReply(threadId: string, reply: { from: string; inReplyTo: string; receivedAt: Date; automatic: boolean }): void {
+  addReply(threadId: string, reply: { from: string; inReplyTo: string; receivedAt: Date; automatic: boolean; failedRecipients?: string[] }): void {
     const list = this.replies.get(threadId) ?? [];
     const n = list.length + 1;
     list.push({
@@ -100,6 +100,7 @@ export class FakeGmail implements GmailClient {
       inReplyTo: reply.inReplyTo,
       references: [reply.inReplyTo],
       automatic: reply.automatic,
+      failedRecipients: (reply.failedRecipients ?? []).map((a) => a.toLowerCase()),
     });
     this.replies.set(threadId, list);
   }

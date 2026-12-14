@@ -43,7 +43,8 @@ const TRANSITIONS: Record<RequestStatus, readonly RequestStatus[]> = {
   // A sent request is not closed directly (Phase 1 rule). It is closed once it has an outcome or has gone unanswered.
   sent: [...trackingFrom('sent'), 'bounced'],
   reply_received: trackingFrom('reply_received'),
-  no_reply: [...trackingFrom('no_reply'), 'closed'],
+  // A follow-up goes to the same contact, so a request marked no_reply can still bounce.
+  no_reply: [...trackingFrom('no_reply'), 'closed', 'bounced'],
   replied_deleted: [...trackingFrom('replied_deleted'), 'closed'],
   replied_info_requested: [...trackingFrom('replied_info_requested'), 'closed'],
   replied_refused: [...trackingFrom('replied_refused'), 'closed'],

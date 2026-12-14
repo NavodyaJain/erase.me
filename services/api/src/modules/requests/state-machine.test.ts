@@ -47,10 +47,16 @@ describe('state machine', () => {
     expect(canTransition('reply_received', 'closed')).toBe(false);
   });
 
-  it('never moves a request back before sending, and never into bounced except from sent', () => {
+  it('never moves a request back before sending, and never into bounced except from sent or no_reply', () => {
     for (const from of ['reply_received', 'no_reply', 'replied_deleted', 'replied_info_requested', 'replied_refused'] as RequestStatus[]) {
-      for (const to of ['drafted', 'approved', 'bounced'] as RequestStatus[]) expect(canTransition(from, to), `${from} -> ${to}`).toBe(false);
+      for (const to of ['drafted', 'approved'] as RequestStatus[]) expect(canTransition(from, to), `${from} -> ${to}`).toBe(false);
     }
+    for (const from of ['reply_received', 'replied_deleted', 'replied_info_requested', 'replied_refused', 'drafted', 'approved'] as RequestStatus[]) {
+      expect(canTransition(from, 'bounced'), `${from} -> bounced`).toBe(false);
+    }
+    // A follow-up goes to the same contact as the first message, so a request still waiting (sent or no_reply) can bounce.
+    expect(canTransition('sent', 'bounced')).toBe(true);
+    expect(canTransition('no_reply', 'bounced')).toBe(true);
   });
 
   it('treats closed and bounced as final', () => {

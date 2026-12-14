@@ -1068,6 +1068,7 @@ describe('a request with no reply by the follow-up day becomes no_reply', () => 
   const sweep = (hh: Harness = h) => hh.app.services?.followups.sweep() as Promise<{ noReply: number; drafted: number }>;
   const noReplyEvents = async (id: string) => (await events(id, 'reply_label')).filter((e) => e.payload.to === 'no_reply');
   const statusOf = async (id: string) => (await reqRow(id))?.status;
+  let noReplyCase = 0;
 
   it.each([
     ['the person keeps the company', `UPDATE user_companies SET kept_at = now() WHERE id = $1`, 'ucId'],
@@ -1077,7 +1078,9 @@ describe('a request with no reply by the follow-up day becomes no_reply', () => 
     ['the contact is no longer verified', `UPDATE companies SET grievance_status = 'unknown' WHERE id = $1`, 'companyId'],
     ['the contact changed', `UPDATE companies SET grievance_email = 'new-contact@example.com' WHERE id = $1`, 'companyId'],
   ] as const)('even though no follow-up can be prepared: %s', async (_why, sql, which) => {
-    const a = await actor(h, `nr-${randomBytes(4).toString('hex')}`);
+    // A counter, not random hex: the label is in the person's name and address, which the draft carries, and 8 random
+    // hex characters such as "a1234567" read as a passport number to the draft safety check (about 1 run in 80).
+    const a = await actor(h, `nr-case-${++noReplyCase}`);
     const r = await sentRequest(a);
     await t.owner.query(sql, [r[which]]);
     await advance(31);
