@@ -60,6 +60,14 @@ Branch on `code`. `title` and `detail` are sentences for a person; they never co
 | 503 | `real_send_blocked`, `send_disabled` | Sending is switched off here (real sending is off until it is enabled, the statute wording is verified and the follow-up wording is signed off, and only for accounts on the owner's allowlist). The draft can still be edited and approved. |
 | 503 | `auth_not_configured`, `encryption_not_configured`, `not_ready` | The server is missing configuration. |
 
+### New in stage 2: Download my data
+
+| Call | Answers | What each error means for the screen |
+| --- | --- | --- |
+| `GET /v1/me/export` | 200 the file (`Content-Disposition: attachment`); 401 `unauthorized`; 429 `rate_limited` | `rate_limited`: the person asked for the file several times in a minute; ask them to wait a moment. It works while deletion is pending. |
+
+The file holds the companies list and the request history as Erase.me holds them: names, dates, statuses, the approved text, follow-ups, reply counts and the person's own reported answers. It has no ids, tokens, hashes or reply content, and no copy stays on the server. Save it as it comes; do not show the raw JSON as a screen.
+
 ### New in Phase 2: reporting an outcome and marking a form request as submitted
 
 | Call | Answers | What each error means for the screen |

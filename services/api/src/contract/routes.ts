@@ -5,6 +5,7 @@ import { renderDraft } from '../modules/requests/draft-template.js';
 import { renderFollowup } from '../modules/requests/followup-template.js';
 import {
   AccountDeletion,
+  DataExport,
   ApproveBody,
   CallbackQuery,
   CompanyList,
@@ -102,6 +103,38 @@ export interface OperationDoc {
 const ULID = '01J8Z3K9M2Q7R6T5V4W3X2Y1Z';
 export const exId = (kind: IdKind, n = 'A'): string => `${ID_PREFIXES[kind]}_${ULID}${n}`;
 const T0 = '2026-11-20T09:30:00.000Z';
+
+const dataExportExample = {
+  format: 'erase-me-data',
+  version: 1,
+  generatedAt: '2026-11-30T10:00:00.000Z',
+  about:
+    'The companies Erase.me found for you and the requests you made through it, as Erase.me holds them. It does not include the mail in your Gmail: Erase.me never keeps email bodies, and copies of the requests you sent stay in your own Gmail.',
+  companies: [
+    { name: 'Example Shop', domains: ['shop.example'], category: 'ecommerce', firstSeen: '2025-03-02T08:00:00.000Z', lastSeen: '2026-11-18T08:00:00.000Z', signals: ['welcome', 'receipt'], status: 'requested', keptAt: null },
+  ],
+  requests: [
+    {
+      company: 'Example Shop',
+      channel: 'email',
+      status: 'replied_deleted',
+      createdAt: T0,
+      sentAt: T0,
+      followupDueAt: '2026-12-20T09:30:00.000Z',
+      outcome: 'confirmed_erased',
+      text: { approved: true, to: 'privacy@example.com', subject: 'Request to erase my personal data', body: 'Dear Grievance Officer, ...' },
+      followups: [],
+      replies: { count: 1, automaticCount: 0, firstAt: '2026-11-25T11:00:00.000Z' },
+      history: [
+        { at: T0, event: 'drafted', by: 'system' },
+        { at: T0, event: 'approved', by: 'user' },
+        { at: T0, event: 'sent', by: 'user' },
+        { at: '2026-11-25T11:00:00.000Z', event: 'reply_received', by: 'system' },
+        { at: '2026-11-26T09:00:00.000Z', event: 'outcome_set', by: 'user', outcome: 'confirmed_erased' },
+      ],
+    },
+  ],
+};
 
 const deletionExample = {
   status: 'deleting',
@@ -355,6 +388,19 @@ export const operations: OperationDoc[] = [
     auth: true,
     allowsPendingDeletion: true,
     responses: { 200: { description: 'Deleted, or being deleted', schema: AccountDeletion, example: { ...deletionExample, status: 'deleted', canUndo: false, deleteAfter: T0 } } },
+  },
+  {
+    operationId: 'exportMyData',
+    method: 'get',
+    path: '/v1/me/export',
+    tag: 'Account',
+    summary: 'Download my data',
+    description:
+      'The companies list and the request history Erase.me holds about the signed-in person, as one JSON file (`Content-Disposition: attachment`). Built on demand from their own rows and never stored. It has no ids, tokens, hashes or reply content: a reply is only counted. Works while deletion is pending, since “Your data” is the one place that still works then. Limited per person.',
+    auth: true,
+    allowsPendingDeletion: true,
+    rateLimited: true,
+    responses: { 200: { description: 'The file', schema: DataExport, example: dataExportExample } },
   },
   // ----- inboxes and scans -----
   {

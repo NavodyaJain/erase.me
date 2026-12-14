@@ -173,7 +173,7 @@ Depends on: stage 1; new screens wait for D.1. Runs alongside D and 3A, and cont
 | 2.5 | Aadhaar map: likely, you-said, confirmed, company-confirmed **[board]** | F5, ADR 0006 | 2.4 | To do |
 | 2.7 | Correct and merge companies **[board]** | F2 | 1.8 | To do |
 | 2.8 | Full overview: four numbers, ranked actions, navigation (the leak action arrives with 2C) **[board]** | F3 | 2.1, 2.4 | To do |
-| 2.9 | "Download my data": the companies list and request history the app holds **[board]** | F15 | 1.2, 1.5 | To do |
+| 2.9 | "Download my data": the companies list and request history the app holds **[board]**. **Partly:** the back end is built (`GET /v1/me/export`: one JSON file built on demand, no ids, tokens, hashes or reply content, audited without content, limited per person, works while deletion is pending); the screen waits for its board | F15 | 1.2, 1.5 | Partly |
 
 ## Stage 2A: staging deployment
 
