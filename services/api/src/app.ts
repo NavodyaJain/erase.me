@@ -44,6 +44,8 @@ import { healthRoutes } from './modules/health/health.controller.js';
 import { AdminAuthService } from './modules/admin/admin-auth.service.js';
 import { adminRoutes } from './modules/admin/admin.controller.js';
 import { registryRoutes } from './modules/registry/registry.controller.js';
+import { RegistryService } from './modules/registry/registry.service.js';
+import { createRegistryRepository } from './modules/registry/registry.repository.js';
 import { createMetricsRepository } from './modules/metrics/metrics.repository.js';
 import { MetricsService } from './modules/metrics/metrics.service.js';
 import { createAdminRepository } from './modules/admin/admin.repository.js';
@@ -101,6 +103,8 @@ export interface AppServices {
   replies: ReplyPoller;
   /** Follow-ups to requests with no reply, and the sweep that prepares them. */
   followups: FollowupsService;
+  /** Recomputes the public registry's numbers. Run hourly by the scheduler, and by tests. */
+  registry: RegistryService;
 }
 
 declare module 'fastify' {
@@ -254,7 +258,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     });
     m.queue.register(SCAN_JOB, (p) => scans.run(p.scanId ?? ''));
     const resync = new AutoResync(gmailRepo, scans, now);
-    app.decorate('services', { resync, scans, inboxes, account, purge, requests: requestsService, companies: companiesService, sessions, auth, replies, followups: followupsService });
+    const registry = new RegistryService(createRegistryRepository(m.db), now);
+    app.decorate('services', { resync, scans, inboxes, account, purge, requests: requestsService, companies: companiesService, sessions, auth, replies, followups: followupsService, registry });
 
     const requireUser = createAuthGuard(sessions, deps.env.WEB_ORIGIN);
     const requireAccount = createAuthGuard(sessions, deps.env.WEB_ORIGIN, { allowPendingDeletion: true });
@@ -268,7 +273,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     void app.register(companiesRoutes, { companies: companiesService, requireUser });
     void app.register(requestsRoutes, { requests: requestsService, followups: followupsService, requireUser });
     void app.register(gmailRoutes, { env: deps.env, auth, inboxes, scans, requireUser });
-    void app.register(registryRoutes, { now });
+    void app.register(registryRoutes, { now, registry });
 
     const adminRepo = createAdminRepository(m.db);
     const adminAuth = new AdminAuthService({

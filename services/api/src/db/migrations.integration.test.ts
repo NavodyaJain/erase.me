@@ -29,6 +29,7 @@ const EXPECTED_TABLES = [
   'inboxes',
   'job_runs',
   'oauth_states',
+  'registry_stats',
   'reply_labels',
   'request_drafts',
   'request_events',

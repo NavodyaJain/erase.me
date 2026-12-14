@@ -749,3 +749,58 @@ export const RegistryMethodology = component(
     })
     .describe('How the public registry counts requests (PRD F9b). Requests sent through Erase.me only; never a compliance rating.'),
 );
+
+// ---------- registry numbers (ROADMAP 10.2) ----------
+
+export const LeaderboardQuery = z
+  .object({ sort: z.enum(['best', 'slowest', 'never']).default('best').describe('`best`: the largest share with a reply, then the fastest. `slowest`: the longest median time to a reply. `never`: the largest share with no reply detected') })
+  .strict();
+export const RegistryCompanyParams = z.object({ slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(100) });
+
+const percent = z.number().int().min(0).max(100).describe('Whole percent of `basedOn`');
+const RegistryRecordShown = z.object({
+  slug: z.string(),
+  name: z.string(),
+  enoughRequests: z.literal(true),
+  basedOn: z.number().int().describe('Counted requests behind every number here'),
+  from: isoDate.describe('First day requests were sent on'),
+  to: isoDate.describe('Last day, inclusive'),
+  repliesInDays: z.number().int().nullable().describe('Median days from sending to the first reply from the company’s domain. Null when none replied'),
+  shares: z
+    .object({
+      reportedErased: percent,
+      reportedRefused: percent,
+      reportedInfoRequested: percent,
+      reportedLegalReason: percent,
+      repliedNoAnswer: percent,
+      noReply: percent,
+    })
+    .describe('Answers are reported by users and count only with a reply from the company’s domain (ADR 0011). Labels are in the methodology'),
+});
+const RegistryRecordHidden = z.object({
+  slug: z.string(),
+  name: z.string(),
+  enoughRequests: z.literal(false).describe('Not enough requests yet: below the methodology’s thresholds, so no number at all'),
+});
+
+export const RegistryCompany = component(
+  'RegistryCompany',
+  z
+    .union([RegistryRecordShown.extend({ methodologyVersion: z.number().int() }), RegistryRecordHidden.extend({ methodologyVersion: z.number().int() })])
+    .describe('One company’s record. Requests sent through Erase.me only; not a legal finding or a compliance rating.'),
+);
+
+export const RegistryLeaderboard = component(
+  'RegistryLeaderboard',
+  z
+    .object({
+      methodologyVersion: z.number().int(),
+      sort: z.enum(['best', 'slowest', 'never']),
+      refreshedAt: isoDateTime.nullable().describe('When the numbers were last recomputed. Null before the first run'),
+      companies: z.array(RegistryRecordShown).describe('Only companies that meet the methodology’s thresholds'),
+      excluded: z
+        .object({ webForm: z.number().int(), bounced: z.number().int() })
+        .describe('Requests counted in no rate, across the registry: sent through a web form, or to an address that bounced'),
+    })
+    .describe('How companies respond to deletion requests sent through Erase.me. Counts only, never a person or a request.'),
+);

@@ -322,7 +322,7 @@ Depends on: stages 1, 3, 5 and 8; legal review.
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
 | 10.1 | Methodology, versioned: evidence rule (automatic replies excluded). **Partly:** version 1 is in code (`modules/registry/methodology.ts`): thresholds, the evidence rule as one function that places every sent request in one category, and the public `GET /v1/registry/methodology`; the methodology page waits for its board and the legal review (10.5) | F9b, ADR 0011 | 1.5, 8.1 | Partly |
-| 10.2 | Stats job and public endpoints: "reported by users", sample size, dates; nothing for a company with fewer than 10 requests in total, including the legal record-keeping label | F9 | 10.1, 2.3 | To do |
+| 10.2 | Stats job and public endpoints: "reported by users", sample size, dates; nothing for a company with fewer than 10 requests in total, including the legal record-keeping label. **Partly:** `registry_stats`, the hourly `refresh-registry` job and the public `GET /v1/registry/leaderboard` and `GET /v1/registry/companies/{slug}` are built; a company below the thresholds shows no number; the sort definitions wait for the owner's sign-off | F9 | 10.1, 2.3 | Partly |
 | 10.3 | Registry screens and landing leaderboard; add "honored" to the wording lint **[board]** | F9, F10 | 10.2, 5.2 | To do |
 | 10.4 | Company statements, corrections, admin review, and whether companies get a private view of their own record before it is public (PRD open question 7) **[board]** | F9b, F11 | 10.2, 3.1 | To do |
 | 10.5 | Legal review before public | F9b | 10.1 to 10.4 | Owner |
