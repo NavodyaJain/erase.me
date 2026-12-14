@@ -87,7 +87,7 @@ Sources of truth: `docs/product/PRD.md`, `docs/architecture/TRD.md`, `docs/desig
 | F9b | Methodology, neutral labels, right of reply, corrections | Registry, Admin | none | Not built | - | Not built yet | L |
 | F9b-AC1 | No "compliant", "violating", "illegal" in UI or API | all | `scripts/lint-banned-words.mjs`, `wt/copy.test.ts` | Met | Holds for what exists | - | - |
 | F9b-AC2 | Every rate shows sample size and dates | Registry | none | Not built | - | Not built yet | S |
-| F9b-AC3 | Methodology page linked everywhere, versioned | Registry, Landing | none | Not built | - | Not built yet | M |
+| F9b-AC3 | Methodology page linked everywhere, versioned | Registry, Landing | `GET /v1/registry/methodology`, `modules/registry/methodology.ts` | Partly | The versioned methodology is served; the page is not built | Page waits for its board and legal review | M |
 | F9b-AC4 | Statements and corrections visible to admins, recompute | Admin | none | Not built | - | Not built yet | L |
 | F10 | Landing page with demo, leaderboard, privacy, FAQ | landing-page | `web/app/page.tsx` is sign-in only | Not built | Board also says "leaked", "holds your data", "Read-only" | Not built yet; board out of date | L |
 | F10 AC | Accessibility 95+; works without animation | landing-page | none | Not built | - | Not built yet | S |

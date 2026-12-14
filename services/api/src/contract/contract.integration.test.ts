@@ -505,6 +505,13 @@ describe('responses match the document', () => {
     expect((await checked('GET', '/v1/me/export', {})).code).toBe('unauthorized');
   });
 
+  it('the registry methodology is public and matches the document', async () => {
+    const res = (await checked('GET', '/v1/registry/methodology', {})).res;
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['cache-control']).toBe('public, max-age=300');
+    expect(res.json()).toMatchObject({ version: 1, thresholds: { minRequests: 10, minDistinctUsers: 5 } });
+  });
+
   it('inbox limit', async () => {
     const s = await signIn(h, { email: 'contract7@example.test', sub: 'g-contract7' });
     for (let i = 1; i <= 5; i++) await connectInbox(h, s, { email: `c7-box${i}@example.test`, sub: `g-c7-box${i}` });

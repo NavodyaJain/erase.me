@@ -133,6 +133,12 @@ An owner can also download the log as a CSV file (`GET /v1/admin/audit/export`):
 
 `GET /v1/admin/metrics?from=YYYY-MM-DD&to=YYYY-MM-DD` (owner only) returns the seven measures of PRD section 10 for a range of UTC days: 30 days up to today by default, at most 366. Counts only, never a person, company, address or text. Each share is between 0 and 1, or null when there is nothing to count yet. Looking is recorded as `admin.metrics.viewed`. On the server, `pnpm --filter @erase/api metrics [from] [to]` prints the same report as a table.
 
+### New in stage 10: the registry methodology
+
+`GET /v1/registry/methodology` is public (no session) and cached for 5 minutes. It returns the methodology in effect today: its version, thresholds, the evidence rule, the public labels, exclusions, limitations and the history of versions. It holds no company or request data. The text needs legal review before the registry is public (ROADMAP 10.5).
+
+Every other route answers `Cache-Control: no-store`; only the registry sets its own.
+
 ## Outcomes that are not errors
 
 `POST /v1/requests/drafts` answers 200 with one outcome per company. Treat each as data:

@@ -33,6 +33,10 @@
       "description": "Draft, edit, approve and send erasure requests. Nothing is sent without the user’s approval."
     },
     {
+      "name": "Registry",
+      "description": "The public record of how companies respond to requests sent through Erase.me (PRD F9, F9b). Counts only, never a person or a request, and never a compliance rating."
+    },
+    {
       "name": "Admin",
       "description": "The admin app (roadmap 3.1, 3.8): its own Google sign-in, an authenticator-app code as the second factor, roles, and the audit log. Every admin route is behind the IP allowlist. Admin never sends a request or a follow-up."
     }
@@ -5247,6 +5251,75 @@
             "sessionCookie": []
           }
         ]
+      }
+    },
+    "/v1/registry/methodology": {
+      "get": {
+        "operationId": "getRegistryMethodology",
+        "tags": [
+          "Registry"
+        ],
+        "summary": "How the public registry counts requests",
+        "description": "The methodology in effect today (PRD F9b rule 8): thresholds, the evidence rule, labels, exclusions and limitations, with its version and the history of versions. Public, no session, cached for 5 minutes. No company or request data.",
+        "responses": {
+          "200": {
+            "description": "The methodology",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistryMethodology"
+                },
+                "example": {
+                  "version": 1,
+                  "effectiveFrom": "2026-12-14",
+                  "title": "How companies respond to deletion requests",
+                  "disclaimer": "Based on requests sent through Erase.me. This is not a legal finding or a compliance rating.",
+                  "thresholds": {
+                    "minRequests": 10,
+                    "minDistinctUsers": 5,
+                    "windowMonths": 12,
+                    "replyWindowDays": 30
+                  },
+                  "evidence": "A reported answer counts only when a reply from the company’s own domain was found on the request’s email thread, from the message headers. Automatic replies are not evidence. The text of a reply is never read for this.",
+                  "labels": {
+                    "reported_erased": "Reported erased · reported by users",
+                    "reported_refused": "Reported refused · reported by users",
+                    "reported_info_requested": "Reported: asked for more information · reported by users",
+                    "reported_legal_reason": "Company cited a legal record-keeping reason · reported by users",
+                    "replied_no_answer": "Replied, no answer reported",
+                    "no_reply": "No reply detected after 30 days"
+                  },
+                  "definitions": [
+                    "A request counts once it was approved and sent from the person’s own Gmail, and the company has had 30 days or has replied. Younger requests with no reply are in progress and count in no rate.",
+                    "Replies in: the median number of days from sending to the first reply from the company’s domain.",
+                    "Each share is of the counted requests, rounded to a whole percent, and is shown with the number of requests and the dates it covers.",
+                    "A company is shown only with 10 or more counted requests from at least 5 different people in the last 12 months. Below that: not enough requests yet.",
+                    "A report that the company cited a legal record-keeping reason has its own label and is never counted as a refusal."
+                  ],
+                  "exclusions": [
+                    "Requests sent through a company’s web form: there is no email thread, so neither a reply nor silence can be detected.",
+                    "Requests whose grievance address bounced: that is our failure, not the company’s.",
+                    "Requests sent while testing Erase.me, which never reach a company."
+                  ],
+                  "limitations": [
+                    "A self-selected sample: the numbers reflect people who use Erase.me, not all of a company’s customers.",
+                    "Answers are what people reported, not facts about a company.",
+                    "The DPDP Act’s provisions on the rights of data principals are not yet in force, so nothing here says a legal deadline was missed.",
+                    "No person, request or email is ever published."
+                  ],
+                  "history": [
+                    {
+                      "version": 1,
+                      "effectiveFrom": "2026-12-14",
+                      "change": "First version."
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "security": []
       }
     },
     "/v1/requests": {
@@ -12751,6 +12824,152 @@
           "errors"
         ],
         "additionalProperties": {}
+      },
+      "RegistryMethodology": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Calendar date, YYYY-MM-DD"
+          },
+          "title": {
+            "type": "string"
+          },
+          "disclaimer": {
+            "type": "string",
+            "description": "Shown on every registry view"
+          },
+          "thresholds": {
+            "type": "object",
+            "properties": {
+              "minRequests": {
+                "type": "integer",
+                "description": "Counted requests a company needs before any rate is shown"
+              },
+              "minDistinctUsers": {
+                "type": "integer",
+                "description": "Different people those requests must come from"
+              },
+              "windowMonths": {
+                "type": "integer",
+                "description": "The rolling window, by the day a request was sent"
+              },
+              "replyWindowDays": {
+                "type": "integer",
+                "description": "Days a company has to reply before a request counts as \"no reply detected\""
+              }
+            },
+            "required": [
+              "minRequests",
+              "minDistinctUsers",
+              "windowMonths",
+              "replyWindowDays"
+            ],
+            "additionalProperties": false
+          },
+          "evidence": {
+            "type": "string",
+            "description": "When a reported answer counts (ADR 0011)"
+          },
+          "labels": {
+            "type": "object",
+            "properties": {
+              "reported_erased": {
+                "type": "string"
+              },
+              "reported_refused": {
+                "type": "string"
+              },
+              "reported_info_requested": {
+                "type": "string"
+              },
+              "reported_legal_reason": {
+                "type": "string"
+              },
+              "replied_no_answer": {
+                "type": "string"
+              },
+              "no_reply": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reported_erased",
+              "reported_refused",
+              "reported_info_requested",
+              "reported_legal_reason",
+              "replied_no_answer",
+              "no_reply"
+            ],
+            "additionalProperties": false,
+            "description": "The public label for each kind of counted request"
+          },
+          "definitions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exclusions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Requests counted in no rate. Their counts are shown with the numbers"
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer"
+                },
+                "effectiveFrom": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                  "description": "Calendar date, YYYY-MM-DD"
+                },
+                "change": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "version",
+                "effectiveFrom",
+                "change"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Every version so far, oldest first"
+          }
+        },
+        "required": [
+          "version",
+          "effectiveFrom",
+          "title",
+          "disclaimer",
+          "thresholds",
+          "evidence",
+          "labels",
+          "definitions",
+          "exclusions",
+          "limitations",
+          "history"
+        ],
+        "additionalProperties": false,
+        "description": "How the public registry counts requests (PRD F9b). Requests sent through Erase.me only; never a compliance rating."
       },
       "RequestList": {
         "type": "object",

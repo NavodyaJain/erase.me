@@ -206,6 +206,7 @@ const TAGS = [
   { name: 'Inboxes', description: 'Connecting a Gmail inbox and scanning it for companies. Header metadata only.' },
   { name: 'Companies', description: 'Companies that may hold the user’s data, and "keep this".' },
   { name: 'Requests', description: 'Draft, edit, approve and send erasure requests. Nothing is sent without the user’s approval.' },
+  { name: 'Registry', description: 'The public record of how companies respond to requests sent through Erase.me (PRD F9, F9b). Counts only, never a person or a request, and never a compliance rating.' },
   {
     name: 'Admin',
     description:
