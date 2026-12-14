@@ -1082,7 +1082,7 @@ export interface components {
                 /** @enum {string} */
                 channel: "email" | "web_form";
                 /** @enum {string} */
-                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "no_reply" | "closed" | "bounced";
+                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "replied_legal_reason" | "no_reply" | "closed" | "bounced";
                 /**
                  * Format: date-time
                  * @description UTC timestamp, ISO 8601
@@ -1091,7 +1091,7 @@ export interface components {
                 sentAt: string | null;
                 followupDueAt: string | null;
                 /** @description What the person reported. Never inferred. */
-                outcome: ("confirmed_erased" | "refused" | "needs_more_info" | "no_answer_yet") | null;
+                outcome: ("confirmed_erased" | "refused" | "needs_more_info" | "legal_reason_cited" | "no_answer_yet") | null;
                 text: {
                     /** @description True for the exact text the person approved. False for the latest draft when none was approved. */
                     approved: boolean;
@@ -1129,7 +1129,7 @@ export interface components {
                     /** @enum {string} */
                     by: "user" | "system" | "admin";
                     /** @enum {string} */
-                    outcome?: "confirmed_erased" | "refused" | "needs_more_info" | "no_answer_yet";
+                    outcome?: "confirmed_erased" | "refused" | "needs_more_info" | "legal_reason_cited" | "no_answer_yet";
                 }[];
             }[];
         };
