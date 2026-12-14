@@ -154,7 +154,7 @@ The stats job and the two public endpoints are built. These choices need the own
 `pnpm check:publish` reads every file under `docs/` before anything there is published (PF.3 to PF.5). It does not replace the owner's read of each page (PF.9): it reads text and image metadata, not the pictures themselves.
 
 - **The board sources used sample Gmail addresses** (`riya.s@`, `riya.college@` and `riya.old@` at gmail.com, 31 places in 8 files in `docs/design/source/`). They were made up, but gmail.com is a real mail service, so someone may own them. The owner chose to switch them to the same names at example.com (2026-12-14). Masked addresses such as `r***@gmail.com` stay: they name no one.
-- **Screenshots to take again:** the 8 boards' screenshots in `docs/design/screens/` still show the gmail.com addresses, because the check cannot read pixels. Take them again with `scripts/screenshot-boards.mjs` before the boards are published (PF.5).
+- **Screenshots:** the owner took the board screenshots in `docs/design/screens/` again on 2026-12-14, so they show the example.com addresses. The check cannot read pixels, so take them again with `scripts/screenshot-boards.mjs` whenever a board's sample data changes.
 - **In CI:** `pnpm check:publish` runs next to the banned-word lint.
 - **What counts as sample data:** example.com, example.org, example.net and example.test addresses, any `.test` or `.example` domain, and the project's own erase.me and the commit trailer's anthropic.com. Anything else is flagged.
 - **What it cannot see:** text inside screenshots and personal data written in words, like a name with a street address. Those stay with the owner's read.
