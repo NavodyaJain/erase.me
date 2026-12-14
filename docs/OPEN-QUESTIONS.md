@@ -106,3 +106,18 @@ Status after the web build (task 7): the app does not copy this wording. Phase 1
 - `audit_log.ip` now holds the caller's IP for admin actions. Decide how long audit rows, and the IP in them, are kept (PRD retention table has no admin row yet).
 - The edge half of the IP allowlist (load balancer) is part of 2A.5; until then the API refuses on its own.
 - Do operators and support need anything beyond `GET /v1/admin/me` before their screens (3.2 to 3.7)? Today only owners have routes.
+
+## Success measures (11.1), noted 2026-12-14
+
+How each PRD section 10 measure is counted today. Each one needs the owner's sign-off, or a change.
+
+- **Activation:** there are no invites yet, so it is people who signed up in the range and have connected a Gmail at any time since.
+- **Time to first request:** from a person's first inbox connection to their first request sent (email or web form), for people whose first request falls in the range. Median, in minutes.
+- **Requests per user:** requests sent in the range, divided by the people who sent at least one in the range ("active").
+- **Reply rate:** requests sent in the range whose 30 days are over, bounced ones left out; replied means a reply from a person (not an automatic one) within 30 days. Replies to web-form requests count as possible replies, since only a sender's domain links them.
+- **Reported erasure rate:** among requests sent in the range with an outcome the person reported (the latest one, so a taken-back outcome does not count), the share reported as "confirmed erased".
+- **Approval before send:** the person's approval of the exact text sent (same hash), recorded before the send. Anything under 100% is a bug to look at.
+- **Draft edit rate:** requests the person edited before sending, follow-up edits left out.
+- Requests sent by the fake sender (development or test) are counted, and the report says how many there were.
+- Inboxes and requests of deleted accounts are gone after the purge, so a range that includes deleted people counts less than it did. Fine for test users; to revisit before launch.
+- Only owners see the report for now; whether operators see it comes with the Performance board (3.6, 11.2).

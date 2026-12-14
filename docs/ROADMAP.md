@@ -329,11 +329,11 @@ Depends on: stages 1, 3, 5 and 8; legal review.
 
 ## Stage 11: success metrics
 
-Depends on: stages 1 to 10. Gate 2 is counted by hand from request records until this exists.
+Depends on: stages 1 to 10. Gate 2 can be counted with `pnpm --filter @erase/api metrics <from> <to>` (11.1).
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
-| 11.1 | Measures and report, no personal data | §10 | - | To do |
+| 11.1 | Measures and report, no personal data. **Partly:** the seven measures are counted from request records (`GET /v1/admin/metrics`, owner only, and `pnpm --filter @erase/api metrics` for a table); the definitions in OPEN-QUESTIONS need the owner's sign-off | §10 | - | Partly |
 | 11.2 | Show them in admin Performance **[board]** | F11 | 11.1, 3.6 | To do |
 
 ## Stage 12: hardening and production deployment

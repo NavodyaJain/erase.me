@@ -563,9 +563,12 @@ describe('admin responses match the document', () => {
     expect((await checked('PATCH', '/v1/admin/admins/adm_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA', oh, { role: 'support' })).code).toBe('not_found');
     expect((await checked('GET', '/v1/admin/audit?limit=5', { cookie: o.cookie })).res.statusCode).toBe(200);
     expect((await checked('GET', '/v1/admin/audit?limit=0', { cookie: o.cookie })).code).toBe('validation_failed');
+    expect((await checked('GET', '/v1/admin/metrics', { cookie: o.cookie })).res.statusCode).toBe(200);
+    expect((await checked('GET', '/v1/admin/metrics?from=2026-03-01&to=2026-02-01', { cookie: o.cookie })).code).toBe('validation_failed');
 
     const op = await adminSignIn(h, { email: 'contract-support@example.com', sub: 'g-contract-support', name: 'Op' });
     expect((await checked('GET', '/v1/admin/audit', { cookie: op.cookie })).code).toBe('forbidden');
+    expect((await checked('GET', '/v1/admin/metrics', { cookie: op.cookie })).code).toBe('forbidden');
     expect((await checked('GET', '/v1/admin/admins', { cookie: op.cookie })).code).toBe('forbidden');
 
     // Five wrong codes end the sign-in.

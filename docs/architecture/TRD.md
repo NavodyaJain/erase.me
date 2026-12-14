@@ -181,6 +181,7 @@ Requests and tracker (F6, F7)
   - `GET|PUT roles`
   - `GET registry/corrections`, `PATCH registry/corrections/{id}`, `PATCH registry/statements/{id}`
   - `GET audit`, `GET audit/export`
+  - `GET metrics` (owner only): the PRD section 10 measures for a range of UTC days, counts only, audited as `admin.metrics.viewed`. The same report prints with `pnpm --filter @erase/api metrics [from] [to]`, audited as `metrics.reported`
 
 ### 6.4 Data model (PostgreSQL)
 

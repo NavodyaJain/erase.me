@@ -118,6 +118,10 @@ For the staff console only, served to `ADMIN_WEB_ORIGIN` and never to the user w
 
 Only an `owner` can read the audit log (`GET /v1/admin/audit`) and manage staff (`/v1/admin/admins`). Reading either is itself written to the audit log before the answer is sent.
 
+### New in stage 11: the success measures
+
+`GET /v1/admin/metrics?from=YYYY-MM-DD&to=YYYY-MM-DD` (owner only) returns the seven measures of PRD section 10 for a range of UTC days: 30 days up to today by default, at most 366. Counts only, never a person, company, address or text. Each share is between 0 and 1, or null when there is nothing to count yet. Looking is recorded as `admin.metrics.viewed`. On the server, `pnpm --filter @erase/api metrics [from] [to]` prints the same report as a table.
+
 ## Outcomes that are not errors
 
 `POST /v1/requests/drafts` answers 200 with one outcome per company. Treat each as data:

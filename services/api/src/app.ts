@@ -40,6 +40,8 @@ import { realSendPolicy, selectSender, type RealSendPolicy, type SenderChoice } 
 import { healthRoutes } from './modules/health/health.controller.js';
 import { AdminAuthService } from './modules/admin/admin-auth.service.js';
 import { adminRoutes } from './modules/admin/admin.controller.js';
+import { createMetricsRepository } from './modules/metrics/metrics.repository.js';
+import { MetricsService } from './modules/metrics/metrics.service.js';
 import { createAdminRepository } from './modules/admin/admin.repository.js';
 import { AdminUsersService } from './modules/admin/admin-users.service.js';
 import { parseIpAllowlist } from './modules/admin/ip-allowlist.js';
@@ -266,6 +268,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       users: new AdminUsersService(adminRepo, audit, now),
       allowlist: parseIpAllowlist(deps.env.ADMIN_IP_ALLOWLIST),
       adminOrigin: deps.env.ADMIN_WEB_ORIGIN,
+      metrics: new MetricsService(createMetricsRepository(m.db), audit, now),
       secure: deps.env.API_PUBLIC_URL.startsWith('https:'),
       limiter: createRateLimiter({ max: m.authRateLimitPerMinute ?? 30, windowMs: 60_000 }),
     });
