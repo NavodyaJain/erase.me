@@ -168,7 +168,7 @@ Depends on: stage 1; new screens wait for D.1. Runs alongside D and 3A, and cont
 | --- | --- | --- | --- | --- |
 | 2.1 | Money: subscriptions, yearly total, renewals, cancel links **[board]**. **Partly:** the real "May have a paid plan" list (companies that sent receipts, last seen, no amount) is on the Overview and the Money screen, beside a labelled sample board. Amounts, yearly total, renewals and cancel links are not built | F4 | 1.2 | Partly |
 | 2.2 | "May have to keep records": second flag, reviewed wording, request allowed **[board]** | 4.3.4, F5, F6 | 1.10 | To do |
-| 2.3 | Outcome "Company cited a legal record-keeping reason" **[board]** | F7, ADR 0011 | 1.5 | To do |
+| 2.3 | Outcome "Company cited a legal record-keeping reason" **[board]**. **Partly:** the back end is built (outcome `legal_reason_cited`, status `replied_legal_reason`, its own answer and never a refusal); the screen shows it when set, and offers it as a choice once its board is approved | F7, ADR 0011 | 1.5 | Partly |
 | 2.4 | Risk and KYC: holdings, risk levels, screen **[board]** | F5 | 2.2 | To do |
 | 2.5 | Aadhaar map: likely, you-said, confirmed, company-confirmed **[board]** | F5, ADR 0006 | 2.4 | To do |
 | 2.7 | Correct and merge companies **[board]** | F2 | 1.8 | To do |

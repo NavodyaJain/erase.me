@@ -4,27 +4,33 @@ import type { RequestStatus } from './state-machine.js';
  * What the person reports about a request they have sent (PRD F7). Erase.me never works this out itself: a reply we
  * detect only says "a message arrived", and the outcome is set by the person and shown as "Reported by you".
  */
-export const OUTCOME_VALUES = ['confirmed_erased', 'refused', 'needs_more_info', 'no_answer_yet'] as const;
+export const OUTCOME_VALUES = ['confirmed_erased', 'refused', 'needs_more_info', 'legal_reason_cited', 'no_answer_yet'] as const;
 export type OutcomeValue = (typeof OUTCOME_VALUES)[number];
 
-/** The three outcomes that are a statement about what the company said. "No answer yet" is the absence of one. */
+/**
+ * The outcomes that are a statement about what the company said. "No answer yet" is the absence of one.
+ * `legal_reason_cited` is "Company cited a legal record-keeping reason" (ROADMAP 2.3, ADR 0011): its own answer, never a
+ * refusal, and never counted as a failure anywhere.
+ */
 export type ReportedOutcome = Exclude<OutcomeValue, 'no_answer_yet'>;
-export const REPORTED_OUTCOMES: readonly ReportedOutcome[] = ['confirmed_erased', 'refused', 'needs_more_info'];
+export const REPORTED_OUTCOMES: readonly ReportedOutcome[] = ['confirmed_erased', 'refused', 'needs_more_info', 'legal_reason_cited'];
 
 const STATUS_OF_OUTCOME: Record<ReportedOutcome, RequestStatus> = {
   confirmed_erased: 'replied_deleted',
   refused: 'replied_refused',
   needs_more_info: 'replied_info_requested',
+  legal_reason_cited: 'replied_legal_reason',
 };
 
 const OUTCOME_OF_STATUS: Partial<Record<RequestStatus, ReportedOutcome>> = {
   replied_deleted: 'confirmed_erased',
   replied_refused: 'refused',
   replied_info_requested: 'needs_more_info',
+  replied_legal_reason: 'legal_reason_cited',
 };
 
 /** The states in which a sent request waits for, or has, an answer. Only these can take an outcome. */
-export const TRACKING_STATUSES: readonly RequestStatus[] = ['sent', 'reply_received', 'no_reply', 'replied_deleted', 'replied_info_requested', 'replied_refused'];
+export const TRACKING_STATUSES: readonly RequestStatus[] = ['sent', 'reply_received', 'no_reply', 'replied_deleted', 'replied_info_requested', 'replied_refused', 'replied_legal_reason'];
 /** The states that mean "no answer yet", whatever the reason. */
 const WAITING_STATUSES: readonly RequestStatus[] = ['sent', 'reply_received', 'no_reply'];
 

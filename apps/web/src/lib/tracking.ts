@@ -7,9 +7,9 @@ import type { Inbox, RequestListItem } from '@erase/contracts';
 type Status = RequestListItem['status'];
 
 const WAITING: readonly Status[] = ['sent', 'no_reply'];
-const ANSWERED: readonly Status[] = ['reply_received', 'replied_info_requested', 'replied_refused'];
+const ANSWERED: readonly Status[] = ['reply_received', 'replied_info_requested', 'replied_refused', 'replied_legal_reason'];
 /** Where the API allows a request to be closed. A sent one, and one with an unreported reply, cannot be. */
-const CLOSABLE: readonly Status[] = ['drafted', 'approved', 'no_reply', 'replied_deleted', 'replied_info_requested', 'replied_refused'];
+const CLOSABLE: readonly Status[] = ['drafted', 'approved', 'no_reply', 'replied_deleted', 'replied_info_requested', 'replied_refused', 'replied_legal_reason'];
 
 export const canClose = (status: Status): boolean => CLOSABLE.includes(status);
 export const isUnsent = (status: Status): boolean => status === 'drafted' || status === 'approved';

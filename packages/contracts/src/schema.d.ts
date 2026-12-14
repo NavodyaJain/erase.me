@@ -1001,7 +1001,7 @@ export interface components {
                 /** @description Prefixed ULID (`req_` followed by 26 characters) */
                 id: string;
                 /** @enum {string} */
-                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "no_reply" | "closed" | "bounced";
+                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "replied_legal_reason" | "no_reply" | "closed" | "bounced";
             } | null;
             /** @description First found in the latest finished scan of its inbox, and that was not the first scan */
             newSinceLastScan: boolean;
@@ -1325,7 +1325,7 @@ export interface components {
             /** @description Prefixed ULID (`req_` followed by 26 characters) */
             id: string;
             /** @enum {string} */
-            status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "no_reply" | "closed" | "bounced";
+            status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "replied_legal_reason" | "no_reply" | "closed" | "bounced";
             company: {
                 name: string;
                 mustKeep: boolean;
@@ -1342,7 +1342,7 @@ export interface components {
              */
             channel: "email" | "web_form";
             /** @description What the person reported (never inferred). `no_answer_yet` while waiting. Null before the request is sent. */
-            outcome: ("confirmed_erased" | "refused" | "needs_more_info" | "no_answer_yet") | null;
+            outcome: ("confirmed_erased" | "refused" | "needs_more_info" | "legal_reason_cited" | "no_answer_yet") | null;
             /**
              * Format: date-time
              * @description UTC timestamp, ISO 8601
@@ -1378,7 +1378,7 @@ export interface components {
                 /** @description Prefixed ULID (`req_` followed by 26 characters) */
                 id: string;
                 /** @enum {string} */
-                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "no_reply" | "closed" | "bounced";
+                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "replied_legal_reason" | "no_reply" | "closed" | "bounced";
                 /** @enum {string} */
                 channel: "email" | "web_form";
                 /**
@@ -1475,7 +1475,7 @@ export interface components {
             /** @description What the person reports the company answered. Never inferred from a reply. `no_answer_yet` while waiting. Null before the request is sent, and after it bounced. */
             outcome: {
                 /** @enum {string} */
-                value: "confirmed_erased" | "refused" | "needs_more_info" | "no_answer_yet";
+                value: "confirmed_erased" | "refused" | "needs_more_info" | "legal_reason_cited" | "no_answer_yet";
                 /** @description True when the person reported it. Always shown as "Reported by you", never as a verified fact. */
                 setByUser: boolean;
                 at: string | null;
@@ -5487,7 +5487,7 @@ export interface operations {
                      * @description What the company answered, as the person reports it. `no_answer_yet` takes it back.
                      * @enum {string}
                      */
-                    outcome: "confirmed_erased" | "refused" | "needs_more_info" | "no_answer_yet";
+                    outcome: "confirmed_erased" | "refused" | "needs_more_info" | "legal_reason_cited" | "no_answer_yet";
                 };
             };
         };

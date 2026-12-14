@@ -1,0 +1,1 @@
+ALTER TYPE "public"."request_status" ADD VALUE 'replied_legal_reason' BEFORE 'no_reply';
