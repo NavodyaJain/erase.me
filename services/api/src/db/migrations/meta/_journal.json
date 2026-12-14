@@ -148,6 +148,13 @@
       "when": 1797229300428,
       "tag": "0020_legal_reason_outcome",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797233969922,
+      "tag": "0021_registry_stats",
+      "breakpoints": true
     }
   ]
 }
