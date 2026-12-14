@@ -59,8 +59,10 @@ describe('renderFollowup', () => {
     expect(renderFollowup({ ...input, signals: ['newsletter'] }).body).toMatch(/that Sample Shop may hold about me/);
   });
 
-  it('says it is also made under any erasure process in the privacy policy, generically', () => {
-    expect(email.body).toContain('I am also making this request under any erasure process described in your privacy policy.');
+  it('says it is also made under any process in the privacy policy, generically and only once', () => {
+    expect(email.body).toContain('and under any process described in your privacy policy.');
+    expect(email.body.match(/privacy policy/g)).toHaveLength(1);
+    expect(email.body).not.toContain('I am also making this request');
   });
 
   it.each([

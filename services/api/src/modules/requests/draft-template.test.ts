@@ -31,8 +31,10 @@ describe('renderDraft', () => {
     expect(d.body).toMatch(/If you can, I would also appreciate a short summary of the personal data you hold about me\./);
   });
 
-  it('says the request is also made under the company\'s own privacy policy, generically', () => {
-    expect(d.body).toContain('I am also making this request under any erasure process described in your privacy policy.');
+  it('says the request is also made under the company\'s own privacy policy, generically and only once', () => {
+    expect(d.body).toContain('and under any process described in your privacy policy.');
+    expect(d.body.match(/privacy policy/g)).toHaveLength(1);
+    expect(d.body).not.toContain('I am also making this request');
   });
 
   /**

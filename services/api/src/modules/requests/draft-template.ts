@@ -86,8 +86,6 @@ export function renderDraft(input: DraftInput, citation: StatuteCitation = STATU
     '',
     statuteParagraph(citation),
     '',
-    'I am also making this request under any erasure process described in your privacy policy.',
-    '',
     input.channel === 'web_form'
       ? 'I am submitting this through your web form. Please reply to the email address above.'
       : 'I am sending this from the email address above. Please reply to it.',
