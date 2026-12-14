@@ -43,6 +43,7 @@ import { realSendPolicy, selectSender, type RealSendPolicy, type SenderChoice } 
 import { healthRoutes } from './modules/health/health.controller.js';
 import { AdminAuthService } from './modules/admin/admin-auth.service.js';
 import { adminRoutes } from './modules/admin/admin.controller.js';
+import { registryRoutes } from './modules/registry/registry.controller.js';
 import { createMetricsRepository } from './modules/metrics/metrics.repository.js';
 import { MetricsService } from './modules/metrics/metrics.service.js';
 import { createAdminRepository } from './modules/admin/admin.repository.js';
@@ -147,7 +148,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     reply.header('x-request-id', request.id);
     reply.header('x-content-type-options', 'nosniff');
     reply.header('referrer-policy', 'no-referrer');
-    reply.header('cache-control', 'no-store');
+    // Nothing is cached unless a route says so: only the public registry, which holds no personal data, does.
+    if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store');
     return payload;
   });
 
@@ -266,6 +268,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     void app.register(companiesRoutes, { companies: companiesService, requireUser });
     void app.register(requestsRoutes, { requests: requestsService, followups: followupsService, requireUser });
     void app.register(gmailRoutes, { env: deps.env, auth, inboxes, scans, requireUser });
+    void app.register(registryRoutes, { now });
 
     const adminRepo = createAdminRepository(m.db);
     const adminAuth = new AdminAuthService({

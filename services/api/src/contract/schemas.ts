@@ -714,3 +714,38 @@ export const AuditExportParams = z
     message: `An export covers at most ${AUDIT_EXPORT_MAX_DAYS} days`,
     path: ['from'],
   });
+
+// ---------- registry (ROADMAP 10.1) ----------
+
+export const RegistryMethodology = component(
+  'RegistryMethodology',
+  z
+    .object({
+      version: z.number().int().min(1),
+      effectiveFrom: isoDate,
+      title: z.string(),
+      disclaimer: z.string().describe('Shown on every registry view'),
+      thresholds: z.object({
+        minRequests: z.number().int().describe('Counted requests a company needs before any rate is shown'),
+        minDistinctUsers: z.number().int().describe('Different people those requests must come from'),
+        windowMonths: z.number().int().describe('The rolling window, by the day a request was sent'),
+        replyWindowDays: z.number().int().describe('Days a company has to reply before a request counts as "no reply detected"'),
+      }),
+      evidence: z.string().describe('When a reported answer counts (ADR 0011)'),
+      labels: z
+        .object({
+          reported_erased: z.string(),
+          reported_refused: z.string(),
+          reported_info_requested: z.string(),
+          reported_legal_reason: z.string(),
+          replied_no_answer: z.string(),
+          no_reply: z.string(),
+        })
+        .describe('The public label for each kind of counted request'),
+      definitions: z.array(z.string()),
+      exclusions: z.array(z.string()).describe('Requests counted in no rate. Their counts are shown with the numbers'),
+      limitations: z.array(z.string()),
+      history: z.array(z.object({ version: z.number().int(), effectiveFrom: isoDate, change: z.string() })).describe('Every version so far, oldest first'),
+    })
+    .describe('How the public registry counts requests (PRD F9b). Requests sent through Erase.me only; never a compliance rating.'),
+);

@@ -66,7 +66,8 @@ describe('the generated OpenAPI document', () => {
   it('requires the session cookie, and the CSRF token on every state-changing call', () => {
     for (const { path: p, method, op } of allOperations()) {
       const admin = p.startsWith('/v1/admin/');
-      const needsSession = !p.startsWith('/v1/auth/google/') && !p.startsWith('/v1/admin/auth/google/');
+      // Public: the Google sign-in redirects and the registry, which holds counts and published rules only.
+      const needsSession = !p.startsWith('/v1/auth/google/') && !p.startsWith('/v1/admin/auth/google/') && !p.startsWith('/v1/registry/');
       const schemes = (op.security as Array<Record<string, unknown>>).flatMap((s) => Object.keys(s));
       if (!needsSession) {
         expect(schemes, `${method} ${p}`).toEqual([]);
