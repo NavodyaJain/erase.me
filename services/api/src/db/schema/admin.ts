@@ -89,3 +89,28 @@ export const adminOauthStates = pgTable(
   },
   (t) => [uniqueIndex('admin_oauth_states_state_hash_key').on(t.stateHash), idCheck(t, 'admin_oauth_states', 'aos')],
 );
+
+/**
+ * A reveal of one user's email addresses by a staff member (PRD F11: reveal needs a reason and expires after 10
+ * minutes). Append-only: a reveal is never extended or edited, a new one is recorded. The reason is also in the audit
+ * log entry written before the addresses are returned.
+ */
+export const adminReveals = pgTable(
+  'admin_reveals',
+  {
+    id: text('id').primaryKey(),
+    adminId: text('admin_id')
+      .notNull()
+      .references(() => adminUsers.id),
+    userId: text('user_id').notNull(),
+    reason: text('reason').notNull(),
+    createdAt: createdAt(),
+    expiresAt: ts('expires_at').notNull(),
+  },
+  (t) => [
+    idCheck(t, 'admin_reveals', 'rvl'),
+    index('admin_reveals_admin_user_idx').on(t.adminId, t.userId, t.expiresAt),
+    check('admin_reveals_reason_length', sql`char_length(${t.reason}) BETWEEN 10 AND 500`),
+    check('admin_reveals_expiry_order', sql`${t.expiresAt} > ${t.createdAt}`),
+  ],
+);

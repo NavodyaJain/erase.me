@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import { newId } from '../../common/ids.js';
 import type { Db } from '../../db/client.js';
-import { companies, idempotencyKeys, inboxes, requestDrafts, requestEvents, requestFollowups, requestReplies, requests, userCompanies, users } from '../../db/schema/index.js';
+import { companies, idempotencyKeys, inboxes, replyLabels, requestDrafts, requestEvents, requestFollowups, requestReplies, requests, userCompanies, users } from '../../db/schema/index.js';
 import type { RequestEventType, RequestStatus } from './state-machine.js';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -88,6 +88,8 @@ export interface CompanyContext {
   companyId: string;
   companyName: string;
   mustKeep: boolean;
+  /** May have to keep records by law (ADR 0007): a request is allowed, with its own paragraph. */
+  mayKeepRecords: boolean;
   isFictional: boolean;
   grievanceEmail: string | null;
   grievanceSource: string | null;
@@ -147,6 +149,7 @@ const contextColumns = {
   companyId: companies.id,
   companyName: companies.name,
   mustKeep: companies.mustKeep,
+  mayKeepRecords: companies.mayKeepRecords,
   isFictional: companies.isFictional,
   grievanceEmail: companies.grievanceEmail,
   grievanceSource: companies.grievanceSource,
@@ -416,6 +419,21 @@ function methods(x: Executor) {
         .orderBy(desc(requestDrafts.version))
         .limit(1);
       return row as DraftRow | undefined;
+    },
+
+    /** Every draft of a request, the first request's and its follow-ups', oldest first. For the proof pack. */
+    async allDrafts(requestId: string): Promise<DraftRow[]> {
+      const rows = await x.select(draftColumns).from(requestDrafts).where(eq(requestDrafts.requestId, requestId)).orderBy(requestDrafts.createdAt, requestDrafts.version);
+      return rows as DraftRow[];
+    },
+
+    /** Reply labels: the label, where it came from and when. Never reply text. */
+    async replyLabels(requestId: string): Promise<Array<{ label: string; source: string; createdAt: Date }>> {
+      return x
+        .select({ label: replyLabels.label, source: replyLabels.source, createdAt: replyLabels.createdAt })
+        .from(replyLabels)
+        .where(eq(replyLabels.requestId, requestId))
+        .orderBy(replyLabels.createdAt);
     },
 
     // ---- follow-ups (Phase 2) ----

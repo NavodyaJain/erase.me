@@ -62,6 +62,8 @@ export interface DetectedCompany {
   /** When the row last changed. For a company marked "not mine", when it was marked. */
   updatedAt?: Date;
   mustKeep: boolean;
+  /** May have to keep records by law (ADR 0007). Optional so older fixtures stay valid; absent means false. */
+  mayKeepRecords?: boolean;
   category: string;
   inboxId: string;
   /** The company's own account-deletion page, from the catalog. */
@@ -410,6 +412,7 @@ export function createGmailRepository(db: Db) {
           signals: userCompanies.signalTypes,
           status: userCompanies.status,
           mustKeep: companies.mustKeep,
+          mayKeepRecords: companies.mayKeepRecords,
           category: companies.category,
           inboxId: userCompanies.inboxId,
           selfServeUrl: companies.selfServeUrl,

@@ -61,7 +61,7 @@ describe('syncCatalog', () => {
       `INSERT INTO companies (id, slug, name, domains, category) VALUES ($1, 'newbrand-example', 'Newbrand', ARRAY['newbrand.example'], 'other')`,
       [newId('company')],
     );
-    await repo.syncCatalog([{ slug: 'new-brand', name: 'New Brand', domains: ['newbrand.example', 'newbrand-mail.example'], category: 'saas', must_keep: false, fictional: false }]);
+    await repo.syncCatalog([{ slug: 'new-brand', name: 'New Brand', domains: ['newbrand.example', 'newbrand-mail.example'], category: 'saas', must_keep: false, may_keep_records: false, fictional: false }]);
     const rows = await row('newbrand.example');
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ name: 'New Brand', category: 'saas' });
@@ -69,7 +69,7 @@ describe('syncCatalog', () => {
   });
 
   it('switches a company between channels without leaving the old one behind, and clears a removed self-serve link', async () => {
-    const base = { slug: 'switchy', name: 'Switchy', domains: ['switchy.example'], category: 'saas' as const, must_keep: false, fictional: true };
+    const base = { slug: 'switchy', name: 'Switchy', domains: ['switchy.example'], category: 'saas' as const, must_keep: false, may_keep_records: false, fictional: true };
     await repo.syncCatalog([{ ...base, self_serve_url: 'https://example.com/delete', grievance: { channel: 'email', email: 'a@example.com', source_url: 'https://example.com/p', verified_on: '2026-01-01' } }]);
     expect((await row('switchy.example'))[0]).toMatchObject({ grievance_channel: 'email', grievance_email: 'a@example.com', grievance_form_url: null, self_serve_url: 'https://example.com/delete' });
     await repo.syncCatalog([{ ...base, grievance: { channel: 'web_form', form_url: 'https://example.com/form', source_url: 'https://example.com/p', verified_on: '2026-01-01' } }]);

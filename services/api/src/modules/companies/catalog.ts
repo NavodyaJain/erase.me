@@ -45,6 +45,8 @@ const Entry = z
     category: z.enum(COMPANY_CATEGORIES),
     /** Needed to keep the account or service working. No deletion request is offered for these. */
     must_keep: z.boolean().default(false),
+    /** May have to keep records by law (lenders, brokers; ADR 0007). A request is allowed, with its own wording. */
+    may_keep_records: z.boolean().default(false),
     fictional: z.boolean().default(false),
     note: z.string().optional(),
     /** The company's own account-deletion page, shown before a request by email. Optional. */
@@ -67,6 +69,7 @@ const Entry = z
       if (e.self_serve_url && isExampleHost(e.self_serve_url)) issue(['self_serve_url'], 'example.com is for fictional entries only');
     }
     if (e.must_keep && g) issue(['grievance'], 'a must-keep company gets no grievance contact (no deletion request is offered)');
+    if (e.must_keep && e.may_keep_records) issue(['may_keep_records'], 'a company is either needed for the account (must_keep) or may have to keep records, not both');
     if (e.must_keep && e.self_serve_url) issue(['self_serve_url'], 'a must-keep company gets no self-serve deletion link (no deletion is offered)');
   });
 

@@ -11,6 +11,8 @@ export interface SeedOptions {
   name?: string;
   contact?: Contact;
   mustKeep?: boolean;
+  /** The company may have to keep records by law (ROADMAP 2.2). */
+  mayKeepRecords?: boolean;
   signals?: string[];
   status?: 'active' | 'not_mine';
   riskLevel?: 'must_keep';
@@ -72,6 +74,7 @@ export function actorFactory(getDb: () => TestDb) {
            VALUES ($1, $2, $3, ARRAY[$4], 'ecommerce', $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
           [companyId, slug, o.name ?? `Shop ${slug.slice(3, 8)}`, domain, ...cols, o.mustKeep ?? false, formUrl ? 'web_form' : 'email', formUrl, o.selfServeUrl ?? null],
         );
+        if (o.mayKeepRecords) await t.owner.query('UPDATE companies SET may_keep_records = true WHERE id = $1', [companyId]);
         await t.owner.query(
           `INSERT INTO user_companies (id, user_id, company_id, inbox_id, first_seen, last_seen, signal_types, status, risk_level, last_transactional_at)
            VALUES ($1, $2, $3, $4, COALESCE($8::timestamptz, LEAST(COALESCE($9::timestamptz, now()), now() - interval '90 days')), COALESCE($9::timestamptz, now()), $5, $6, $7, $10)`,

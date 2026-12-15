@@ -200,3 +200,33 @@ describe('hashDraft', () => {
     expect(hashDraft({ to: 'a', subject: 'bc', body: 'd' })).not.toBe(hashDraft({ to: 'ab', subject: 'c', body: 'd' }));
   });
 });
+
+describe('the "may have to keep records" paragraph (ROADMAP 2.2)', () => {
+  const signedOff = { signedOff: true, paragraph: (c: string) => `I understand that ${c} may have to keep some records.` };
+
+  it('is left out for an ordinary company', () => {
+    expect(renderDraft({ ...input, mayKeepRecords: false }, verified).body).not.toContain('may have to keep');
+    expect(renderDraft(input, verified).body).not.toContain('may have to keep');
+  });
+
+  it('stands as an [OPEN] paragraph, which approval and sending refuse, until the owner signs the wording off', () => {
+    const d = renderDraft({ ...input, mayKeepRecords: true }, verified);
+    expect(d.body).toMatch(/^\[OPEN: wording for a company that may have to keep records, pending the owner's review\. Proposed: I understand that Sample Shop may have to keep some records/m);
+    expect(findSafetyIssues(d.subject, d.body)).toContain('open_placeholder');
+  });
+
+  it('once signed off, sits after the list of questions and passes the safety checks', () => {
+    const d = renderDraft({ ...input, mayKeepRecords: true }, verified, signedOff);
+    const lines = d.body.split('\n');
+    const at = lines.indexOf('I understand that Sample Shop may have to keep some records.');
+    expect(at).toBeGreaterThan(lines.indexOf('3. if you need anything from me to confirm who I am, what you need.'));
+    expect(findSafetyIssues(d.subject, d.body)).toEqual([]);
+  });
+
+  it('the proposed wording asks and promises nothing, in the same plain words as the rest of the draft', () => {
+    const d = renderDraft({ ...input, mayKeepRecords: true }, verified);
+    const proposed = d.body.split('\n').find((l) => l.startsWith('[OPEN: wording for a company')) ?? '';
+    for (const [name, re] of LEGAL_DEMAND_PHRASES) expect(proposed, name).not.toMatch(re);
+    expect(proposed).not.toMatch(BANNED_WORDS);
+  });
+});

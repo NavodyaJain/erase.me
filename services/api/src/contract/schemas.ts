@@ -100,6 +100,7 @@ export const PROBLEM_CODES = [
   'contact_stale',
   'use_form',
   'draft_integrity',
+  'not_sent',
   // 422
   'draft_unsafe',
   'idempotency_key_reuse',
