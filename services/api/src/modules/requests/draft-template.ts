@@ -1,5 +1,6 @@
 import { confidenceFor } from '../gmail/detection-rules.js';
 import { STATUTE_CITATION, type StatuteCitation } from './draft-citation.js';
+import { recordsParagraph, RECORDS_WORDING, type RecordsWording } from './records-wording.js';
 
 export interface DraftInput {
   userName: string;
@@ -9,6 +10,8 @@ export interface DraftInput {
   signals: readonly string[];
   /** How the draft will reach the company. A web form changes only the closing line. Default email. */
   channel?: 'email' | 'web_form';
+  /** The company may have to keep records by law (ADR 0007): adds the records paragraph. Default false. */
+  mayKeepRecords?: boolean;
 }
 
 export interface RenderedDraft {
@@ -55,7 +58,7 @@ export function statuteParagraph(c: StatuteCitation): string {
  * draft carries an [OPEN] paragraph that approval and sending refuse (see draft-safety), so an unchecked citation or
  * date cannot be sent by accident.
  */
-export function renderDraft(input: DraftInput, citation: StatuteCitation = STATUTE_CITATION): RenderedDraft {
+export function renderDraft(input: DraftInput, citation: StatuteCitation = STATUTE_CITATION, records: RecordsWording = RECORDS_WORDING): RenderedDraft {
   const name = oneLine(input.userName) || 'Erase.me user';
   const email = oneLine(input.userEmail);
   const company = oneLine(input.companyName);
@@ -82,6 +85,7 @@ export function renderDraft(input: DraftInput, citation: StatuteCitation = STATU
     '2. if you keep any of it, what you keep, why, and for how long; and',
     '3. if you need anything from me to confirm who I am, what you need.',
     '',
+    ...(input.mayKeepRecords ? [recordsParagraph(company, records), ''] : []),
     'If you can, I would also appreciate a short summary of the personal data you hold about me.',
     '',
     statuteParagraph(citation),

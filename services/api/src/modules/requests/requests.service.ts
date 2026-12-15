@@ -10,6 +10,7 @@ import { summariseFollowup, type FollowupSettings, type FollowupSummary } from '
 import { isReportedOutcome, isWaiting, outcomeOfStatus, reportedOutcomeOf, statusForOutcome, TRACKING_STATUSES, type OutcomeValue } from './outcomes.js';
 import type { ClaimRow, DraftRow, EventRow, ReplySummary, RequestRow, RequestsRepository, RequestsTx } from './requests.repository.js';
 import { SEND_PERMISSION_MESSAGE, senderForAccount, SenderOutcomeUnknownError, SenderRejectedError, type RealSendPolicy, type SenderChoice, type SentMessage } from './sender.js';
+import { renderProofPack, type ProofPackDraft } from './proof-pack.js';
 import { assertTransition, eventFor, PRE_SEND_STATUSES, type RequestStatus } from './state-machine.js';
 import { assertEmailRequest, companyBlockers, contactInfo, stopsFormRecord, destinationOf, draftBlockers, throwBlocker, titleFor, useFormMessage, type Blocker } from './request-guards.js';
 export { destinationOf, draftBlockers, keptMessage, mustKeepMessage, type Blocker } from './request-guards.js';
@@ -35,7 +36,7 @@ export interface DraftOutcome {
 
 export interface RequestView {
   request: { id: string; status: RequestStatus; channel: 'email' | 'web_form'; createdAt: Date; updatedAt: Date; sentAt: Date | null; dueAt: Date | null };
-  company: { id: string; name: string; mustKeep: boolean; kept: boolean; selfServeUrl: string | null };
+  company: { id: string; name: string; mustKeep: boolean; mayKeepRecords: boolean; kept: boolean; selfServeUrl: string | null };
   /** How the company takes requests. For `web_form` the draft is for copy and paste and cannot be sent by email. */
   contact: { channel: 'email' | 'web_form'; formUrl: string | null; sourceUrl: string | null; foundOn: string | null; reviewed: boolean; dueForCheck: boolean };
   useForm: boolean;
@@ -157,7 +158,7 @@ export class RequestsService {
         const raced = await tx.findOpenRequest(userCompanyId);
         return done('existing', raced?.id);
       }
-      const text = renderDraft({ userName: profile.name, userEmail: profile.email, companyName: ctx.companyName, signals: ctx.signals, channel: ctx.grievanceChannel });
+      const text = renderDraft({ userName: profile.name, userEmail: profile.email, companyName: ctx.companyName, signals: ctx.signals, channel: ctx.grievanceChannel, mayKeepRecords: ctx.mayKeepRecords && !ctx.mustKeep });
       const to = destinationOf(ctx) as string; // contactBlocker guarantees a verified address or form URL
       const hash = hashDraft({ to, subject: text.subject, body: text.body });
       await tx.insertDraft({ requestId: created.id, version: 1, to, subject: text.subject, body: text.body, hash, createdBy: 'template' });
@@ -250,7 +251,7 @@ export class RequestsService {
     const useForm = ctx.grievanceChannel === 'web_form';
     return {
       request: { id: req.id, status: req.status, channel: req.channel, createdAt: req.createdAt, updatedAt: req.updatedAt, sentAt: req.sentAt, dueAt: req.dueAt },
-      company: { id: ctx.companyId, name: ctx.companyName, mustKeep: ctx.mustKeep || ctx.riskLevel === 'must_keep', kept: ctx.keptAt !== null, selfServeUrl: ctx.selfServeUrl },
+      company: { id: ctx.companyId, name: ctx.companyName, mustKeep: ctx.mustKeep || ctx.riskLevel === 'must_keep', mayKeepRecords: ctx.mayKeepRecords && !ctx.mustKeep, kept: ctx.keptAt !== null, selfServeUrl: ctx.selfServeUrl },
       contact: {
         channel: ctx.grievanceChannel,
         formUrl: ctx.grievanceChannel === 'web_form' ? ctx.grievanceFormUrl : null,
@@ -272,6 +273,63 @@ export class RequestsService {
       followup: summariseFollowup({ req, ctx, firstDraft: draft, followups, draft: followupDraft, approved: followupApproved, now: this.now(), settings: this.followupSettings, sender: choice }),
       sendMode: choice.kind === 'unavailable' ? 'unavailable' : choice.sender.mode === 'real' ? 'real' : 'test',
     };
+  }
+
+  // ---- proof pack (PRD F7, ROADMAP 7.1) ----
+
+  /**
+   * A PDF that records a sent request: the text the person approved and sent, when and where it went, what happened
+   * after, and every draft's fingerprint. Only for the person's own request, and only once it was sent (or copied into
+   * the company's form). Text that was never approved is not in it. Writing it is audited, with ids only.
+   */
+  async proofPack(userId: string, requestId: string, httpRequestId?: string): Promise<{ filename: string; pdf: Buffer }> {
+    const r = this.deps.repo;
+    const req = await r.getRequest(userId, requestId);
+    const ctx = req ? await r.contextForRequest(userId, requestId) : undefined;
+    if (!req || !ctx) throw Problems.notFound();
+    if (!req.sentAt) throw new AppError(409, 'not_sent', 'Not sent yet', 'A proof pack can be made once the request has been sent.');
+
+    const [events, drafts, followups, replies, labels] = await Promise.all([r.events(req.id), r.allDrafts(req.id), r.followups(req.id), r.replySummary(req.id), r.replyLabels(req.id)]);
+    const approved = new Set(events.filter((e) => (e.type === 'approved' || e.type === 'followup_approved') && e.actorType === 'user' && e.draftHash).map((e) => e.draftHash as string));
+    const sent = new Set(events.filter((e) => ['sent', 'submitted', 'followup_sent'].includes(e.type) && e.draftHash).map((e) => e.draftHash as string));
+    const firstSent = events.find((e) => (e.type === 'sent' || e.type === 'submitted') && e.draftHash);
+    const sentDraft = drafts.find((d) => d.followupId === null && d.draftHash === firstSent?.draftHash);
+    // A sent request always has its sent event and draft (migration 0002 refuses a send without the approval).
+    if (!sentDraft) throw new Error('sent request has no sent draft');
+    const text = (d: DraftRow) => ({ to: d.toEmail, subject: d.subject, body: d.body, hash: d.draftHash });
+
+    const sequenceOf = new Map(followups.map((f) => [f.id, f.sequence]));
+    const sentFollowups = followups.flatMap((f) => {
+      const d = drafts.find((x) => x.followupId === f.id && x.draftHash === f.approvedHash && sent.has(x.draftHash));
+      return (f.status === 'sent' || f.status === 'submitted') && f.sentAt && d ? [{ sequence: f.sequence, channel: f.status === 'submitted' ? ('web_form' as const) : ('email' as const), sentAt: f.sentAt, text: text(d) }] : [];
+    });
+    const draftList: ProofPackDraft[] = drafts.map((d) => ({
+      version: d.version,
+      followup: d.followupId === null ? null : (sequenceOf.get(d.followupId) ?? null),
+      hash: d.draftHash,
+      createdAt: d.createdAt,
+      createdBy: d.createdBy,
+      approved: approved.has(d.draftHash),
+      sent: sent.has(d.draftHash),
+    }));
+
+    const out = renderProofPack({
+      requestId: req.id,
+      companyName: ctx.companyName,
+      channel: req.channel,
+      sentAt: req.sentAt,
+      dueAt: req.dueAt,
+      generatedAt: this.now(),
+      sentText: text(sentDraft),
+      followups: sentFollowups,
+      events: events.map((e) => ({ type: e.type, actor: e.actorType, at: e.createdAt })),
+      replies,
+      labels: labels.map((l) => ({ label: l.label, source: l.source, at: l.createdAt })),
+      outcome: outcomeOfStatus(req.status),
+      drafts: draftList,
+    });
+    await this.deps.audit.record({ actorType: 'user', actorId: userId, action: 'request.proof_pack_downloaded', targetType: 'request', targetId: req.id, ...(httpRequestId ? { requestId: httpRequestId } : {}) });
+    return { filename: `erase-me-proof-pack-${req.id}.pdf`, pdf: out.bytes };
   }
 
   // ---- edit ----

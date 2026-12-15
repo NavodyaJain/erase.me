@@ -1,6 +1,11 @@
 // Screenshots every design board in docs/design/source into docs/design/screens.
-// Needs Playwright with a Chromium build available. It is NOT a repo dependency (large download):
-//   npx -y -p playwright node scripts/screenshot-boards.mjs   (after `npx playwright install chromium`)
+// Needs Playwright with a Chromium build available. It is NOT a repo dependency (large download).
+// Do not use npx inside this repo: npm cannot read the node_modules that pnpm installs and fails with
+// "Cannot destructure property 'package' of 'node.target'". Install Playwright once, outside the repo:
+//   mkdir -p ~/.cache/erase-playwright && pnpm --dir ~/.cache/erase-playwright add playwright
+//   pnpm --dir ~/.cache/erase-playwright exec playwright install chromium
+// then, from the repo root:
+//   NODE_PATH=~/.cache/erase-playwright/node_modules node scripts/screenshot-boards.mjs
 // Boards load Inter from Google Fonts, so it needs network access.
 import { createRequire } from 'node:module';
 import http from 'node:http';
@@ -9,7 +14,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright');
+let chromium;
+try {
+  ({ chromium } = require('playwright'));
+} catch {
+  console.error('Playwright not found. See the top of scripts/screenshot-boards.mjs: install it outside the repo with pnpm, then run with NODE_PATH.');
+  process.exit(1);
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'docs/design/source');

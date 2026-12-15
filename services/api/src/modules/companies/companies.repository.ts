@@ -128,6 +128,7 @@ export function createCompaniesRepository(db: Db) {
               name: e.name,
               category: e.category,
               mustKeep: e.must_keep,
+              mayKeepRecords: e.may_keep_records,
               isFictional: e.fictional,
               domains: merged,
               ...contact,
@@ -147,13 +148,14 @@ export function createCompaniesRepository(db: Db) {
             domains: e.domains,
             category: e.category,
             mustKeep: e.must_keep,
+            mayKeepRecords: e.may_keep_records,
             isFictional: e.fictional,
             ...contact,
             ...selfServe,
           })
           .onConflictDoUpdate({
             target: companies.slug,
-            set: { name: e.name, category: e.category, mustKeep: e.must_keep, domains: e.domains, ...selfServe, updatedAt: sql`now()` },
+            set: { name: e.name, category: e.category, mustKeep: e.must_keep, mayKeepRecords: e.may_keep_records, domains: e.domains, ...selfServe, updatedAt: sql`now()` },
             setWhere: and(eq(companies.slug, e.slug)),
           })
           .returning({ id: companies.id });

@@ -43,6 +43,9 @@ import { realSendPolicy, selectSender, type RealSendPolicy, type SenderChoice } 
 import { healthRoutes } from './modules/health/health.controller.js';
 import { AdminAuthService } from './modules/admin/admin-auth.service.js';
 import { adminRoutes } from './modules/admin/admin.controller.js';
+import { createContactsRepository } from './modules/contacts/contacts.repository.js';
+import { ContactsService } from './modules/contacts/contacts.service.js';
+import { createSafeFetcher, type PageFetcher } from './modules/contacts/safe-fetch.js';
 import { registryRoutes } from './modules/registry/registry.controller.js';
 import { RegistryService } from './modules/registry/registry.service.js';
 import { createRegistryRepository } from './modules/registry/registry.repository.js';
@@ -50,6 +53,8 @@ import { createMetricsRepository } from './modules/metrics/metrics.repository.js
 import { MetricsService } from './modules/metrics/metrics.service.js';
 import { createAdminRepository } from './modules/admin/admin.repository.js';
 import { AdminUsersService } from './modules/admin/admin-users.service.js';
+import { createAdminSupportRepository } from './modules/admin/admin-support.repository.js';
+import { AdminSupportService } from './modules/admin/admin-support.service.js';
 import { parseIpAllowlist } from './modules/admin/ip-allowlist.js';
 import { HealthService } from './modules/health/health.service.js';
 
@@ -84,6 +89,8 @@ export interface AppDeps {
     realSend?: Partial<Pick<RealSendPolicy, 'allows'>>;
     /** Tests set this to try a real follow-up. Otherwise it follows FOLLOWUP_WORDING.signedOff, which the owner changes in code. */
     followupWordingSignedOff?: boolean;
+    /** Tests give a fake page fetcher, which also switches discovery on. */
+    contactFetcher?: PageFetcher;
   };
 }
 
@@ -105,6 +112,8 @@ export interface AppServices {
   followups: FollowupsService;
   /** Recomputes the public registry's numbers. Run hourly by the scheduler, and by tests. */
   registry: RegistryService;
+  /** The contact demand queue (daily) and discovery (hourly, when switched on). Run by the scheduler, and by tests. */
+  contacts: ContactsService;
 }
 
 declare module 'fastify' {
@@ -259,7 +268,16 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     m.queue.register(SCAN_JOB, (p) => scans.run(p.scanId ?? ''));
     const resync = new AutoResync(gmailRepo, scans, now);
     const registry = new RegistryService(createRegistryRepository(m.db), now);
-    app.decorate('services', { resync, scans, inboxes, account, purge, requests: requestsService, companies: companiesService, sessions, auth, replies, followups: followupsService, registry });
+    const contactFetcher = m.contactFetcher ?? (deps.env.CONTACT_DISCOVERY_ENABLED === 'true' ? createSafeFetcher() : undefined);
+    const contacts = new ContactsService({
+      repo: createContactsRepository(m.db),
+      audit,
+      excludeEntries: parseExcludeList(deps.env.SCAN_EXCLUDE),
+      now,
+      ...(contactFetcher ? { fetcher: contactFetcher } : {}),
+      log: { info: (o, msg) => app.log.info(o, msg), warn: (o, msg) => app.log.warn(o, msg) },
+    });
+    app.decorate('services', { resync, scans, inboxes, account, purge, requests: requestsService, companies: companiesService, sessions, auth, replies, followups: followupsService, registry, contacts });
 
     const requireUser = createAuthGuard(sessions, deps.env.WEB_ORIGIN);
     const requireAccount = createAuthGuard(sessions, deps.env.WEB_ORIGIN, { allowPendingDeletion: true });
@@ -289,6 +307,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       allowlist: parseIpAllowlist(deps.env.ADMIN_IP_ALLOWLIST),
       adminOrigin: deps.env.ADMIN_WEB_ORIGIN,
       metrics: new MetricsService(createMetricsRepository(m.db), audit, now),
+      support: new AdminSupportService(createAdminSupportRepository(m.db), createContactsRepository(m.db), audit, now, contacts.discoveryEnabled),
+      contacts,
       secure: deps.env.API_PUBLIC_URL.startsWith('https:'),
       limiter: createRateLimiter({ max: m.authRateLimitPerMinute ?? 30, windowMs: 60_000 }),
     });

@@ -66,7 +66,7 @@ describe('the committed catalog', () => {
 
 describe('parseCatalog', () => {
   it('accepts a minimal entry and defaults must_keep and fictional to false', () => {
-    expect(parseCatalog(file(entry()), 'x')[0]).toMatchObject({ must_keep: false, fictional: false });
+    expect(parseCatalog(file(entry()), 'x')[0]).toMatchObject({ must_keep: false, may_keep_records: false, fictional: false });
   });
 
   it.each([
@@ -149,6 +149,11 @@ describe('contact channels and the self-serve link', () => {
 
   it('gives a must-keep company neither a contact nor a self-serve deletion link', () => {
     expect(() => parseCatalog(file(entry({ must_keep: true, self_serve_url: 'https://brand.example/delete' })), 'x')).toThrow(/no self-serve deletion link/);
+  });
+
+  it('takes the "may have to keep records" flag, but never together with must_keep (ROADMAP 2.2)', () => {
+    expect(parseCatalog(file(entry({ may_keep_records: true })), 'x')[0]).toMatchObject({ may_keep_records: true, must_keep: false });
+    expect(() => parseCatalog(file(entry({ must_keep: true, may_keep_records: true })), 'x')).toThrow(/either needed for the account/);
     expect(() => parseCatalog(file(entry({ must_keep: true, grievance: form })), 'x')).toThrow(/no grievance contact/);
   });
 

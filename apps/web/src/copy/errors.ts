@@ -23,6 +23,7 @@ export const ERROR_MESSAGES: Record<Known, string> = {
   inbox_limit: 'You can connect up to 5 inboxes.',
   inbox_not_connected: 'That inbox is not connected. Reconnect it to continue.',
   already_sent: 'This request was already sent.',
+  not_sent: 'A proof pack is ready once the request has been sent.',
   approval_required: 'Review the draft and approve it before sending. Nothing is sent without your approval.',
   draft_changed: 'The draft changed since you read it. Review the latest version before approving.',
   fictional_company: 'This is a sample company, so it cannot be sent for real.',

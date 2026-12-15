@@ -119,6 +119,13 @@ function response(status: number, r: ResponseDoc): Json {
       content: { 'text/csv': { schema: { type: 'string' }, example: r.csv } },
     };
   }
+  if (r.pdf) {
+    return {
+      description: r.description,
+      headers: { 'Content-Disposition': { description: '`attachment` with the file name', schema: { type: 'string' } } },
+      content: { 'application/pdf': { schema: { type: 'string', format: 'binary' } } },
+    };
+  }
   if (!r.schema) return { description: r.description };
   return {
     description: r.description,
@@ -139,7 +146,7 @@ function standardResponses(op: OperationDoc): Record<number, Json> {
     }
     out[403] = problemResponse(403, 'Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet', [
       ip,
-      ...(op.admin !== 'public' && (unsafe || op.admin === 'owner') ? [csrf] : []),
+      ...(op.admin !== 'public' && (unsafe || op.admin === 'owner' || op.roles !== undefined) ? [csrf] : []),
       ...(op.admin === 'active' || op.admin === 'owner' ? [second] : []),
     ]);
   } else if (op.auth) {

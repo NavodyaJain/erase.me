@@ -21,10 +21,13 @@ const INSUFFICIENT_PRIVILEGE = '42501';
 
 const EXPECTED_TABLES = [
   'admin_oauth_states',
+  'admin_reveals',
   'admin_sessions',
   'admin_users',
   'audit_log',
   'companies',
+  'company_contacts',
+  'contact_demand',
   'idempotency_keys',
   'inboxes',
   'job_runs',
@@ -41,7 +44,7 @@ const EXPECTED_TABLES = [
   'user_companies',
   'users',
 ];
-const APPEND_ONLY = ['audit_log', 'request_drafts', 'request_events', 'request_replies'];
+const APPEND_ONLY = ['admin_reveals', 'audit_log', 'request_drafts', 'request_events', 'request_replies'];
 
 let t: TestDb;
 beforeAll(async () => {
@@ -76,7 +79,9 @@ describe('migrations', () => {
       .sort();
     // Only our own outgoing draft text, which the user approves, and four columns whose names say "message" but which
     // hold opaque ids: Gmail's id of a message, and the Message-ID header of the one we sent. Nothing from received mail.
+    // company_contacts.snippet is a passage from a company's own public web page (ADR 0013), never from mail.
     expect(contentLike).toEqual([
+      'company_contacts.snippet',
       'request_drafts.body',
       'request_drafts.subject',
       'request_followups.gmail_message_id',

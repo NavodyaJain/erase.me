@@ -389,3 +389,67 @@ describe('the command line', () => {
     }
   });
 });
+
+describe('users, requests, overview and operations (roadmap 3.2, 3.5)', () => {
+  it('masks people, lets only an owner reveal them for 10 minutes, and records each look before answering', async () => {
+    const { seedUser } = await import('../../../test/db-helper.js');
+    const person = await seedUser(t.owner, 'masked');
+    const email = (await t.owner.query<{ email: string }>('SELECT email FROM users WHERE id = $1', [person.userId])).rows[0]?.email as string;
+    const ownerWho = who('support-owner');
+    await addAdmin(t.owner, ownerWho.email, 'owner');
+    const o = await adminSignIn(h, ownerWho);
+    const supportWho = who('support-agent');
+    await addAdmin(t.owner, supportWho.email, 'support');
+    const s = await adminSignIn(h, supportWho);
+
+    // Support looks a person up by exact address, and sees them masked.
+    const found = await h.app.inject({ method: 'GET', url: `/v1/admin/users?email=${encodeURIComponent(email.toUpperCase())}`, headers: { cookie: s.cookie } });
+    expect(found.statusCode).toBe(200);
+    expect(found.json()).toEqual({ users: [{ id: person.userId, email: 'm***@e***.test', status: 'active', createdAt: expect.any(String) }] });
+    expect((await audit('admin.users.looked_up')).at(-1)).toMatchObject({ actor_id: s.adminId, target_id: person.userId, reason: null });
+    const detail = await h.app.inject({ method: 'GET', url: `/v1/admin/users/${person.userId}`, headers: { cookie: s.cookie } });
+    expect(detail.json()).toMatchObject({ masked: true, revealedUntil: null, email: 'm***@e***.test', inboxes: [{ email: 'm***@e***.test', status: 'connected' }], companies: { active: 1 } });
+    expect((await audit('admin.user.viewed')).at(-1)).toMatchObject({ actor_id: s.adminId, target_id: person.userId });
+
+    // Support cannot reveal, see requests or operations.
+    expect((await h.app.inject({ method: 'POST', url: `/v1/admin/users/${person.userId}/reveal`, headers: adminHeaders(s), payload: { reason: 'Support ticket 123' } })).json()).toMatchObject({ code: 'forbidden' });
+    for (const url of ['/v1/admin/requests', '/v1/admin/overview', '/v1/admin/operations', '/v1/admin/contacts/demand', '/v1/admin/contacts/found']) {
+      expect((await h.app.inject({ method: 'GET', url, headers: { cookie: s.cookie } })).json(), url).toMatchObject({ code: 'forbidden' });
+    }
+
+    // An owner reveals with a reason; the reveal is theirs alone and ends after 10 minutes.
+    const revealed = await h.app.inject({ method: 'POST', url: `/v1/admin/users/${person.userId}/reveal`, headers: adminHeaders(o), payload: { reason: 'Support ticket 123' } });
+    expect(revealed.statusCode).toBe(200);
+    expect(revealed.json()).toMatchObject({ masked: false, email, inboxes: [{ email }] });
+    expect((await audit('admin.user.revealed')).at(-1)).toMatchObject({ actor_id: o.adminId, target_id: person.userId, reason: 'Support ticket 123' });
+    const again = await h.app.inject({ method: 'GET', url: `/v1/admin/users/${person.userId}`, headers: { cookie: o.cookie } });
+    expect(again.json()).toMatchObject({ masked: false, email });
+    expect((await audit('admin.user.viewed_revealed')).at(-1)).toMatchObject({ actor_id: o.adminId });
+    expect((await h.app.inject({ method: 'GET', url: `/v1/admin/users/${person.userId}`, headers: { cookie: s.cookie } })).json()).toMatchObject({ masked: true });
+    h.clock.now = new Date(h.clock.now.getTime() + 11 * 60_000);
+    expect((await h.app.inject({ method: 'GET', url: `/v1/admin/users/${person.userId}`, headers: { cookie: o.cookie } })).json()).toMatchObject({ masked: true, revealedUntil: null });
+
+    // A reason that is too short is refused, and no address is ever written to the audit log.
+    expect((await h.app.inject({ method: 'POST', url: `/v1/admin/users/${person.userId}/reveal`, headers: adminHeaders(o), payload: { reason: 'because' } })).json()).toMatchObject({ code: 'validation_failed' });
+    const withEmail = await t.owner.query(`SELECT count(*)::int AS n FROM audit_log WHERE reason ILIKE $1 OR target_id ILIKE $1 OR action ILIKE $1`, [`%${email}%`]);
+    expect(withEmail.rows[0]).toEqual({ n: 0 });
+  });
+
+  it('shows operators requests, the overview and operations as counts, with nothing to send', async () => {
+    const opWho = who('ops');
+    await addAdmin(t.owner, opWho.email, 'operator');
+    const op = await adminSignIn(h, opWho);
+    const requests = await h.app.inject({ method: 'GET', url: '/v1/admin/requests?limit=5', headers: { cookie: op.cookie } });
+    expect(requests.statusCode).toBe(200);
+    expect(requests.json()).toMatchObject({ requests: expect.any(Array) });
+    expect(JSON.stringify(requests.json())).not.toMatch(/@/);
+    const overview = (await h.app.inject({ method: 'GET', url: '/v1/admin/overview', headers: { cookie: op.cookie } })).json<{ people: { total: number }; attention: Record<string, number> }>();
+    expect(overview.people.total).toBeGreaterThan(0);
+    expect(Object.keys(overview.attention).sort()).toEqual(['approvedNotSent', 'bounced', 'contactsToReview', 'failedScans', 'inboxErrors', 'pastDueNoReply', 'replyNeedsOutcome']);
+    const ops = (await h.app.inject({ method: 'GET', url: '/v1/admin/operations', headers: { cookie: op.cookie } })).json<{ contacts: { discoveryEnabled: boolean } }>();
+    expect(ops.contacts.discoveryEnabled).toBe(false);
+    for (const action of ['admin.requests.viewed', 'admin.overview.viewed', 'admin.operations.viewed']) expect((await audit(action)).at(-1), action).toMatchObject({ actor_id: op.adminId, role: 'operator' });
+    // No admin route sends anything (F11-AC2): there is no admin route under /send, /approve or /followup.
+    expect(h.app.printRoutes({ commonPrefix: false })).not.toMatch(/admin[^\n]*(send|approve|followup)/);
+  });
+});

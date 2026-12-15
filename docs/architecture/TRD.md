@@ -157,11 +157,11 @@ Requests and tracker (F6, F7)
 - `POST /v1/requests/{id}/possible-reply` (web form: the person says whether a message from the company's domain is a reply; ADR 0018)
 - `PUT /v1/requests/{id}/outcome` (the person's report, including `legal_reason_cited`: "Company cited a legal record-keeping reason", ADR 0011)
 - `POST /v1/requests/{id}/followup`, `PATCH /v1/requests/{id}/followup/draft`, `POST /v1/requests/{id}/followup/approve`, `POST /v1/requests/{id}/followup/send`, `POST /v1/requests/{id}/followup/submitted`
+- `GET /v1/requests/{id}/proof-pack` (built, 7.1): a PDF of the request, the approved draft's hash, the timeline, replies and the outcome; no email bodies. `409 not_sent` before the request is sent
 
 **Planned**
 - Companies: `GET /v1/companies/{id}`, `PATCH /v1/companies/{id}` (merge, category)
 - Data download (F15): `GET /v1/me/export`
-- Proof pack: `GET /v1/requests/{id}/proof-pack`
 - Contacts (ADR 0013): `POST /v1/companies/{id}/contact-suggestions` (user-added), `POST /v1/companies/{id}/contact-reports`; company items carry the contact status
 - Reply reading consent (ADR 0012): `PUT /v1/me/reply-reading`, `DELETE /v1/me/reply-reading`
 - Exposure and Aadhaar map (F5): `GET /v1/exposure/summary`, `GET /v1/exposure/companies`, `PUT /v1/exposure/companies/{id}/status` (you-said, confirmed, company-confirmed; "likely" is computed). No field accepts a document number
@@ -171,13 +171,15 @@ Requests and tracker (F6, F7)
 - Support (F12): `POST /v1/tickets`, `GET /v1/tickets`, `GET /v1/tickets/{id}`, `POST /v1/tickets/{id}/messages` ("Report a problem" creates a ticket)
 - Admin (F11), under `/v1/admin`, separate auth:
   - Built (ADR 0022): `GET auth/google/start`, `GET auth/google/callback`, `POST auth/totp/enroll`, `POST auth/totp/verify`, `POST auth/logout`, `GET me`, `GET audit`, `GET|POST admins`, `PATCH admins/{id}` (staff and roles; replaces `GET|PUT roles`)
-  - `GET overview`, `GET performance`, `GET health`, `GET operations`
-  - `GET requests`, `PATCH requests/{id}/label`. No route sends a request or a follow-up
+  - Built (3.2): `GET users?email=` (exact email, any role; audits each person found, never the email searched), `GET users/{id}` (masked unless this admin has an active reveal), `POST users/{id}/reveal` (owner only; `reason` of 10 to 500 characters, audited before anything is read; lasts 10 minutes, for that admin only)
+  - Built (3.5, owner and operator): `GET overview` (people, requests by status, what needs attention), `GET operations` (scans, inboxes, the last run of each task, registry refresh, contact discovery), `GET requests` (newest first, by status, paged with `before`; company name, status, dates, follow-ups sent; no contact or email content). No route sends a request or a follow-up
+  - Built (3A.1, 3A.2, owner and operator): `GET contacts/demand` (domains held by 5 or more people with their counts; the rest only as a count of domains), `GET contacts/found` (discovery's `auto_found` finds with source URL and passage, for review)
+  - `GET performance`, `GET health`
+  - `PATCH requests/{id}/label`
   - `GET tickets`, `GET tickets/{id}`, `POST tickets/{id}/reply`, `PATCH tickets/{id}`
   - `GET|POST companies`, `PATCH companies/{id}` (directory CMS)
-  - `GET contacts/review`, `POST contacts/review/{id}/approve|edit|reject`, `GET contacts/demand`, `GET contacts/coverage`
+  - `GET contacts/review`, `POST contacts/review/{id}/approve|edit|reject`, `GET contacts/coverage`
   - `GET|POST content`, `PATCH content/{id}`, `POST content/{id}/publish` (templates and legal wording, ADR 0008)
-  - `GET users` (masked), `POST users/{id}/reveal` (requires `reason`, time-boxed, audited)
   - `GET|PUT roles`
   - `GET registry/corrections`, `PATCH registry/corrections/{id}`, `PATCH registry/statements/{id}`
   - `GET audit`, `GET audit/export` (owner only; CSV, oldest first, UTC days, 30 days by default and at most 366, at most 50,000 entries; the export is itself audited as `admin.audit.exported` with its range before any entry is read)
@@ -201,7 +203,9 @@ scans(id, inbox_id, status[queued|running|done|failed], progress_pct, found_coun
 companies(id, slug, name, domains[], category, grievance_channel[email|web_form], grievance_email,
           grievance_form_url, grievance_source, grievance_verified_on,
           grievance_status[unknown|verified|bounced], is_fictional, cancel_url, self_serve_url,
-          must_keep, created_at, updated_at)        -- must_keep means "Needed for your account"
+          must_keep, may_keep_records, created_at, updated_at)
+                                       -- must_keep means "Needed for your account"; may_keep_records is
+                                       -- "May have to keep records" (ADR 0007, 2.2); never both
 user_companies(id, user_id, company_id, inbox_id, first_seen, last_seen, last_transactional_at,
                signal_types[], risk_level, holds_hint[], status[active|not_mine|requested], kept_at,
                created_at, updated_at)
@@ -225,17 +229,18 @@ idempotency_keys(id, user_id, scope, key, request_id, followup_id, status, respo
 job_runs(id, task, dry_run, started_at, counts, created_at)                   -- counts only
 audit_log(id, at, actor_type, actor_id, role, action, target_type, target_id, reason, ip, request_id)
                                                                               -- append-only
+contact_demand(domain, holder_count, refreshed_at, discovery_checked_at)    -- counts only, no user reference
+company_contacts(id, company_id, channel[email|web_form], value, source_url, snippet, status, found_by,
+                 found_at, verified_on, created_at, updated_at)  -- ADR 0013; discovery writes auto_found only,
+                                                                 -- never used for sending
+admin_reveals(id, admin_id, user_id, reason, created_at, expires_at)        -- 3.2; 10 minutes, one admin
 ```
 
 Request status: `drafted | approved | sent | reply_received | replied_deleted | replied_info_requested | replied_refused | replied_legal_reason | no_reply | closed | bounced`. The `replied_*` values record the **person's** report.
 
 **Planned**
 ```
-companies.may_keep_records                     -- ADR 0007, separate from must_keep
-company_contacts(id, company_id, channel, address_or_form_url, source_url, snippet,
-                 status[verified|auto_found|user_added|unknown|stale|bounced], found_by[catalog|discovery|user|admin],
-                 verified_on, recheck_due_on, reviewed_by, created_at, updated_at)   -- ADR 0013
-contact_demand(domain, company_count, updated_at)             -- counts only, no user reference
+company_contacts: recheck_due_on, reviewed_by; statuses user_added and stale  -- with the directory review (3A.3)
 contact_submissions(id, user_id, company_id, kind[suggestion|report], contact_id, detail, status, created_at)
 request status replied_cited_retention         -- user-reported outcome [ASSUMPTION: name]
 reply_reading_consents(user_id, granted_at, withdrawn_at)            -- ADR 0012
@@ -282,8 +287,8 @@ Jobs run **inside the API process**. Scans use an in-process queue behind a `Job
 | `bounce-detect` | Inside `poll-replies` | A message on the thread that answers ours and whose `X-Failed-Recipients` names the contact moves a `sent` or `no_reply` request to `bounced` and flags the contact `bounced` if it is still that address. Headers only (adds `Content-Type` and `X-Failed-Recipients`). Delivery reports and mail-server notices are automatic mail, never a reply (ADR 0021) |
 | `enrich-company` **(planned)** | New company found | Canonical company, category, contact (AI and directory) |
 | `notify` **(planned)** | Events | Email to the user, no personal content |
-| `contact-demand` **(planned)** | Daily | Count directory-lacking domains across users into `contact_demand`, skipping personal-looking domains (mailbox providers and the scan exclude list); no user reference kept. In the demand and coverage views, counts under 5 show as "fewer than 5" with the domain hidden; the contact review queue shows such a domain with no count and no user |
-| `contact-discovery` **(planned)** | For every queued domain, rate limited | Fetch the company's own public privacy, grievance and rights pages, extract by rules, store `auto_found` with source URL and snippet for review (8.5) |
+| `contact-demand` | Daily | Count directory-lacking domains across users into `contact_demand`, skipping personal-looking domains (mailbox providers and the scan exclude list); no user reference kept. In the demand and coverage views, counts under 5 show as "fewer than 5" with the domain hidden; the contact review queue shows such a domain with no count and no user |
+| `contact-discovery` | Hourly, only when `CONTACT_DISCOVERY_ENABLED=true` (off by default) | Up to 10 queued domains a run, each looked at again after 30 days, one request a second. Reads the domain's robots.txt (a 4xx allows all, anything else blocks all), then fixed paths in order (`/privacy`, `/privacy-policy`, `/privacy-notice`, `/grievance`, `/grievance-redressal`, `/legal/privacy`, `/data-protection`) until one gives a find. Extracts addresses and forms near grievance or privacy wording by rules and stores them `auto_found` with source URL and passage for review (8.5). Safe fetching: HTTPS only, public addresses only, size and time limits |
 | `contact-recheck` **(planned)** | Daily | Mark a contact due for a check at `CONTACT_CHECK_DUE_DAYS` (180) and `stale` at `CONTACT_STALE_DAYS` (365) after its verified date; `stale` blocks approval and sending |
 | `gmail-push` **(planned, roadmap 12.6)** | Gmail Pub/Sub notification | Trigger a header-only reply check for the thread; polling stays as the fallback |
 | `refresh-registry` | Hourly | Recompute `registry_stats` from request events and replies under the methodology in effect, for requests first sent in the last 12 months. Ids, times and codes only are read, and only counts are stored |

@@ -43,6 +43,11 @@ export const companies = pgTable(
     isFictional: boolean('is_fictional').notNull().default(false),
     cancelUrl: text('cancel_url'),
     mustKeep: boolean('must_keep').notNull().default(false),
+    /**
+     * "May have to keep records" (ADR 0007): lenders, brokers and others that may be required by law to retain some
+     * records. A request is allowed; its draft asks which records are kept, why and for how long. Never with must_keep.
+     */
+    mayKeepRecords: boolean('may_keep_records').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -58,6 +63,7 @@ export const companies = pgTable(
       'companies_grievance_provenance',
       sql`(${t.grievanceEmail} IS NULL AND ${t.grievanceFormUrl} IS NULL) OR (${t.grievanceSource} IS NOT NULL AND (${t.grievanceVerifiedOn} IS NOT NULL OR ${t.grievanceFoundOn} IS NOT NULL))`,
     ),
+    check('companies_keep_labels_exclusive', sql`NOT (${t.mustKeep} AND ${t.mayKeepRecords})`),
     check('companies_channel_valid', sql`${t.grievanceChannel} in ('email', 'web_form')`),
     // One channel at a time: an email contact has no form URL, a web form has no email address.
     check(

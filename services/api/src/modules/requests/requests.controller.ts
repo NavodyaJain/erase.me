@@ -51,6 +51,17 @@ export const requestsRoutes: FastifyPluginAsync<RequestsRoutesDeps> = async (app
     return requests.markSubmitted(userId(request), id, SubmittedBody.parse(request.body).draftHash);
   });
 
+  // The proof pack: a PDF of a sent request, for the person's own records (ROADMAP 7.1).
+  app.get('/v1/requests/:id/proof-pack', { preHandler: requireUser }, async (request, reply) => {
+    const { id } = RequestParams.parse(request.params);
+    const out = await requests.proofPack(userId(request), id, request.id);
+    return reply
+      .header('cache-control', 'no-store')
+      .header('content-disposition', `attachment; filename="${out.filename}"`)
+      .type('application/pdf')
+      .send(out.pdf);
+  });
+
   // ---- follow-ups: one polite follow-up to a request that has had no reply ----
 
   app.post('/v1/requests/:id/followup', { preHandler: requireUser }, async (request) => {

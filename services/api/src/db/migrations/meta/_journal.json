@@ -155,6 +155,13 @@
       "when": 1797233969922,
       "tag": "0021_registry_stats",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797306679082,
+      "tag": "0022_batch4_contacts_admin_records",
+      "breakpoints": true
     }
   ]
 }

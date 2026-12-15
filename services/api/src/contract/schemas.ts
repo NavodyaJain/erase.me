@@ -100,6 +100,7 @@ export const PROBLEM_CODES = [
   'contact_stale',
   'use_form',
   'draft_integrity',
+  'not_sent',
   // 422
   'draft_unsafe',
   'idempotency_key_reuse',
@@ -319,6 +320,9 @@ export const CompanyItem = component(
     signals: z.array(z.enum(SIGNALS)).describe('The header signals this result is based on'),
     confidence: z.enum(['high', 'low']).describe('`high` means the company likely holds data about the user; `low` means it may. Never certainty.'),
     mustKeep: z.boolean().describe('Needed to keep an account working (for example the account provider). No deletion request is offered.'),
+    mayKeepRecords: z
+      .boolean()
+      .describe('The company may have to keep some records by law (for example lenders and brokers). A request is still offered, with a paragraph that asks which records are kept and why. Never true with `mustKeep`.'),
     category: z.enum(COMPANY_CATEGORIES),
     selfServeUrl: z.url().nullable().describe('The company’s own account-deletion page, shown before a request by email. Never set for a must-keep company.'),
     kept: z.boolean().describe('The user chose "keep": no request is offered, and a drafted or approved one is refused at approve and send until cleared'),
@@ -425,6 +429,7 @@ export const RequestView = component(
       id: idOf('company'),
       name: z.string(),
       mustKeep: z.boolean(),
+      mayKeepRecords: z.boolean().describe('The draft carries the "may have to keep records" paragraph'),
       kept: z.boolean(),
       selfServeUrl: z.url().nullable(),
     }),
@@ -714,6 +719,133 @@ export const AuditExportParams = z
     message: `An export covers at most ${AUDIT_EXPORT_MAX_DAYS} days`,
     path: ['from'],
   });
+
+// ---------- admin: users, requests, overview, operations, contacts (ROADMAP 3.2, 3.5, 3A.1, 3A.2) ----------
+
+const maskedEmail = z.string().describe('Masked, like `n***@g***.com`, unless `masked` is false');
+const countsBy = z.record(z.string(), z.number().int().min(0));
+
+export const AdminUserLookupParams = z
+  .object({ email: z.email().max(254).describe('The exact sign-in or inbox address. It is not written to the audit log.') })
+  .strict();
+export const AdminUserParams = z.object({ id: idOf('user') });
+export const AdminRevealBody = z
+  .object({ reason: z.string().trim().min(10).max(500).describe('Why the addresses are needed, for example a support ticket. Kept in the audit log.') })
+  .strict();
+
+export const AdminUserLookup = component(
+  'AdminUserLookup',
+  z.object({
+    users: z.array(z.object({ id: idOf('user'), email: maskedEmail, status: z.enum(['active', 'suspended', 'deleting']), createdAt: isoDateTime })).describe('At most 10'),
+  }),
+);
+export const AdminUserDetail = component(
+  'AdminUserDetail',
+  z.object({
+    id: idOf('user'),
+    email: maskedEmail,
+    masked: z.boolean().describe('False only while this staff member holds a reveal for this person'),
+    revealedUntil: isoDateTime.nullable().describe('When the reveal ends; null while masked'),
+    status: z.enum(['active', 'suspended', 'deleting']),
+    createdAt: isoDateTime,
+    deletionDueAt: isoDateTime.nullable(),
+    inboxes: z.array(z.object({ id: idOf('inbox'), email: maskedEmail, status: z.enum(INBOX_STATUSES), connectedAt: isoDateTime, lastScanAt: isoDateTime.nullable() })),
+    companies: countsBy.describe('Detected companies by status'),
+    requests: countsBy.describe('Requests by status'),
+  }),
+);
+
+export const AdminRequestsParams = z
+  .object({
+    status: z.enum(REQUEST_STATUSES).optional(),
+    before: isoDateTime.optional().describe('`nextBefore` from the previous page'),
+    limit: z.coerce.number().int().min(1).max(200).default(50),
+  })
+  .strict();
+export const AdminRequestPage = component(
+  'AdminRequestPage',
+  z.object({
+    requests: z.array(
+      z.object({
+        id: idOf('request'),
+        userId: idOf('user'),
+        company: z.string(),
+        channel: z.enum(REQUEST_CHANNELS),
+        status: z.enum(REQUEST_STATUSES),
+        createdAt: isoDateTime,
+        sentAt: isoDateTime.nullable(),
+        dueAt: isoDateTime.nullable(),
+        followupsSent: z.number().int().min(0),
+      }),
+    ),
+    nextBefore: isoDateTime.nullable().describe('Pass as `before` for the next, older page. Null on the last page'),
+  }),
+);
+
+export const AdminOverview = component(
+  'AdminOverview',
+  z.object({
+    generatedAt: isoDateTime,
+    people: z.object({ total: z.number().int(), active: z.number().int(), deleting: z.number().int(), withInbox: z.number().int().describe('With at least one connected inbox') }),
+    requests: countsBy.describe('Requests by status'),
+    attention: z
+      .object({
+        pastDueNoReply: z.number().int().describe('Sent, past the due date, no reply'),
+        replyNeedsOutcome: z.number().int().describe('A reply came; the person has not said what it was'),
+        approvedNotSent: z.number().int().describe('Approved more than a day ago and not sent'),
+        bounced: z.number().int(),
+        inboxErrors: z.number().int(),
+        failedScans: z.number().int().describe('In the last 7 days'),
+        contactsToReview: z.number().int().describe('Found contacts waiting for review'),
+      })
+      .describe('The needs-attention queue, as counts'),
+  }),
+);
+
+export const AdminOperations = component(
+  'AdminOperations',
+  z.object({
+    generatedAt: isoDateTime,
+    scans: countsBy.describe('Scans of the last 7 days by status'),
+    inboxes: countsBy.describe('Inboxes by status'),
+    jobs: z.array(z.object({ task: z.string(), lastRunAt: isoDateTime, dryRun: z.boolean(), counts: countsBy })).describe('The last run of each recorded task'),
+    registryRefreshedAt: isoDateTime.nullable(),
+    contacts: z.object({
+      demandRefreshedAt: isoDateTime.nullable(),
+      domainsQueued: z.number().int(),
+      discoveryEnabled: z.boolean(),
+      lastDiscoveryAt: isoDateTime.nullable(),
+      awaitingReview: z.number().int(),
+    }),
+  }),
+);
+
+export const AdminContactDemand = component(
+  'AdminContactDemand',
+  z.object({
+    refreshedAt: isoDateTime.nullable(),
+    domains: z.array(z.object({ domain: z.string(), holders: z.number().int().min(5) })).describe('Companies with no verified contact that 5 or more people have, most wanted first'),
+    fewerThanFive: z.number().int().min(0).describe('How many more domains are queued with fewer than 5 people each. They are not named and their counts are not shown'),
+  }),
+);
+export const AdminFoundContacts = component(
+  'AdminFoundContacts',
+  z.object({
+    contacts: z.array(
+      z.object({
+        id: idOf('companyContact'),
+        company: z.object({ id: idOf('company'), name: z.string(), domain: z.string().nullable() }),
+        channel: z.enum(['email', 'web_form']),
+        value: z.string().describe('The address, or the form’s https URL, as the page gave it'),
+        sourceUrl: z.url(),
+        snippet: z.string().describe('The passage of the page it was found in'),
+        status: z.literal('auto_found'),
+        foundBy: z.string(),
+        foundAt: isoDateTime,
+      }),
+    ),
+  }),
+);
 
 // ---------- registry (ROADMAP 10.1) ----------
 

@@ -16,6 +16,11 @@ export interface DetectionView {
   confidence: Confidence;
   /** Needed to keep an account working (for example the account provider). No deletion request is offered. */
   mustKeep: boolean;
+  /**
+   * May have to keep records by law (lenders, brokers; ADR 0007). A request is allowed; it asks what is kept, why and
+   * for how long, and nothing promises deletion. Never set together with mustKeep.
+   */
+  mayKeepRecords: boolean;
   category: string;
   /** The company's own account-deletion page, shown before a request by email. Never set for a must-keep company. */
   selfServeUrl: string | null;
@@ -75,6 +80,7 @@ export function toDetectionViews(
       signals: [...r.signals].sort(),
       confidence: confidenceFor(r.signals),
       mustKeep: r.mustKeep,
+      mayKeepRecords: !r.mustKeep && r.mayKeepRecords === true,
       category: r.category,
       selfServeUrl: r.mustKeep ? null : r.selfServeUrl,
       kept: r.keptAt !== null,

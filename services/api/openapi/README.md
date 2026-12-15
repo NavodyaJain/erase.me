@@ -133,6 +133,27 @@ An owner can also download the log as a CSV file (`GET /v1/admin/audit/export`):
 
 `GET /v1/admin/metrics?from=YYYY-MM-DD&to=YYYY-MM-DD` (owner only) returns the seven measures of PRD section 10 for a range of UTC days: 30 days up to today by default, at most 366. Counts only, never a person, company, address or text. Each share is between 0 and 1, or null when there is nothing to count yet. Looking is recorded as `admin.metrics.viewed`. On the server, `pnpm --filter @erase/api metrics [from] [to]` prints the same report as a table.
 
+### New in stage 4: users, requests, overview, operations and contacts (admin)
+
+| Call | Who | What it returns |
+| --- | --- | --- |
+| `GET /v1/admin/users?email=` | owner, operator, support | People whose sign-in or inbox address is exactly this one, masked (`n***@e***.com`). The searched address is not recorded; each person found is (`admin.users.looked_up`). |
+| `GET /v1/admin/users/{id}` | owner, operator, support | Status, inboxes, and counts of companies and requests by status. Masked unless you hold a reveal (`masked`, `revealedUntil`). 404 `not_found`. |
+| `POST /v1/admin/users/{id}/reveal` | owner | The same, unmasked for 10 minutes. Needs `reason` (10 to 500 characters), recorded with the reveal before the addresses come back. Other roles get 403 `forbidden`. |
+| `GET /v1/admin/requests?status=&before=&limit=` | owner, operator | Requests newest first: company, channel, status, dates. No address, text or reply. Page with `nextBefore`. |
+| `GET /v1/admin/overview` | owner, operator | People, requests by status and the needs-attention counts. |
+| `GET /v1/admin/operations` | owner, operator | Scans, inboxes, the last run of each recorded job, and when the registry and contact queue were refreshed. |
+| `GET /v1/admin/contacts/demand` | owner, operator | The most wanted companies with no verified contact. A domain held by fewer than 5 people is not named and its count is not shown (`fewerThanFive` says how many such domains there are). |
+| `GET /v1/admin/contacts/found` | owner, operator | Contacts that discovery found on companies' own pages, with the page and passage. They wait for review and are never used for sending. |
+
+Every one of these is recorded in the audit log before it answers, and none of them can send, approve or change a request.
+
+### New in stage 4: the proof pack and the records flag
+
+`GET /v1/requests/{id}/proof-pack` returns a PDF (`Content-Disposition: attachment`) for a request that has been sent or submitted: the exact approved text, follow-ups, reply counts and labels, the outcome the person reported, the timeline and the fingerprint of every draft version. 404 `not_found`; 409 `not_sent` before it was sent (do not offer the button then).
+
+`mayKeepRecords` on a company and on a request's `company` means the company may have to keep some records by law. A request is still offered, and its draft carries a paragraph asking which records are kept and why. Until the owner signs that wording off, the paragraph is an `[OPEN]` line, so approve answers 422 `draft_unsafe` with `open_placeholder` for these companies.
+
 ### New in stage 10: the registry methodology
 
 `GET /v1/registry/methodology` is public (no session) and cached for 5 minutes. It returns the methodology in effect today: its version, thresholds, the evidence rule, the public labels, exclusions, limitations and the history of versions. It holds no company or request data. The text needs legal review before the registry is public (ROADMAP 10.5).

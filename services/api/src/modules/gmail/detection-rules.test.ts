@@ -68,6 +68,7 @@ describe('toDetectionViews', () => {
       signals: ['list_unsubscribe', 'receipt'],
       confidence: 'high',
       mustKeep: true,
+      mayKeepRecords: false,
       category: 'other',
       selfServeUrl: null,
     });

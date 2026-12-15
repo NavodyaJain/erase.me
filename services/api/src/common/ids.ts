@@ -20,6 +20,8 @@ export const ID_PREFIXES = {
   adminUser: 'adm',
   adminSession: 'ads',
   adminOauthState: 'aos',
+  companyContact: 'cct',
+  adminReveal: 'rvl',
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIXES;

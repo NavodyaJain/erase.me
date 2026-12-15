@@ -167,7 +167,7 @@ Depends on: stage 1; new screens wait for D.1. Runs alongside D and 3A, and cont
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
 | 2.1 | Money: subscriptions, yearly total, renewals, cancel links **[board]**. **Partly:** the real "May have a paid plan" list (companies that sent receipts, last seen, no amount) is on the Overview and the Money screen, beside a labelled sample board. Amounts, yearly total, renewals and cancel links are not built | F4 | 1.2 | Partly |
-| 2.2 | "May have to keep records": second flag, reviewed wording, request allowed **[board]** | 4.3.4, F5, F6 | 1.10 | To do |
+| 2.2 | "May have to keep records": second flag, reviewed wording, request allowed **[board]**. **Partly:** `companies.may_keep_records`, carried on company items and requests, and a draft paragraph that keeps the request allowed; the label wording is proposed and waits for the owner's sign-off (OPEN-QUESTIONS, 2026-12-15), and the screens wait for their boards | 4.3.4, F5, F6 | 1.10 | Partly |
 | 2.3 | Outcome "Company cited a legal record-keeping reason" **[board]**. **Partly:** the back end is built (outcome `legal_reason_cited`, status `replied_legal_reason`, its own answer and never a refusal); the screen shows it when set, and offers it as a choice once its board is approved | F7, ADR 0011 | 1.5 | Partly |
 | 2.4 | Risk and KYC: holdings, risk levels, screen **[board]** | F5 | 2.2 | To do |
 | 2.5 | Aadhaar map: likely, you-said, confirmed, company-confirmed **[board]** | F5, ADR 0006 | 2.4 | To do |
@@ -218,10 +218,10 @@ performance, audit export.
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
 | 3.1 | Admin sign-in with 2FA, roles, audit log including views **[board]**. **Partly:** the back end is built (Google then a TOTP code, staff tables and cookie, owner/operator/support, audit log with views, first owner from the command line, ADR 0022); the screens wait for their boards | F11 | 1.1 | Partly |
-| 3.2 | Users (masked, reveal, look up) **[board]** | F11 | 3.1 | To do |
+| 3.2 | Users (masked, reveal, look up) **[board]**. **Partly:** the back end is built: look up by exact email, a masked user view, and an owner-only reveal for 10 minutes with a reason audited first; the screens wait for their boards | F11 | 3.1 | Partly |
 | 3.3 | Directory CMS **[board]** | F11, ADR 0008 | 3.1, 2.2 | To do |
 | 3.4 | Content CMS: templates and legal wording **[board]** | ADR 0008 | 3.1 | To do |
-| 3.5 | Requests, overview, operations **[board]** | F11 | 3.1 | To do |
+| 3.5 | Requests, overview, operations **[board]**. **Partly:** the back end is built (`GET /v1/admin/requests`, `overview`, `operations`; counts and states, no contact details or email content); the screens wait for their boards | F11 | 3.1 | Partly |
 | 3.6 | Performance (first version; measures arrive in stage 11) **[board]** | F11 | 3.5 | To do |
 | 3.7 | Audit log export **[board]**. **Partly:** the back end is built (`GET /v1/admin/audit/export`, owner only, CSV); the Export log button waits for the admin audit board | F11 | 3.1 | Partly |
 | 3.8 | Admin IP allowlist, at the edge and in the API. **Partly:** the API part is built (`ADMIN_IP_ALLOWLIST`, `TRUST_PROXY_HOPS`, ADR 0022); the edge part is in 2A.5 | F11, TRD 8.1 | 3.1 | Partly |
@@ -237,8 +237,8 @@ discovery retrieves with citations, and stage 9 builds on that retrieval.
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
 | 3A.4 | Directory statuses `verified`, `auto_found`, `user_added`, `unknown`, `stale` (`bounced` stays). Check due at **180 days**; `stale` at **365 days**, which **blocks sending** until re-checked. Boards still to draw: "check due soon" (D.6). **Partly:** `verified`, `auto_found` and `bounced` exist for the local contacts file (1.9); a checked contact is flagged at 180 days and blocked at 365; an `auto_found` contact is never approved or sent to. `user_added`, `unknown` and the admin directory (3.3) are not built | F6, F11 | 3.3 | Partly |
-| 3A.1 | Demand queue: domain and count only, no personal data; **what people see**: counts under 5 show as "fewer than 5" with the domain hidden. Personal-looking domains skipped | F2 | 3.3 | To do |
-| 3A.2 | Rule-based discovery for **every** queued domain, public company sites only (privacy, grievance, rights pages), keeping source URL and snippet; safe fetching; personal-looking domains skipped | F6, TRD 8.5 | 3A.1, 3A.4 | To do |
+| 3A.1 | Demand queue: domain and count only, no personal data; **what people see**: counts under 5 show as "fewer than 5" with the domain hidden. Personal-looking domains skipped. **Done:** the daily `contact-demand` task and `GET /v1/admin/contacts/demand`; the admin screen comes with the directory CMS (3.3) | F2 | 3.3 | Done |
+| 3A.2 | Rule-based discovery for **every** queued domain, public company sites only (privacy, grievance, rights pages), keeping source URL and snippet; safe fetching; personal-looking domains skipped. **Done:** the hourly `contact-discovery` task, off until `CONTACT_DISCOVERY_ENABLED=true`; it obeys robots.txt and stores finds as `auto_found` for review (`GET /v1/admin/contacts/found`), never as a contact that can be sent to | F6, TRD 8.5 | 3A.1, 3A.4 | Done |
 | 3A.3 | Admin review queue: approve, edit, reject **[board]** | F11 | 3A.2, 3.1 | To do |
 | 3A.7 | No verified contact: it is being looked for, what happens next, add a contact you found (stays `user_added` until reviewed) **[board]** | F6 | 3A.4, 3A.3 | To do |
 | 3A.8 | "Report a wrong contact" **[board]** | F6, F11 | 3A.3 | To do |
@@ -287,7 +287,7 @@ Depends on: stage 1.
 
 | # | Item | Ref | Needs | Status |
 | --- | --- | --- | --- | --- |
-| 7.1 | Proof pack PDF for any sent request **[board]** | F7-AC3 | 1.5 | To do |
+| 7.1 | Proof pack PDF for any sent request **[board]**. **Partly:** `GET /v1/requests/{id}/proof-pack` returns the PDF (request, approved draft hash, timeline, replies and outcome, no email bodies); the download button waits for its board | F7-AC3 | 1.5 | Partly |
 
 ## Stage 8: bounce detection
 
@@ -377,7 +377,9 @@ sample data for what is not built (Money amounts, Exposure, Aliases, Registry an
 account boards were corrected (PR #17). D.5 and D.6 are partly done. The portfolio-site pages, landing page and help
 centre are generated from their boards, but nothing is published and the pre-publish check (PF.2) is not done. Phase 0
 (interviews, hand-sent requests) is the owner's, and Gate 0 is not met. Stage 2 has begun only with the real "May have a
-paid plan" list (2.1, partly); stages 2A, 3, 3A (apart from the status rules in 3A.4), 4 to 12 and 14 have not started.
+paid plan" list (2.1, partly); stage 3 has its admin back end (3.1, 3.2, 3.5, 3.7, 3.8, screens waiting for boards), stage 3A has the demand queue and
+discovery (3A.1, 3A.2) and the status rules (3A.4, partly), and the proof pack (7.1), bounce detection (8.1) and registry stats (10.2) have back ends; stages 2A, 4 to 6, 9,
+11, 12 and 14 have not started.
 
 **Owner tasks open:** check the contacts in the local file (1.9); switch on real sending and run Gate 1 (1.11, 1.12); Phase 0 (P0.1,
 P0.2, P0.4); approve each publication (PF.9); buy the erase.me domain before stage 2C (2C.0).

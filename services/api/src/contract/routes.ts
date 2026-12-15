@@ -53,6 +53,17 @@ import {
   TotpEnrollment,
   TotpVerifyBody,
   UpdateAdminBody,
+  AdminContactDemand,
+  AdminFoundContacts,
+  AdminOperations,
+  AdminOverview,
+  AdminRequestPage,
+  AdminRequestsParams,
+  AdminRevealBody,
+  AdminUserDetail,
+  AdminUserLookup,
+  AdminUserLookupParams,
+  AdminUserParams,
   type ProblemCode,
 } from './schemas.js';
 
@@ -78,6 +89,8 @@ export interface ResponseDoc {
   redirect?: boolean;
   /** A file download as `text/csv`: its example text. Documents the `Content-Disposition` header. */
   csv?: string;
+  /** A file download as `application/pdf`. Documents the `Content-Disposition` header. */
+  pdf?: boolean;
   problems?: ProblemDoc[];
 }
 
@@ -99,6 +112,8 @@ export interface OperationDoc {
    * `active`: needs the second factor. `owner`: needs the second factor and the owner role.
    */
   admin?: 'public' | 'pending' | 'active' | 'owner';
+  /** With `admin: 'active'`: the roles that may use it. Other roles get 403 `forbidden`. */
+  roles?: Array<'owner' | 'operator' | 'support'>;
   /** The auth start and callback routes are rate limited per client. */
   rateLimited?: boolean;
   params?: z.ZodObject;
@@ -181,6 +196,7 @@ const companyExample = {
   signals: ['receipt', 'welcome'],
   confidence: 'high',
   mustKeep: false,
+  mayKeepRecords: false,
   category: 'ecommerce',
   selfServeUrl: SELF_SERVE,
   kept: false,
@@ -190,7 +206,7 @@ const companyExample = {
 
 const requestViewExample = {
   request: { id: exId('request'), status: 'drafted', channel: 'email', createdAt: T1, updatedAt: T1, sentAt: null, dueAt: null },
-  company: { id: exId('company'), name: 'Sample Shop', mustKeep: false, kept: false, selfServeUrl: SELF_SERVE },
+  company: { id: exId('company'), name: 'Sample Shop', mustKeep: false, mayKeepRecords: false, kept: false, selfServeUrl: SELF_SERVE },
   contact: { channel: 'email', formUrl: null, sourceUrl: 'https://example.com/privacy', foundOn: '2026-01-01', reviewed: true, dueForCheck: false },
   useForm: false,
   draft: {
@@ -286,6 +302,18 @@ const FOLLOWUP_GUARDS = [
 const NO_FOLLOWUP_NEEDED = prob('invalid_transition', 'No follow-up is needed', 'A reply has arrived on this request, so no follow-up is sent. Open it in Gmail to read it, then report what it says.');
 const ALREADY_SENT_FOLLOWUP = prob('already_sent', 'Already sent', 'This follow-up was already sent.');
 
+const ADMIN_USER_EX = {
+  id: exId('user'),
+  email: 'n***@e***.com',
+  masked: true,
+  revealedUntil: null,
+  status: 'active',
+  createdAt: T0,
+  deletionDueAt: null,
+  inboxes: [{ id: exId('inbox'), email: 'n***@e***.com', status: 'connected', connectedAt: T0, lastScanAt: T0 }],
+  companies: { active: 18, requested: 3 },
+  requests: { drafted: 1, sent: 2 },
+};
 const ADMIN_EXAMPLE = { id: exId('adminUser'), email: 'owner@example.com', name: 'Sample Owner', role: 'owner', status: 'active', secondFactor: 'set_up', lastSignInAt: T1, createdAt: T0 };
 
 // ---------- operations ----------
@@ -668,6 +696,22 @@ export const operations: OperationDoc[] = [
     auth: true,
     params: RequestParams,
     responses: { 200: { description: 'The request', schema: RequestView, example: requestViewExample }, 404: { description: 'No such request for this user', problems: [NOT_FOUND] } },
+  },
+  {
+    operationId: 'getRequestProofPack',
+    method: 'get',
+    path: '/v1/requests/:id/proof-pack',
+    tag: 'Requests',
+    summary: 'The proof pack: a PDF record of a sent request',
+    description:
+      'A PDF for the person’s own records (PRD F7-AC3): who it went to and when, the exact text they approved, follow-ups, reply counts and labels, the outcome they reported, the timeline, and the fingerprint of every draft version. Only approved and sent texts appear in full; other versions appear by fingerprint only. No reply text is included, because none is kept. Downloading is recorded (`request.proof_pack_downloaded`).',
+    auth: true,
+    params: RequestParams,
+    responses: {
+      200: { description: 'The PDF', pdf: true },
+      404: { description: 'No such request for this user', problems: [NOT_FOUND] },
+      409: { description: 'Not sent yet', problems: [prob('not_sent', 'Not sent yet', 'A proof pack is made once the request has been sent or submitted.')] },
+    },
   },
   {
     operationId: 'editRequestDraft',
@@ -1248,6 +1292,168 @@ export const operations: OperationDoc[] = [
           approvalBeforeSend: { requestsSent: 25, approvedFirst: 25, share: 1 },
           draftEditRate: { requestsSent: 25, edited: 6, share: 0.24 },
           sentByFakeSender: 0,
+        },
+      },
+    },
+  },
+  {
+    operationId: 'lookUpUser',
+    method: 'get',
+    path: '/v1/admin/users',
+    tag: 'Admin',
+    summary: 'Look a person up by exact address (owner, operator, support)',
+    description:
+      'Matches the sign-in address or any connected inbox address exactly, case ignored. Addresses come back masked. Each person found is recorded (`admin.users.looked_up`) before anything is returned; the address searched for is not recorded.',
+    auth: false,
+    admin: 'active',
+    roles: ['owner', 'operator', 'support'],
+    query: AdminUserLookupParams,
+    responses: { 200: { description: 'Who matched, masked', schema: AdminUserLookup, example: { users: [{ id: exId('user'), email: 'n***@e***.com', status: 'active', createdAt: T0 }] } } },
+  },
+  {
+    operationId: 'getAdminUser',
+    method: 'get',
+    path: '/v1/admin/users/:id',
+    tag: 'Admin',
+    summary: 'One person, masked unless revealed (owner, operator, support)',
+    description:
+      'Status, inboxes and counts of companies and requests by status. Never email content, which is not stored. Addresses are masked unless you hold a reveal for this person. Recorded (`admin.user.viewed`, or `admin.user.viewed_revealed`) before anything is returned.',
+    auth: false,
+    admin: 'active',
+    roles: ['owner', 'operator', 'support'],
+    params: AdminUserParams,
+    responses: {
+      200: { description: 'The person', schema: AdminUserDetail, example: ADMIN_USER_EX },
+      404: { description: 'No such person', problems: [NOT_FOUND] },
+    },
+  },
+  {
+    operationId: 'revealAdminUser',
+    method: 'post',
+    path: '/v1/admin/users/:id/reveal',
+    tag: 'Admin',
+    summary: 'Show a person’s addresses for 10 minutes (owner)',
+    description:
+      'Needs a reason, which is recorded with the reveal (`admin.user.revealed`) before the addresses are returned. The reveal is yours alone and ends after 10 minutes; a new one is a new record.',
+    auth: false,
+    admin: 'owner',
+    params: AdminUserParams,
+    body: AdminRevealBody,
+    bodyExample: { reason: 'Support ticket about a missing inbox' },
+    responses: {
+      200: { description: 'The person, unmasked until `revealedUntil`', schema: AdminUserDetail, example: { ...ADMIN_USER_EX, email: 'sample.person@example.com', masked: false, revealedUntil: '2026-11-20T09:40:00.000Z', inboxes: [{ ...ADMIN_USER_EX.inboxes[0], email: 'sample.person@example.com' }] } },
+      404: { description: 'No such person', problems: [NOT_FOUND] },
+    },
+  },
+  {
+    operationId: 'listAdminRequests',
+    method: 'get',
+    path: '/v1/admin/requests',
+    tag: 'Admin',
+    summary: 'Requests, newest first (owner, operator)',
+    description: 'Status, company, channel and dates. No address, text or reply. Read-only: admin never sends, approves or changes a request. Recorded (`admin.requests.viewed`). Page with `before`.',
+    auth: false,
+    admin: 'active',
+    roles: ['owner', 'operator'],
+    query: AdminRequestsParams,
+    responses: {
+      200: {
+        description: 'A page of requests',
+        schema: AdminRequestPage,
+        example: { requests: [{ id: exId('request'), userId: exId('user'), company: 'Sample Shop', channel: 'email', status: 'sent', createdAt: T0, sentAt: T0, dueAt: '2026-12-20T09:30:00.000Z', followupsSent: 0 }], nextBefore: null },
+      },
+    },
+  },
+  {
+    operationId: 'getAdminOverview',
+    method: 'get',
+    path: '/v1/admin/overview',
+    tag: 'Admin',
+    summary: 'People, requests by status and the needs-attention queue (owner, operator)',
+    description: 'Counts only. Recorded (`admin.overview.viewed`).',
+    auth: false,
+    admin: 'active',
+    roles: ['owner', 'operator'],
+    responses: {
+      200: {
+        description: 'The overview',
+        schema: AdminOverview,
+        example: {
+          generatedAt: T0,
+          people: { total: 12, active: 11, deleting: 1, withInbox: 9 },
+          requests: { drafted: 4, sent: 6, replied_deleted: 2 },
+          attention: { pastDueNoReply: 1, replyNeedsOutcome: 2, approvedNotSent: 0, bounced: 1, inboxErrors: 0, failedScans: 0, contactsToReview: 3 },
+        },
+      },
+    },
+  },
+  {
+    operationId: 'getAdminOperations',
+    method: 'get',
+    path: '/v1/admin/operations',
+    tag: 'Admin',
+    summary: 'Scans, inboxes and background jobs (owner, operator)',
+    description: 'Counts and times only. Recorded (`admin.operations.viewed`).',
+    auth: false,
+    admin: 'active',
+    roles: ['owner', 'operator'],
+    responses: {
+      200: {
+        description: 'Operations',
+        schema: AdminOperations,
+        example: {
+          generatedAt: T0,
+          scans: { done: 8, failed: 1 },
+          inboxes: { connected: 9, disconnected: 2 },
+          jobs: [{ task: 'purge_sessions', lastRunAt: T0, dryRun: false, counts: { deleted: 3 } }],
+          registryRefreshedAt: T0,
+          contacts: { demandRefreshedAt: T0, domainsQueued: 14, discoveryEnabled: false, lastDiscoveryAt: null, awaitingReview: 3 },
+        },
+      },
+    },
+  },
+  {
+    operationId: 'getContactDemand',
+    method: 'get',
+    path: '/v1/admin/contacts/demand',
+    tag: 'Admin',
+    summary: 'The most wanted companies with no verified contact (owner, operator)',
+    description:
+      'Domains and counts only, never a person (ADR 0013). A domain held by fewer than 5 people is not named and its count is not shown; only how many such domains there are. Refreshed daily. Recorded (`admin.contacts.demand_viewed`).',
+    auth: false,
+    admin: 'active',
+    roles: ['owner', 'operator'],
+    responses: { 200: { description: 'The demand queue', schema: AdminContactDemand, example: { refreshedAt: T0, domains: [{ domain: 'example.com', holders: 7 }], fewerThanFive: 12 } } },
+  },
+  {
+    operationId: 'listFoundContacts',
+    method: 'get',
+    path: '/v1/admin/contacts/found',
+    tag: 'Admin',
+    summary: 'Contacts discovery found, waiting for review (owner, operator)',
+    description:
+      'Each with the page it came from and the passage it was in. A found contact is never used for sending until a review verifies it. No count of people is shown. Recorded (`admin.contacts.review_viewed`).',
+    auth: false,
+    admin: 'active',
+    roles: ['owner', 'operator'],
+    responses: {
+      200: {
+        description: 'Found contacts, newest first',
+        schema: AdminFoundContacts,
+        example: {
+          contacts: [
+            {
+              id: exId('companyContact'),
+              company: { id: exId('company'), name: 'Sample Shop', domain: 'example.com' },
+              channel: 'email',
+              value: 'grievance@example.com',
+              sourceUrl: 'https://example.com/privacy-policy',
+              snippet: 'Grievance Officer: write to grievance@example.com within 30 days.',
+              status: 'auto_found',
+              foundBy: 'discovery',
+              foundAt: T0,
+            },
+          ],
         },
       },
     },
