@@ -77,6 +77,12 @@ function conforms(method: string, url: string, res: LightMyRequestResponse): { c
     expect(String(res.headers['content-disposition'] ?? '')).toMatch(/^attachment; filename="[^"]+\.csv"$/);
     return {};
   }
+  if (documented?.content?.['application/pdf']) {
+    expect(contentType, `${method} ${template} ${res.statusCode} content type`).toBe('application/pdf');
+    expect(String(res.headers['content-disposition'] ?? '')).toMatch(/^attachment; filename="[^"]+\.pdf"$/);
+    expect(res.rawPayload.subarray(0, 5).toString('latin1')).toBe('%PDF-');
+    return {};
+  }
   const schemaRef = documented?.content?.['application/json']?.schema?.$ref as string | undefined;
   if (schemaRef) {
     const errors = validateAgainst(schemaRef.replace('#/components/schemas/', ''), res.json());
@@ -237,6 +243,8 @@ describe('responses match the document', () => {
     expect((await checked('POST', `/v1/requests/${id}/send`, { ...authed(a.s), 'idempotency-key': key() })).code).toBe('kept');
     await checked('DELETE', `/v1/companies/${email.ucId}/keep`, authed(a.s));
 
+    expect((await checked('GET', `/v1/requests/${id}/proof-pack`, { cookie: a.s.cookie })).code).toBe('not_sent');
+
     // Send, replay, and the refusals after it.
     const k = key();
     const sent = await checked('POST', `/v1/requests/${id}/send`, { ...authed(a.s), 'idempotency-key': k });
@@ -244,6 +252,8 @@ describe('responses match the document', () => {
     const replay = await checked('POST', `/v1/requests/${id}/send`, { ...authed(a.s), 'idempotency-key': k });
     expect(replay.res.json()).toEqual(sent.res.json());
     expect((await checked('POST', `/v1/requests/${id}/send`, { ...authed(a.s), 'idempotency-key': key() })).code).toBe('already_sent');
+    expect((await checked('GET', `/v1/requests/${id}/proof-pack`, { cookie: a.s.cookie })).res.statusCode).toBe(200);
+    expect((await checked('GET', '/v1/requests/req_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA/proof-pack', { cookie: a.s.cookie })).code).toBe('not_found');
     expect((await checked('PATCH', `/v1/requests/${id}/draft`, authed(a.s), { baseHash: edited.draft.hash, subject: 'S', body: 'B' })).code).toBe('request_not_editable');
     expect((await checked('POST', `/v1/requests/${id}/close`, authed(a.s))).code).toBe('request_not_closable');
 
@@ -623,11 +633,31 @@ describe('admin responses match the document', () => {
     expect((await checked('GET', '/v1/admin/metrics', { cookie: o.cookie })).res.statusCode).toBe(200);
     expect((await checked('GET', '/v1/admin/metrics?from=2026-03-01&to=2026-02-01', { cookie: o.cookie })).code).toBe('validation_failed');
 
+    // Users, requests, overview, operations and contacts (roadmap 3.2, 3.5, 3A).
+    const person = (await t.owner.query<{ id: string; email: string }>('SELECT id, email FROM users WHERE deleted_at IS NULL ORDER BY id LIMIT 1')).rows[0] as { id: string; email: string };
+    expect((await checked('GET', `/v1/admin/users?email=${encodeURIComponent(person.email)}`, { cookie: o.cookie })).res.json<{ users: unknown[] }>().users).toHaveLength(1);
+    expect((await checked('GET', '/v1/admin/users?email=nope', { cookie: o.cookie })).code).toBe('validation_failed');
+    expect((await checked('GET', `/v1/admin/users/${person.id}`, { cookie: o.cookie })).res.json()).toMatchObject({ masked: true });
+    expect((await checked('GET', '/v1/admin/users/usr_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA', { cookie: o.cookie })).code).toBe('not_found');
+    expect((await checked('POST', `/v1/admin/users/${person.id}/reveal`, oh, { reason: 'short' })).code).toBe('validation_failed');
+    expect((await checked('POST', `/v1/admin/users/${person.id}/reveal`, { cookie: o.cookie }, { reason: 'Contract test of a reveal' })).code).toBe('forbidden'); // no CSRF token
+    expect((await checked('POST', `/v1/admin/users/${person.id}/reveal`, oh, { reason: 'Contract test of a reveal' })).res.json()).toMatchObject({ masked: false, email: person.email });
+    expect((await checked('POST', '/v1/admin/users/usr_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA/reveal', oh, { reason: 'Contract test of a reveal' })).code).toBe('not_found');
+    expect((await checked('GET', '/v1/admin/requests?limit=5', { cookie: o.cookie })).res.statusCode).toBe(200);
+    expect((await checked('GET', '/v1/admin/requests?status=sent', { cookie: o.cookie })).res.statusCode).toBe(200);
+    expect((await checked('GET', '/v1/admin/requests?status=nope', { cookie: o.cookie })).code).toBe('validation_failed');
+    expect((await checked('GET', '/v1/admin/overview', { cookie: o.cookie })).res.statusCode).toBe(200);
+    expect((await checked('GET', '/v1/admin/operations', { cookie: o.cookie })).res.statusCode).toBe(200);
+    expect((await checked('GET', '/v1/admin/contacts/demand', { cookie: o.cookie })).res.statusCode).toBe(200);
+    expect((await checked('GET', '/v1/admin/contacts/found', { cookie: o.cookie })).res.statusCode).toBe(200);
+
     const op = await adminSignIn(h, { email: 'contract-support@example.com', sub: 'g-contract-support', name: 'Op' });
     expect((await checked('GET', '/v1/admin/audit', { cookie: op.cookie })).code).toBe('forbidden');
     expect((await checked('GET', '/v1/admin/audit/export', { cookie: op.cookie })).code).toBe('forbidden');
     expect((await checked('GET', '/v1/admin/metrics', { cookie: op.cookie })).code).toBe('forbidden');
     expect((await checked('GET', '/v1/admin/admins', { cookie: op.cookie })).code).toBe('forbidden');
+    expect((await checked('GET', '/v1/admin/overview', { cookie: op.cookie })).res.statusCode).toBe(200);
+    expect((await checked('POST', `/v1/admin/users/${person.id}/reveal`, adminHeaders(op), { reason: 'An operator cannot reveal' })).code).toBe('forbidden');
 
     // Five wrong codes end the sign-in.
     const again = await adminGoogleStep(h, owner);

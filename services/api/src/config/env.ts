@@ -104,6 +104,9 @@ const EnvSchema = z
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
     // Runs the background tasks (reply checks and so on) inside the API process. Unset: on, except when NODE_ENV is test.
     JOBS_ENABLED: z.enum(['true', 'false'], { message: 'must be "true" or "false"' }).optional(),
+    // Contact discovery (ROADMAP 3A.2, TRD 8.5): an hourly look at the privacy and grievance pages of the most wanted
+    // companies' own sites. Off unless "true". What it finds waits for review and is never used for sending.
+    CONTACT_DISCOVERY_ENABLED: z.enum(['true', 'false'], { message: 'must be "true" or "false"' }).default('false'),
   })
   .superRefine((env, ctx) => {
     const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });

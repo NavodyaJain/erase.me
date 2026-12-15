@@ -105,6 +105,12 @@ export async function start(opts: StartOptions = {}): Promise<void> {
   // Hourly (TRD refresh-registry): recomputes the public numbers from request events, so a correction flows through.
   if (registry) scheduler.add({ name: 'refresh-registry', everyMs: 60 * 60_000, run: () => registry.refresh() });
 
+  const contacts = app.services?.contacts;
+  // Daily (ROADMAP 3A.1): recounts which companies people have that have no verified contact. Domains and counts only.
+  if (contacts) scheduler.add({ name: 'contact-demand', everyMs: 24 * 60 * 60_000, run: () => contacts.refreshDemand() });
+  // Hourly, only with CONTACT_DISCOVERY_ENABLED=true (3A.2): a few domains a run, one request a second, robots respected.
+  if (contacts?.discoveryEnabled) scheduler.add({ name: 'contact-discovery', everyMs: 60 * 60_000, run: () => contacts.discover() });
+
   const purge = app.services?.purge;
   // Hourly: removes ended sessions, disconnected inboxes past their retention and accounts past the undo period. Counts are logged, nothing else.
   if (purge) scheduler.add(purgeTask(purge));

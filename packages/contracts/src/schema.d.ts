@@ -182,6 +182,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/contacts/demand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The most wanted companies with no verified contact (owner, operator)
+         * @description Domains and counts only, never a person (ADR 0013). A domain held by fewer than 5 people is not named and its count is not shown; only how many such domains there are. Refreshed daily. Recorded (`admin.contacts.demand_viewed`).
+         */
+        get: operations["getContactDemand"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/contacts/found": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contacts discovery found, waiting for review (owner, operator)
+         * @description Each with the page it came from and the passage it was in. A found contact is never used for sending until a review verifies it. No count of people is shown. Recorded (`admin.contacts.review_viewed`).
+         */
+        get: operations["listFoundContacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/me": {
         parameters: {
             query?: never;
@@ -216,6 +256,126 @@ export interface paths {
         get: operations["getMetrics"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scans, inboxes and background jobs (owner, operator)
+         * @description Counts and times only. Recorded (`admin.operations.viewed`).
+         */
+        get: operations["getAdminOperations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * People, requests by status and the needs-attention queue (owner, operator)
+         * @description Counts only. Recorded (`admin.overview.viewed`).
+         */
+        get: operations["getAdminOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Requests, newest first (owner, operator)
+         * @description Status, company, channel and dates. No address, text or reply. Read-only: admin never sends, approves or changes a request. Recorded (`admin.requests.viewed`). Page with `before`.
+         */
+        get: operations["listAdminRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Look a person up by exact address (owner, operator, support)
+         * @description Matches the sign-in address or any connected inbox address exactly, case ignored. Addresses come back masked. Each person found is recorded (`admin.users.looked_up`) before anything is returned; the address searched for is not recorded.
+         */
+        get: operations["lookUpUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One person, masked unless revealed (owner, operator, support)
+         * @description Status, inboxes and counts of companies and requests by status. Never email content, which is not stored. Addresses are masked unless you hold a reveal for this person. Recorded (`admin.user.viewed`, or `admin.user.viewed_revealed`) before anything is returned.
+         */
+        get: operations["getAdminUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/reveal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show a person’s addresses for 10 minutes (owner)
+         * @description Needs a reason, which is recorded with the reveal (`admin.user.revealed`) before the addresses are returned. The reveal is yours alone and ends after 10 minutes; a new one is a new record.
+         */
+        post: operations["revealAdminUser"];
         delete?: never;
         options?: never;
         head?: never;
@@ -886,6 +1046,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/requests/{id}/proof-pack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The proof pack: a PDF record of a sent request
+         * @description A PDF for the person’s own records (PRD F7-AC3): who it went to and when, the exact text they approved, follow-ups, reply counts and labels, the outcome they reported, the timeline, and the fingerprint of every draft version. Only approved and sent texts appear in full; other versions appear by fingerprint only. No reply text is included, because none is kept. Downloading is recorded (`request.proof_pack_downloaded`).
+         */
+        get: operations["getRequestProofPack"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/requests/{id}/send": {
         parameters: {
             query?: never;
@@ -973,6 +1153,44 @@ export interface components {
             gmailCopies: string;
             notice: string;
         };
+        AdminContactDemand: {
+            refreshedAt: string | null;
+            /** @description Companies with no verified contact that 5 or more people have, most wanted first */
+            domains: {
+                domain: string;
+                holders: number;
+            }[];
+            /** @description How many more domains are queued with fewer than 5 people each. They are not named and their counts are not shown */
+            fewerThanFive: number;
+        };
+        AdminFoundContacts: {
+            contacts: {
+                /** @description Prefixed ULID (`cct_` followed by 26 characters) */
+                id: string;
+                company: {
+                    /** @description Prefixed ULID (`cmp_` followed by 26 characters) */
+                    id: string;
+                    name: string;
+                    domain: string | null;
+                };
+                /** @enum {string} */
+                channel: "email" | "web_form";
+                /** @description The address, or the form’s https URL, as the page gave it */
+                value: string;
+                /** Format: uri */
+                sourceUrl: string;
+                /** @description The passage of the page it was found in */
+                snippet: string;
+                /** @constant */
+                status: "auto_found";
+                foundBy: string;
+                /**
+                 * Format: date-time
+                 * @description UTC timestamp, ISO 8601
+                 */
+                foundAt: string;
+            }[];
+        };
         AdminList: {
             admins: components["schemas"]["AdminView"][];
         };
@@ -1005,6 +1223,98 @@ export interface components {
             /** @description Send this in the `x-csrf-token` header on every admin POST, PATCH and DELETE */
             csrfToken: string;
         };
+        AdminOperations: {
+            /**
+             * Format: date-time
+             * @description UTC timestamp, ISO 8601
+             */
+            generatedAt: string;
+            /** @description Scans of the last 7 days by status */
+            scans: {
+                [key: string]: number;
+            };
+            /** @description Inboxes by status */
+            inboxes: {
+                [key: string]: number;
+            };
+            /** @description The last run of each recorded task */
+            jobs: {
+                task: string;
+                /**
+                 * Format: date-time
+                 * @description UTC timestamp, ISO 8601
+                 */
+                lastRunAt: string;
+                dryRun: boolean;
+                counts: {
+                    [key: string]: number;
+                };
+            }[];
+            registryRefreshedAt: string | null;
+            contacts: {
+                demandRefreshedAt: string | null;
+                domainsQueued: number;
+                discoveryEnabled: boolean;
+                lastDiscoveryAt: string | null;
+                awaitingReview: number;
+            };
+        };
+        AdminOverview: {
+            /**
+             * Format: date-time
+             * @description UTC timestamp, ISO 8601
+             */
+            generatedAt: string;
+            people: {
+                total: number;
+                active: number;
+                deleting: number;
+                /** @description With at least one connected inbox */
+                withInbox: number;
+            };
+            /** @description Requests by status */
+            requests: {
+                [key: string]: number;
+            };
+            /** @description The needs-attention queue, as counts */
+            attention: {
+                /** @description Sent, past the due date, no reply */
+                pastDueNoReply: number;
+                /** @description A reply came; the person has not said what it was */
+                replyNeedsOutcome: number;
+                /** @description Approved more than a day ago and not sent */
+                approvedNotSent: number;
+                bounced: number;
+                inboxErrors: number;
+                /** @description In the last 7 days */
+                failedScans: number;
+                /** @description Found contacts waiting for review */
+                contactsToReview: number;
+            };
+        };
+        AdminRequestPage: {
+            requests: {
+                /** @description Prefixed ULID (`req_` followed by 26 characters) */
+                id: string;
+                /** @description Prefixed ULID (`usr_` followed by 26 characters) */
+                userId: string;
+                company: string;
+                /** @enum {string} */
+                channel: "email" | "web_form";
+                /** @enum {string} */
+                status: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "replied_legal_reason" | "no_reply" | "closed" | "bounced";
+                /**
+                 * Format: date-time
+                 * @description UTC timestamp, ISO 8601
+                 */
+                createdAt: string;
+                sentAt: string | null;
+                dueAt: string | null;
+                followupsSent: number;
+            }[];
+            /** @description Pass as `before` for the next, older page. Null on the last page */
+            nextBefore: string | null;
+        };
         AdminResponse: {
             admin: components["schemas"]["AdminView"];
         };
@@ -1016,6 +1326,62 @@ export interface components {
              * @description UTC timestamp, ISO 8601
              */
             expiresAt: string;
+        };
+        AdminUserDetail: {
+            /** @description Prefixed ULID (`usr_` followed by 26 characters) */
+            id: string;
+            /** @description Masked, like `n***@g***.com`, unless `masked` is false */
+            email: string;
+            /** @description False only while this staff member holds a reveal for this person */
+            masked: boolean;
+            /** @description When the reveal ends; null while masked */
+            revealedUntil: string | null;
+            /** @enum {string} */
+            status: "active" | "suspended" | "deleting";
+            /**
+             * Format: date-time
+             * @description UTC timestamp, ISO 8601
+             */
+            createdAt: string;
+            deletionDueAt: string | null;
+            inboxes: {
+                /** @description Prefixed ULID (`inb_` followed by 26 characters) */
+                id: string;
+                /** @description Masked, like `n***@g***.com`, unless `masked` is false */
+                email: string;
+                /** @enum {string} */
+                status: "connected" | "disconnected" | "error";
+                /**
+                 * Format: date-time
+                 * @description UTC timestamp, ISO 8601
+                 */
+                connectedAt: string;
+                lastScanAt: string | null;
+            }[];
+            /** @description Detected companies by status */
+            companies: {
+                [key: string]: number;
+            };
+            /** @description Requests by status */
+            requests: {
+                [key: string]: number;
+            };
+        };
+        AdminUserLookup: {
+            /** @description At most 10 */
+            users: {
+                /** @description Prefixed ULID (`usr_` followed by 26 characters) */
+                id: string;
+                /** @description Masked, like `n***@g***.com`, unless `masked` is false */
+                email: string;
+                /** @enum {string} */
+                status: "active" | "suspended" | "deleting";
+                /**
+                 * Format: date-time
+                 * @description UTC timestamp, ISO 8601
+                 */
+                createdAt: string;
+            }[];
         };
         AdminView: {
             /** @description Prefixed ULID (`adm_` followed by 26 characters) */
@@ -1088,6 +1454,8 @@ export interface components {
             confidence: "high" | "low";
             /** @description Needed to keep an account working (for example the account provider). No deletion request is offered. */
             mustKeep: boolean;
+            /** @description The company may have to keep some records by law (for example lenders and brokers). A request is still offered, with a paragraph that asks which records are kept and why. Never true with `mustKeep`. */
+            mayKeepRecords: boolean;
             /** @enum {string} */
             category: "loan_app" | "wallet_payments" | "broker_investing" | "credit" | "ecommerce" | "travel" | "streaming" | "education" | "social" | "saas" | "account_provider" | "games" | "other";
             /** @description The company’s own account-deletion page, shown before a request by email. Never set for a must-keep company. */
@@ -1403,7 +1771,7 @@ export interface components {
              * @description A stable machine-readable code. Branch on this, not on `title` or `detail`.
              * @enum {string}
              */
-            code: "validation_failed" | "malformed_request" | "idempotency_key_required" | "idempotency_key_invalid" | "unauthorized" | "forbidden" | "deletion_pending" | "not_found" | "undo_window_closed" | "not_pending_deletion" | "inbox_limit" | "inbox_not_connected" | "send_permission_missing" | "already_sent" | "approval_required" | "draft_changed" | "fictional_company" | "invalid_transition" | "not_a_form_request" | "followup_not_due" | "followup_limit_reached" | "request_not_closable" | "request_not_editable" | "send_in_progress" | "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "contact_unreviewed" | "contact_stale" | "use_form" | "draft_integrity" | "draft_unsafe" | "idempotency_key_reuse" | "rate_limited" | "daily_cap_reached" | "internal_error" | "send_failed" | "send_outcome_unknown" | "auth_not_configured" | "encryption_not_configured" | "send_disabled" | "real_send_blocked" | "not_ready" | "ip_not_allowed" | "second_factor_required" | "totp_invalid" | "totp_locked" | "totp_already_enrolled" | "totp_not_enrolled" | "admin_exists" | "cannot_change_self" | "admin_not_configured" | "export_too_large";
+            code: "validation_failed" | "malformed_request" | "idempotency_key_required" | "idempotency_key_invalid" | "unauthorized" | "forbidden" | "deletion_pending" | "not_found" | "undo_window_closed" | "not_pending_deletion" | "inbox_limit" | "inbox_not_connected" | "send_permission_missing" | "already_sent" | "approval_required" | "draft_changed" | "fictional_company" | "invalid_transition" | "not_a_form_request" | "followup_not_due" | "followup_limit_reached" | "request_not_closable" | "request_not_editable" | "send_in_progress" | "company_excluded" | "must_keep" | "kept" | "no_contact" | "contact_bounced" | "contact_changed" | "contact_unreviewed" | "contact_stale" | "use_form" | "draft_integrity" | "not_sent" | "draft_unsafe" | "idempotency_key_reuse" | "rate_limited" | "daily_cap_reached" | "internal_error" | "send_failed" | "send_outcome_unknown" | "auth_not_configured" | "encryption_not_configured" | "send_disabled" | "real_send_blocked" | "not_ready" | "ip_not_allowed" | "second_factor_required" | "totp_invalid" | "totp_locked" | "totp_already_enrolled" | "totp_not_enrolled" | "admin_exists" | "cannot_change_self" | "admin_not_configured" | "export_too_large";
             /** @description A sentence a person can act on. Never contains draft text, addresses or tokens. */
             detail?: string;
             /** @description The request path, without the query string */
@@ -1683,6 +2051,8 @@ export interface components {
                 id: string;
                 name: string;
                 mustKeep: boolean;
+                /** @description The draft carries the "may have to keep records" paragraph */
+                mayKeepRecords: boolean;
                 kept: boolean;
                 selfServeUrl: string | null;
             };
@@ -2605,6 +2975,115 @@ export interface operations {
             };
         };
     };
+    getContactDemand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The demand queue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "refreshedAt": "2026-11-20T09:30:00.000Z",
+                     *       "domains": [
+                     *         {
+                     *           "domain": "example.com",
+                     *           "holders": 7
+                     *         }
+                     *       ],
+                     *       "fewerThanFive": 12
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AdminContactDemand"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listFoundContacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Found contacts, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "contacts": [
+                     *         {
+                     *           "id": "cct_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *           "company": {
+                     *             "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *             "name": "Sample Shop",
+                     *             "domain": "example.com"
+                     *           },
+                     *           "channel": "email",
+                     *           "value": "grievance@example.com",
+                     *           "sourceUrl": "https://example.com/privacy-policy",
+                     *           "snippet": "Grievance Officer: write to grievance@example.com within 30 days.",
+                     *           "status": "auto_found",
+                     *           "foundBy": "discovery",
+                     *           "foundAt": "2026-11-20T09:30:00.000Z"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AdminFoundContacts"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getAdminMe: {
         parameters: {
             query?: never;
@@ -2740,6 +3219,456 @@ export interface operations {
             };
             /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAdminOperations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Operations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "generatedAt": "2026-11-20T09:30:00.000Z",
+                     *       "scans": {
+                     *         "done": 8,
+                     *         "failed": 1
+                     *       },
+                     *       "inboxes": {
+                     *         "connected": 9,
+                     *         "disconnected": 2
+                     *       },
+                     *       "jobs": [
+                     *         {
+                     *           "task": "purge_sessions",
+                     *           "lastRunAt": "2026-11-20T09:30:00.000Z",
+                     *           "dryRun": false,
+                     *           "counts": {
+                     *             "deleted": 3
+                     *           }
+                     *         }
+                     *       ],
+                     *       "registryRefreshedAt": "2026-11-20T09:30:00.000Z",
+                     *       "contacts": {
+                     *         "demandRefreshedAt": "2026-11-20T09:30:00.000Z",
+                     *         "domainsQueued": 14,
+                     *         "discoveryEnabled": false,
+                     *         "lastDiscoveryAt": null,
+                     *         "awaitingReview": 3
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AdminOperations"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAdminOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "generatedAt": "2026-11-20T09:30:00.000Z",
+                     *       "people": {
+                     *         "total": 12,
+                     *         "active": 11,
+                     *         "deleting": 1,
+                     *         "withInbox": 9
+                     *       },
+                     *       "requests": {
+                     *         "drafted": 4,
+                     *         "sent": 6,
+                     *         "replied_deleted": 2
+                     *       },
+                     *       "attention": {
+                     *         "pastDueNoReply": 1,
+                     *         "replyNeedsOutcome": 2,
+                     *         "approvedNotSent": 0,
+                     *         "bounced": 1,
+                     *         "inboxErrors": 0,
+                     *         "failedScans": 0,
+                     *         "contactsToReview": 3
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AdminOverview"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listAdminRequests: {
+        parameters: {
+            query?: {
+                status?: "drafted" | "approved" | "sent" | "reply_received" | "replied_deleted" | "replied_info_requested" | "replied_refused" | "replied_legal_reason" | "no_reply" | "closed" | "bounced";
+                /** @description `nextBefore` from the previous page */
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of requests */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "requests": [
+                     *         {
+                     *           "id": "req_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *           "userId": "usr_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *           "company": "Sample Shop",
+                     *           "channel": "email",
+                     *           "status": "sent",
+                     *           "createdAt": "2026-11-20T09:30:00.000Z",
+                     *           "sentAt": "2026-11-20T09:30:00.000Z",
+                     *           "dueAt": "2026-12-20T09:30:00.000Z",
+                     *           "followupsSent": 0
+                     *         }
+                     *       ],
+                     *       "nextBefore": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AdminRequestPage"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    lookUpUser: {
+        parameters: {
+            query: {
+                /** @description The exact sign-in or inbox address. It is not written to the audit log. */
+                email: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Who matched, masked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "users": [
+                     *         {
+                     *           "id": "usr_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *           "email": "n***@e***.com",
+                     *           "status": "active",
+                     *           "createdAt": "2026-11-20T09:30:00.000Z"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AdminUserLookup"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAdminUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed ULID (`usr_` followed by 26 characters) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The person */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "usr_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *       "email": "n***@e***.com",
+                     *       "masked": true,
+                     *       "revealedUntil": null,
+                     *       "status": "active",
+                     *       "createdAt": "2026-11-20T09:30:00.000Z",
+                     *       "deletionDueAt": null,
+                     *       "inboxes": [
+                     *         {
+                     *           "id": "inb_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *           "email": "n***@e***.com",
+                     *           "status": "connected",
+                     *           "connectedAt": "2026-11-20T09:30:00.000Z",
+                     *           "lastScanAt": "2026-11-20T09:30:00.000Z"
+                     *         }
+                     *       ],
+                     *       "companies": {
+                     *         "active": 18,
+                     *         "requested": 3
+                     *       },
+                     *       "requests": {
+                     *         "drafted": 1,
+                     *         "sent": 2
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AdminUserDetail"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such person */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revealAdminUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed ULID (`usr_` followed by 26 characters) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "reason": "Support ticket about a missing inbox"
+                 *     }
+                 */
+                "application/json": {
+                    /** @description Why the addresses are needed, for example a support ticket. Kept in the audit log. */
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The person, unmasked until `revealedUntil` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "usr_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *       "email": "sample.person@example.com",
+                     *       "masked": false,
+                     *       "revealedUntil": "2026-11-20T09:40:00.000Z",
+                     *       "status": "active",
+                     *       "createdAt": "2026-11-20T09:30:00.000Z",
+                     *       "deletionDueAt": null,
+                     *       "inboxes": [
+                     *         {
+                     *           "id": "inb_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                     *           "email": "sample.person@example.com",
+                     *           "status": "connected",
+                     *           "connectedAt": "2026-11-20T09:30:00.000Z",
+                     *           "lastScanAt": "2026-11-20T09:30:00.000Z"
+                     *         }
+                     *       ],
+                     *       "companies": {
+                     *         "active": 18,
+                     *         "requested": 3
+                     *       },
+                     *       "requests": {
+                     *         "drafted": 1,
+                     *         "sent": 2
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AdminUserDetail"];
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in to admin */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such person */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2918,6 +3847,7 @@ export interface operations {
                      *           ],
                      *           "confidence": "high",
                      *           "mustKeep": false,
+                     *           "mayKeepRecords": false,
                      *           "category": "ecommerce",
                      *           "selfServeUrl": "https://example.com/account/delete",
                      *           "kept": false,
@@ -3000,6 +3930,7 @@ export interface operations {
                      *         ],
                      *         "confidence": "high",
                      *         "mustKeep": false,
+                     *         "mayKeepRecords": false,
                      *         "category": "ecommerce",
                      *         "selfServeUrl": "https://example.com/account/delete",
                      *         "kept": true,
@@ -3100,6 +4031,7 @@ export interface operations {
                      *         ],
                      *         "confidence": "high",
                      *         "mustKeep": false,
+                     *         "mayKeepRecords": false,
                      *         "category": "ecommerce",
                      *         "selfServeUrl": "https://example.com/account/delete",
                      *         "kept": false,
@@ -3278,6 +4210,7 @@ export interface operations {
                      *         ],
                      *         "confidence": "high",
                      *         "mustKeep": false,
+                     *         "mayKeepRecords": false,
                      *         "category": "ecommerce",
                      *         "selfServeUrl": "https://example.com/account/delete",
                      *         "kept": false,
@@ -4580,6 +5513,7 @@ export interface operations {
                      *         "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *         "name": "Sample Shop",
                      *         "mustKeep": false,
+                     *         "mayKeepRecords": false,
                      *         "kept": false,
                      *         "selfServeUrl": "https://example.com/account/delete"
                      *       },
@@ -4737,6 +5671,7 @@ export interface operations {
                      *         "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *         "name": "Sample Shop",
                      *         "mustKeep": false,
+                     *         "mayKeepRecords": false,
                      *         "kept": false,
                      *         "selfServeUrl": "https://example.com/account/delete"
                      *       },
@@ -4892,6 +5827,7 @@ export interface operations {
                      *         "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *         "name": "Sample Shop",
                      *         "mustKeep": false,
+                     *         "mayKeepRecords": false,
                      *         "kept": false,
                      *         "selfServeUrl": "https://example.com/account/delete"
                      *       },
@@ -5062,6 +5998,7 @@ export interface operations {
                      *         "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *         "name": "Sample Shop",
                      *         "mustKeep": false,
+                     *         "mayKeepRecords": false,
                      *         "kept": false,
                      *         "selfServeUrl": "https://example.com/account/delete"
                      *       },
@@ -5225,6 +6162,7 @@ export interface operations {
                      *         "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *         "name": "Sample Shop",
                      *         "mustKeep": false,
+                     *         "mayKeepRecords": false,
                      *         "kept": false,
                      *         "selfServeUrl": "https://example.com/account/delete"
                      *       },
@@ -5420,6 +6358,7 @@ export interface operations {
                      *         "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *         "name": "Sample Shop",
                      *         "mustKeep": false,
+                     *         "mayKeepRecords": false,
                      *         "kept": false,
                      *         "selfServeUrl": "https://example.com/account/delete"
                      *       },
@@ -5620,6 +6559,7 @@ export interface operations {
                      *         "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *         "name": "Sample Shop",
                      *         "mustKeep": false,
+                     *         "mayKeepRecords": false,
                      *         "kept": false,
                      *         "selfServeUrl": "https://example.com/account/delete"
                      *       },
@@ -5942,6 +6882,7 @@ export interface operations {
                      *         "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *         "name": "Sample Shop",
                      *         "mustKeep": false,
+                     *         "mayKeepRecords": false,
                      *         "kept": false,
                      *         "selfServeUrl": "https://example.com/account/delete"
                      *       },
@@ -6141,6 +7082,7 @@ export interface operations {
                      *         "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *         "name": "Sample Shop",
                      *         "mustKeep": false,
+                     *         "mayKeepRecords": false,
                      *         "kept": false,
                      *         "selfServeUrl": "https://example.com/account/delete"
                      *       },
@@ -6329,6 +7271,7 @@ export interface operations {
                      *         "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *         "name": "Sample Shop",
                      *         "mustKeep": false,
+                     *         "mayKeepRecords": false,
                      *         "kept": false,
                      *         "selfServeUrl": "https://example.com/account/delete"
                      *       },
@@ -6440,6 +7383,76 @@ export interface operations {
                 };
             };
             /** @description Nothing is waiting to be answered */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getRequestProofPack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Prefixed ULID (`req_` followed by 26 characters) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The PDF */
+            200: {
+                headers: {
+                    /** @description `attachment` with the file name */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description The request did not match the schema */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Deletion is pending */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such request for this user */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not sent yet */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6614,6 +7627,7 @@ export interface operations {
                      *         "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                      *         "name": "Sample Shop",
                      *         "mustKeep": false,
+                     *         "mayKeepRecords": false,
                      *         "kept": false,
                      *         "selfServeUrl": "https://example.com/account/delete"
                      *       },

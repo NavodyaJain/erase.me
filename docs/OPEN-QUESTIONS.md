@@ -159,3 +159,17 @@ The stats job and the two public endpoints are built. These choices need the own
 - **What counts as sample data:** example.com, example.org, example.net and example.test addresses, any `.test` or `.example` domain, and the project's own erase.me and the commit trailer's anthropic.com. Anything else is flagged.
 - **What it cannot see:** text inside screenshots and personal data written in words, like a name with a street address. Those stay with the owner's read.
 
+
+## Records flag, proof pack, admin users and contact finding (2.2, 7.1, 3.2, 3.5, 3A.1, 3A.2), noted 2026-12-15
+
+These were built together. The first item needs the owner's sign-off before any draft or screen uses it; the rest are choices to confirm.
+
+- **"May have to keep records" wording (2.2), waiting for sign-off:** for a company with the flag, the first request gets this paragraph: "I understand that {company} may have to keep some records by law, for example the records that lenders and brokers keep for a set time. If that applies to my data, I would be grateful if you could tell me which records you keep, why you keep them and for how long, and erase the rest." Until the owner signs it off (`RECORDS_WORDING.signedOff` in `services/api/src/modules/requests/records-wording.ts`), such drafts carry an [OPEN] paragraph that approval and sending refuse. No catalog company has the flag yet, so nothing is blocked today.
+- **The two labels never apply together:** a company is either "Needed for your account" (`must_keep`, no request offered) or "May have to keep records" (request allowed), not both. The database refuses both.
+- **Proof pack fonts (7.1):** the PDF uses the standard PDF fonts, so no font file ships. Characters those fonts lack are replaced, and the rupee sign prints as "Rs.". A company or person name in another script would print with replacement characters.
+- **Proof pack contents:** the request's company, channel and dates, the approved draft's hash (not its text), the timeline, reply metadata and the person's reported outcome. No email body is stored, so none is in it.
+- **Reveal is owner only (3.2):** support and operators see masked email addresses (first letter and the domain's first letter). Only an owner can reveal, with a reason of 10 to 500 characters, for 10 minutes and for that owner only. The reason is audited before anything is read.
+- **User ids are shown in full** to admins, unmasked, since they identify no one outside Erase.me and are needed to follow an audit entry.
+- **Look up takes an exact email only,** in any case, and audits each person it finds, never the email that was searched for.
+- **Discovery is off by default (3A.2):** it runs only with `CONTACT_DISCOVERY_ENABLED=true`. It reads a domain's robots.txt first and then tries, in order, `/privacy`, `/privacy-policy`, `/privacy-notice`, `/grievance`, `/grievance-redressal`, `/legal/privacy` and `/data-protection`, stopping at the first page with a find. Up to 10 domains a run, each looked at again after 30 days, one request a second. Finds stay `auto_found` and are never sent to until reviewed (3A.3, not built).
+- **"Fewer than 5" counts domains (3A.1):** the demand view lists domains held by 5 or more people with their counts, and gives only the number of other domains, never their names or counts.

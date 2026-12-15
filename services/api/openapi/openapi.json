@@ -1899,6 +1899,233 @@
         ]
       }
     },
+    "/v1/admin/contacts/demand": {
+      "get": {
+        "operationId": "getContactDemand",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "The most wanted companies with no verified contact (owner, operator)",
+        "description": "Domains and counts only, never a person (ADR 0013). A domain held by fewer than 5 people is not named and its count is not shown; only how many such domains there are. Refreshed daily. Recorded (`admin.contacts.demand_viewed`).",
+        "responses": {
+          "200": {
+            "description": "The demand queue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminContactDemand"
+                },
+                "example": {
+                  "refreshedAt": "2026-11-20T09:30:00.000Z",
+                  "domains": [
+                    {
+                      "domain": "example.com",
+                      "holders": 7
+                    }
+                  ],
+                  "fewerThanFive": 12
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "second_factor_required": {
+                    "summary": "Enter your code first",
+                    "value": {
+                      "type": "urn:erase:problem:second_factor_required",
+                      "title": "Enter your code first",
+                      "status": 403,
+                      "code": "second_factor_required",
+                      "detail": "Enter the code from your authenticator app to finish signing in.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/contacts/found": {
+      "get": {
+        "operationId": "listFoundContacts",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Contacts discovery found, waiting for review (owner, operator)",
+        "description": "Each with the page it came from and the passage it was in. A found contact is never used for sending until a review verifies it. No count of people is shown. Recorded (`admin.contacts.review_viewed`).",
+        "responses": {
+          "200": {
+            "description": "Found contacts, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminFoundContacts"
+                },
+                "example": {
+                  "contacts": [
+                    {
+                      "id": "cct_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                      "company": {
+                        "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                        "name": "Sample Shop",
+                        "domain": "example.com"
+                      },
+                      "channel": "email",
+                      "value": "grievance@example.com",
+                      "sourceUrl": "https://example.com/privacy-policy",
+                      "snippet": "Grievance Officer: write to grievance@example.com within 30 days.",
+                      "status": "auto_found",
+                      "foundBy": "discovery",
+                      "foundAt": "2026-11-20T09:30:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "second_factor_required": {
+                    "summary": "Enter your code first",
+                    "value": {
+                      "type": "urn:erase:problem:second_factor_required",
+                      "title": "Enter your code first",
+                      "status": 403,
+                      "code": "second_factor_required",
+                      "detail": "Enter the code from your authenticator app to finish signing in.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ]
+      }
+    },
     "/v1/admin/me": {
       "get": {
         "operationId": "getAdminMe",
@@ -2186,6 +2413,1066 @@
         "security": [
           {
             "adminSessionCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/operations": {
+      "get": {
+        "operationId": "getAdminOperations",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Scans, inboxes and background jobs (owner, operator)",
+        "description": "Counts and times only. Recorded (`admin.operations.viewed`).",
+        "responses": {
+          "200": {
+            "description": "Operations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOperations"
+                },
+                "example": {
+                  "generatedAt": "2026-11-20T09:30:00.000Z",
+                  "scans": {
+                    "done": 8,
+                    "failed": 1
+                  },
+                  "inboxes": {
+                    "connected": 9,
+                    "disconnected": 2
+                  },
+                  "jobs": [
+                    {
+                      "task": "purge_sessions",
+                      "lastRunAt": "2026-11-20T09:30:00.000Z",
+                      "dryRun": false,
+                      "counts": {
+                        "deleted": 3
+                      }
+                    }
+                  ],
+                  "registryRefreshedAt": "2026-11-20T09:30:00.000Z",
+                  "contacts": {
+                    "demandRefreshedAt": "2026-11-20T09:30:00.000Z",
+                    "domainsQueued": 14,
+                    "discoveryEnabled": false,
+                    "lastDiscoveryAt": null,
+                    "awaitingReview": 3
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "second_factor_required": {
+                    "summary": "Enter your code first",
+                    "value": {
+                      "type": "urn:erase:problem:second_factor_required",
+                      "title": "Enter your code first",
+                      "status": 403,
+                      "code": "second_factor_required",
+                      "detail": "Enter the code from your authenticator app to finish signing in.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/overview": {
+      "get": {
+        "operationId": "getAdminOverview",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "People, requests by status and the needs-attention queue (owner, operator)",
+        "description": "Counts only. Recorded (`admin.overview.viewed`).",
+        "responses": {
+          "200": {
+            "description": "The overview",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOverview"
+                },
+                "example": {
+                  "generatedAt": "2026-11-20T09:30:00.000Z",
+                  "people": {
+                    "total": 12,
+                    "active": 11,
+                    "deleting": 1,
+                    "withInbox": 9
+                  },
+                  "requests": {
+                    "drafted": 4,
+                    "sent": 6,
+                    "replied_deleted": 2
+                  },
+                  "attention": {
+                    "pastDueNoReply": 1,
+                    "replyNeedsOutcome": 2,
+                    "approvedNotSent": 0,
+                    "bounced": 1,
+                    "inboxErrors": 0,
+                    "failedScans": 0,
+                    "contactsToReview": 3
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "second_factor_required": {
+                    "summary": "Enter your code first",
+                    "value": {
+                      "type": "urn:erase:problem:second_factor_required",
+                      "title": "Enter your code first",
+                      "status": 403,
+                      "code": "second_factor_required",
+                      "detail": "Enter the code from your authenticator app to finish signing in.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/requests": {
+      "get": {
+        "operationId": "listAdminRequests",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Requests, newest first (owner, operator)",
+        "description": "Status, company, channel and dates. No address, text or reply. Read-only: admin never sends, approves or changes a request. Recorded (`admin.requests.viewed`). Page with `before`.",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "drafted",
+                "approved",
+                "sent",
+                "reply_received",
+                "replied_deleted",
+                "replied_info_requested",
+                "replied_refused",
+                "replied_legal_reason",
+                "no_reply",
+                "closed",
+                "bounced"
+              ]
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "`nextBefore` from the previous page",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRequestPage"
+                },
+                "example": {
+                  "requests": [
+                    {
+                      "id": "req_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                      "userId": "usr_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                      "company": "Sample Shop",
+                      "channel": "email",
+                      "status": "sent",
+                      "createdAt": "2026-11-20T09:30:00.000Z",
+                      "sentAt": "2026-11-20T09:30:00.000Z",
+                      "dueAt": "2026-12-20T09:30:00.000Z",
+                      "followupsSent": 0
+                    }
+                  ],
+                  "nextBefore": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "second_factor_required": {
+                    "summary": "Enter your code first",
+                    "value": {
+                      "type": "urn:erase:problem:second_factor_required",
+                      "title": "Enter your code first",
+                      "status": 403,
+                      "code": "second_factor_required",
+                      "detail": "Enter the code from your authenticator app to finish signing in.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/users": {
+      "get": {
+        "operationId": "lookUpUser",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Look a person up by exact address (owner, operator, support)",
+        "description": "Matches the sign-in address or any connected inbox address exactly, case ignored. Addresses come back masked. Each person found is recorded (`admin.users.looked_up`) before anything is returned; the address searched for is not recorded.",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "query",
+            "required": true,
+            "description": "The exact sign-in or inbox address. It is not written to the audit log.",
+            "schema": {
+              "type": "string",
+              "maxLength": 254,
+              "format": "email",
+              "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Who matched, masked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserLookup"
+                },
+                "example": {
+                  "users": [
+                    {
+                      "id": "usr_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                      "email": "n***@e***.com",
+                      "status": "active",
+                      "createdAt": "2026-11-20T09:30:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "second_factor_required": {
+                    "summary": "Enter your code first",
+                    "value": {
+                      "type": "urn:erase:problem:second_factor_required",
+                      "title": "Enter your code first",
+                      "status": 403,
+                      "code": "second_factor_required",
+                      "detail": "Enter the code from your authenticator app to finish signing in.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/users/{id}": {
+      "get": {
+        "operationId": "getAdminUser",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "One person, masked unless revealed (owner, operator, support)",
+        "description": "Status, inboxes and counts of companies and requests by status. Never email content, which is not stored. Addresses are masked unless you hold a reveal for this person. Recorded (`admin.user.viewed`, or `admin.user.viewed_revealed`) before anything is returned.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Prefixed ULID (`usr_` followed by 26 characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^usr_[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The person",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetail"
+                },
+                "example": {
+                  "id": "usr_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                  "email": "n***@e***.com",
+                  "masked": true,
+                  "revealedUntil": null,
+                  "status": "active",
+                  "createdAt": "2026-11-20T09:30:00.000Z",
+                  "deletionDueAt": null,
+                  "inboxes": [
+                    {
+                      "id": "inb_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                      "email": "n***@e***.com",
+                      "status": "connected",
+                      "connectedAt": "2026-11-20T09:30:00.000Z",
+                      "lastScanAt": "2026-11-20T09:30:00.000Z"
+                    }
+                  ],
+                  "companies": {
+                    "active": 18,
+                    "requested": 3
+                  },
+                  "requests": {
+                    "drafted": 1,
+                    "sent": 2
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "second_factor_required": {
+                    "summary": "Enter your code first",
+                    "value": {
+                      "type": "urn:erase:problem:second_factor_required",
+                      "title": "Enter your code first",
+                      "status": 403,
+                      "code": "second_factor_required",
+                      "detail": "Enter the code from your authenticator app to finish signing in.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such person",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "type": "urn:erase:problem:not_found",
+                      "title": "Not found",
+                      "status": 404,
+                      "code": "not_found",
+                      "detail": "No such resource for this user. Another user’s resource looks the same.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": []
+          }
+        ]
+      }
+    },
+    "/v1/admin/users/{id}/reveal": {
+      "post": {
+        "operationId": "revealAdminUser",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Show a person’s addresses for 10 minutes (owner)",
+        "description": "Needs a reason, which is recorded with the reveal (`admin.user.revealed`) before the addresses are returned. The reveal is yours alone and ends after 10 minutes; a new one is a new record.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Prefixed ULID (`usr_` followed by 26 characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^usr_[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 10,
+                    "maxLength": 500,
+                    "description": "Why the addresses are needed, for example a support ticket. Kept in the audit log."
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "reason": "Support ticket about a missing inbox"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The person, unmasked until `revealedUntil`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDetail"
+                },
+                "example": {
+                  "id": "usr_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                  "email": "sample.person@example.com",
+                  "masked": false,
+                  "revealedUntil": "2026-11-20T09:40:00.000Z",
+                  "status": "active",
+                  "createdAt": "2026-11-20T09:30:00.000Z",
+                  "deletionDueAt": null,
+                  "inboxes": [
+                    {
+                      "id": "inb_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
+                      "email": "sample.person@example.com",
+                      "status": "connected",
+                      "connectedAt": "2026-11-20T09:30:00.000Z",
+                      "lastScanAt": "2026-11-20T09:30:00.000Z"
+                    }
+                  ],
+                  "companies": {
+                    "active": 18,
+                    "requested": 3
+                  },
+                  "requests": {
+                    "drafted": 1,
+                    "sent": 2
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in to admin",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the admin cookie (sign in to admin first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Outside the IP allowlist, a missing CSRF token, the wrong role, or no second factor yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "ip_not_allowed": {
+                    "summary": "Not allowed from this network",
+                    "value": {
+                      "type": "urn:erase:problem:ip_not_allowed",
+                      "title": "Not allowed from this network",
+                      "status": 403,
+                      "code": "ip_not_allowed",
+                      "detail": "The admin app can only be used from an allowed network.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "forbidden": {
+                    "summary": "Not allowed",
+                    "value": {
+                      "type": "urn:erase:problem:forbidden",
+                      "title": "Not allowed",
+                      "status": 403,
+                      "code": "forbidden",
+                      "detail": "Send the `x-csrf-token` from `GET /v1/admin/me` on every state-changing call, from the admin app’s origin. Owner-only routes refuse other roles.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  },
+                  "second_factor_required": {
+                    "summary": "Enter your code first",
+                    "value": {
+                      "type": "urn:erase:problem:second_factor_required",
+                      "title": "Enter your code first",
+                      "status": 403,
+                      "code": "second_factor_required",
+                      "detail": "Enter the code from your authenticator app to finish signing in.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such person",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "type": "urn:erase:problem:not_found",
+                      "title": "Not found",
+                      "status": 404,
+                      "code": "not_found",
+                      "detail": "No such resource for this user. Another user’s resource looks the same.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "adminSessionCookie": [],
+            "adminCsrfToken": []
           }
         ]
       }
@@ -2541,6 +3828,7 @@
                       ],
                       "confidence": "high",
                       "mustKeep": false,
+                      "mayKeepRecords": false,
                       "category": "ecommerce",
                       "selfServeUrl": "https://example.com/account/delete",
                       "kept": false,
@@ -2667,6 +3955,7 @@
                     ],
                     "confidence": "high",
                     "mustKeep": false,
+                    "mayKeepRecords": false,
                     "category": "ecommerce",
                     "selfServeUrl": "https://example.com/account/delete",
                     "kept": true,
@@ -2900,6 +4189,7 @@
                     ],
                     "confidence": "high",
                     "mustKeep": false,
+                    "mayKeepRecords": false,
                     "category": "ecommerce",
                     "selfServeUrl": "https://example.com/account/delete",
                     "kept": false,
@@ -3346,6 +4636,7 @@
                     ],
                     "confidence": "high",
                     "mustKeep": false,
+                    "mayKeepRecords": false,
                     "category": "ecommerce",
                     "selfServeUrl": "https://example.com/account/delete",
                     "kept": false,
@@ -5890,6 +7181,7 @@
                     "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                     "name": "Sample Shop",
                     "mustKeep": false,
+                    "mayKeepRecords": false,
                     "kept": false,
                     "selfServeUrl": "https://example.com/account/delete"
                   },
@@ -6154,6 +7446,7 @@
                     "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                     "name": "Sample Shop",
                     "mustKeep": false,
+                    "mayKeepRecords": false,
                     "kept": false,
                     "selfServeUrl": "https://example.com/account/delete"
                   },
@@ -6518,6 +7811,7 @@
                     "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                     "name": "Sample Shop",
                     "mustKeep": false,
+                    "mayKeepRecords": false,
                     "kept": false,
                     "selfServeUrl": "https://example.com/account/delete"
                   },
@@ -6846,6 +8140,7 @@
                     "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                     "name": "Sample Shop",
                     "mustKeep": false,
+                    "mayKeepRecords": false,
                     "kept": false,
                     "selfServeUrl": "https://example.com/account/delete"
                   },
@@ -7177,6 +8472,7 @@
                     "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                     "name": "Sample Shop",
                     "mustKeep": false,
+                    "mayKeepRecords": false,
                     "kept": false,
                     "selfServeUrl": "https://example.com/account/delete"
                   },
@@ -7615,6 +8911,7 @@
                     "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                     "name": "Sample Shop",
                     "mustKeep": false,
+                    "mayKeepRecords": false,
                     "kept": false,
                     "selfServeUrl": "https://example.com/account/delete"
                   },
@@ -8107,6 +9404,7 @@
                     "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                     "name": "Sample Shop",
                     "mustKeep": false,
+                    "mayKeepRecords": false,
                     "kept": false,
                     "selfServeUrl": "https://example.com/account/delete"
                   },
@@ -9050,6 +10348,7 @@
                     "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                     "name": "Sample Shop",
                     "mustKeep": false,
+                    "mayKeepRecords": false,
                     "kept": false,
                     "selfServeUrl": "https://example.com/account/delete"
                   },
@@ -9528,6 +10827,7 @@
                     "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                     "name": "Sample Shop",
                     "mustKeep": false,
+                    "mayKeepRecords": false,
                     "kept": false,
                     "selfServeUrl": "https://example.com/account/delete"
                   },
@@ -9849,6 +11149,7 @@
                     "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                     "name": "Sample Shop",
                     "mustKeep": false,
+                    "mayKeepRecords": false,
                     "kept": false,
                     "selfServeUrl": "https://example.com/account/delete"
                   },
@@ -10080,6 +11381,195 @@
           {
             "sessionCookie": [],
             "csrfToken": []
+          }
+        ]
+      }
+    },
+    "/v1/requests/{id}/proof-pack": {
+      "get": {
+        "operationId": "getRequestProofPack",
+        "tags": [
+          "Requests"
+        ],
+        "summary": "The proof pack: a PDF record of a sent request",
+        "description": "A PDF for the person’s own records (PRD F7-AC3): who it went to and when, the exact text they approved, follow-ups, reply counts and labels, the outcome they reported, the timeline, and the fingerprint of every draft version. Only approved and sent texts appear in full; other versions appear by fingerprint only. No reply text is included, because none is kept. Downloading is recorded (`request.proof_pack_downloaded`).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Prefixed ULID (`req_` followed by 26 characters)",
+            "schema": {
+              "type": "string",
+              "pattern": "^req_[0-9A-HJKMNP-TV-Z]{26}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The PDF",
+            "headers": {
+              "Content-Disposition": {
+                "description": "`attachment` with the file name",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request did not match the schema",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Request validation failed",
+                    "value": {
+                      "type": "urn:erase:problem:validation_failed",
+                      "title": "Request validation failed",
+                      "status": 400,
+                      "code": "validation_failed",
+                      "detail": "See `errors`. Submitted values are never echoed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000",
+                      "errors": [
+                        {
+                          "path": "userCompanyIds.0",
+                          "message": "Invalid string"
+                        }
+                      ]
+                    }
+                  },
+                  "malformed_request": {
+                    "summary": "Bad request",
+                    "value": {
+                      "type": "urn:erase:problem:malformed_request",
+                      "title": "Bad request",
+                      "status": 400,
+                      "code": "malformed_request",
+                      "detail": "The request could not be processed.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            },
+            "x-problem-schemas": [
+              "ProblemValidation"
+            ]
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "unauthorized": {
+                    "summary": "Sign in required",
+                    "value": {
+                      "type": "urn:erase:problem:unauthorized",
+                      "title": "Sign in required",
+                      "status": 401,
+                      "code": "unauthorized",
+                      "detail": "Send the `erase_session` cookie (sign in first).",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Deletion is pending",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "deletion_pending": {
+                    "summary": "Your data is scheduled to be deleted",
+                    "value": {
+                      "type": "urn:erase:problem:deletion_pending",
+                      "title": "Your data is scheduled to be deleted",
+                      "status": 403,
+                      "code": "deletion_pending",
+                      "detail": "Undo it from Your data to use Erase.me again. Nothing is sent, checked or followed up while it is pending.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such request for this user",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "type": "urn:erase:problem:not_found",
+                      "title": "Not found",
+                      "status": 404,
+                      "code": "not_found",
+                      "detail": "No such resource for this user. Another user’s resource looks the same.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not sent yet",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not_sent": {
+                    "summary": "Not sent yet",
+                    "value": {
+                      "type": "urn:erase:problem:not_sent",
+                      "title": "Not sent yet",
+                      "status": 409,
+                      "code": "not_sent",
+                      "detail": "A proof pack is made once the request has been sent or submitted.",
+                      "instance": "/v1/example",
+                      "requestId": "00000000-0000-4000-8000-000000000000"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
           }
         ]
       }
@@ -10626,6 +12116,7 @@
                     "id": "cmp_01J8Z3K9M2Q7R6T5V4W3X2Y1ZA",
                     "name": "Sample Shop",
                     "mustKeep": false,
+                    "mayKeepRecords": false,
                     "kept": false,
                     "selfServeUrl": "https://example.com/account/delete"
                   },
@@ -11218,6 +12709,145 @@
         ],
         "additionalProperties": false
       },
+      "AdminContactDemand": {
+        "type": "object",
+        "properties": {
+          "refreshedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "UTC timestamp, ISO 8601"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "domains": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "domain": {
+                  "type": "string"
+                },
+                "holders": {
+                  "type": "integer",
+                  "minimum": 5
+                }
+              },
+              "required": [
+                "domain",
+                "holders"
+              ],
+              "additionalProperties": false
+            },
+            "description": "Companies with no verified contact that 5 or more people have, most wanted first"
+          },
+          "fewerThanFive": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many more domains are queued with fewer than 5 people each. They are not named and their counts are not shown"
+          }
+        },
+        "required": [
+          "refreshedAt",
+          "domains",
+          "fewerThanFive"
+        ],
+        "additionalProperties": false
+      },
+      "AdminFoundContacts": {
+        "type": "object",
+        "properties": {
+          "contacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^cct_[0-9A-HJKMNP-TV-Z]{26}$",
+                  "description": "Prefixed ULID (`cct_` followed by 26 characters)"
+                },
+                "company": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^cmp_[0-9A-HJKMNP-TV-Z]{26}$",
+                      "description": "Prefixed ULID (`cmp_` followed by 26 characters)"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "domain": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "domain"
+                  ],
+                  "additionalProperties": false
+                },
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "email",
+                    "web_form"
+                  ]
+                },
+                "value": {
+                  "type": "string",
+                  "description": "The address, or the form’s https URL, as the page gave it"
+                },
+                "sourceUrl": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "snippet": {
+                  "type": "string",
+                  "description": "The passage of the page it was found in"
+                },
+                "status": {
+                  "type": "string",
+                  "const": "auto_found"
+                },
+                "foundBy": {
+                  "type": "string"
+                },
+                "foundAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "UTC timestamp, ISO 8601"
+                }
+              },
+              "required": [
+                "id",
+                "company",
+                "channel",
+                "value",
+                "sourceUrl",
+                "snippet",
+                "status",
+                "foundBy",
+                "foundAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "contacts"
+        ],
+        "additionalProperties": false
+      },
       "AdminList": {
         "type": "object",
         "properties": {
@@ -11298,6 +12928,349 @@
         ],
         "additionalProperties": false
       },
+      "AdminOperations": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC timestamp, ISO 8601"
+          },
+          "scans": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Scans of the last 7 days by status"
+          },
+          "inboxes": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inboxes by status"
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "task": {
+                  "type": "string"
+                },
+                "lastRunAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "UTC timestamp, ISO 8601"
+                },
+                "dryRun": {
+                  "type": "boolean"
+                },
+                "counts": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "required": [
+                "task",
+                "lastRunAt",
+                "dryRun",
+                "counts"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The last run of each recorded task"
+          },
+          "registryRefreshedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "UTC timestamp, ISO 8601"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contacts": {
+            "type": "object",
+            "properties": {
+              "demandRefreshedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "UTC timestamp, ISO 8601"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "domainsQueued": {
+                "type": "integer"
+              },
+              "discoveryEnabled": {
+                "type": "boolean"
+              },
+              "lastDiscoveryAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "UTC timestamp, ISO 8601"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "awaitingReview": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "demandRefreshedAt",
+              "domainsQueued",
+              "discoveryEnabled",
+              "lastDiscoveryAt",
+              "awaitingReview"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "generatedAt",
+          "scans",
+          "inboxes",
+          "jobs",
+          "registryRefreshedAt",
+          "contacts"
+        ],
+        "additionalProperties": false
+      },
+      "AdminOverview": {
+        "type": "object",
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC timestamp, ISO 8601"
+          },
+          "people": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "active": {
+                "type": "integer"
+              },
+              "deleting": {
+                "type": "integer"
+              },
+              "withInbox": {
+                "type": "integer",
+                "description": "With at least one connected inbox"
+              }
+            },
+            "required": [
+              "total",
+              "active",
+              "deleting",
+              "withInbox"
+            ],
+            "additionalProperties": false
+          },
+          "requests": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Requests by status"
+          },
+          "attention": {
+            "type": "object",
+            "properties": {
+              "pastDueNoReply": {
+                "type": "integer",
+                "description": "Sent, past the due date, no reply"
+              },
+              "replyNeedsOutcome": {
+                "type": "integer",
+                "description": "A reply came; the person has not said what it was"
+              },
+              "approvedNotSent": {
+                "type": "integer",
+                "description": "Approved more than a day ago and not sent"
+              },
+              "bounced": {
+                "type": "integer"
+              },
+              "inboxErrors": {
+                "type": "integer"
+              },
+              "failedScans": {
+                "type": "integer",
+                "description": "In the last 7 days"
+              },
+              "contactsToReview": {
+                "type": "integer",
+                "description": "Found contacts waiting for review"
+              }
+            },
+            "required": [
+              "pastDueNoReply",
+              "replyNeedsOutcome",
+              "approvedNotSent",
+              "bounced",
+              "inboxErrors",
+              "failedScans",
+              "contactsToReview"
+            ],
+            "additionalProperties": false,
+            "description": "The needs-attention queue, as counts"
+          }
+        },
+        "required": [
+          "generatedAt",
+          "people",
+          "requests",
+          "attention"
+        ],
+        "additionalProperties": false
+      },
+      "AdminRequestPage": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^req_[0-9A-HJKMNP-TV-Z]{26}$",
+                  "description": "Prefixed ULID (`req_` followed by 26 characters)"
+                },
+                "userId": {
+                  "type": "string",
+                  "pattern": "^usr_[0-9A-HJKMNP-TV-Z]{26}$",
+                  "description": "Prefixed ULID (`usr_` followed by 26 characters)"
+                },
+                "company": {
+                  "type": "string"
+                },
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "email",
+                    "web_form"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "drafted",
+                    "approved",
+                    "sent",
+                    "reply_received",
+                    "replied_deleted",
+                    "replied_info_requested",
+                    "replied_refused",
+                    "replied_legal_reason",
+                    "no_reply",
+                    "closed",
+                    "bounced"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "UTC timestamp, ISO 8601"
+                },
+                "sentAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "UTC timestamp, ISO 8601"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dueAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "UTC timestamp, ISO 8601"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "followupsSent": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "id",
+                "userId",
+                "company",
+                "channel",
+                "status",
+                "createdAt",
+                "sentAt",
+                "dueAt",
+                "followupsSent"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "nextBefore": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "UTC timestamp, ISO 8601"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `before` for the next, older page. Null on the last page"
+          }
+        },
+        "required": [
+          "requests",
+          "nextBefore"
+        ],
+        "additionalProperties": false
+      },
       "AdminResponse": {
         "type": "object",
         "properties": {
@@ -11326,6 +13299,194 @@
         "required": [
           "stage",
           "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "AdminUserDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^usr_[0-9A-HJKMNP-TV-Z]{26}$",
+            "description": "Prefixed ULID (`usr_` followed by 26 characters)"
+          },
+          "email": {
+            "type": "string",
+            "description": "Masked, like `n***@g***.com`, unless `masked` is false"
+          },
+          "masked": {
+            "type": "boolean",
+            "description": "False only while this staff member holds a reveal for this person"
+          },
+          "revealedUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "UTC timestamp, ISO 8601"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the reveal ends; null while masked"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "suspended",
+              "deleting"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC timestamp, ISO 8601"
+          },
+          "deletionDueAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "UTC timestamp, ISO 8601"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inboxes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^inb_[0-9A-HJKMNP-TV-Z]{26}$",
+                  "description": "Prefixed ULID (`inb_` followed by 26 characters)"
+                },
+                "email": {
+                  "type": "string",
+                  "description": "Masked, like `n***@g***.com`, unless `masked` is false"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "connected",
+                    "disconnected",
+                    "error"
+                  ]
+                },
+                "connectedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "UTC timestamp, ISO 8601"
+                },
+                "lastScanAt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "UTC timestamp, ISO 8601"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "email",
+                "status",
+                "connectedAt",
+                "lastScanAt"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "companies": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Detected companies by status"
+          },
+          "requests": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Requests by status"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "masked",
+          "revealedUntil",
+          "status",
+          "createdAt",
+          "deletionDueAt",
+          "inboxes",
+          "companies",
+          "requests"
+        ],
+        "additionalProperties": false
+      },
+      "AdminUserLookup": {
+        "type": "object",
+        "properties": {
+          "users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^usr_[0-9A-HJKMNP-TV-Z]{26}$",
+                  "description": "Prefixed ULID (`usr_` followed by 26 characters)"
+                },
+                "email": {
+                  "type": "string",
+                  "description": "Masked, like `n***@g***.com`, unless `masked` is false"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "suspended",
+                    "deleting"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "UTC timestamp, ISO 8601"
+                }
+              },
+              "required": [
+                "id",
+                "email",
+                "status",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            },
+            "description": "At most 10"
+          }
+        },
+        "required": [
+          "users"
         ],
         "additionalProperties": false
       },
@@ -11595,6 +13756,10 @@
             "type": "boolean",
             "description": "Needed to keep an account working (for example the account provider). No deletion request is offered."
           },
+          "mayKeepRecords": {
+            "type": "boolean",
+            "description": "The company may have to keep some records by law (for example lenders and brokers). A request is still offered, with a paragraph that asks which records are kept and why. Never true with `mustKeep`."
+          },
           "category": {
             "type": "string",
             "enum": [
@@ -11762,6 +13927,7 @@
           "signals",
           "confidence",
           "mustKeep",
+          "mayKeepRecords",
           "category",
           "selfServeUrl",
           "kept",
@@ -12838,6 +15004,7 @@
               "contact_stale",
               "use_form",
               "draft_integrity",
+              "not_sent",
               "draft_unsafe",
               "idempotency_key_reuse",
               "rate_limited",
@@ -13781,6 +15948,10 @@
               "mustKeep": {
                 "type": "boolean"
               },
+              "mayKeepRecords": {
+                "type": "boolean",
+                "description": "The draft carries the \"may have to keep records\" paragraph"
+              },
               "kept": {
                 "type": "boolean"
               },
@@ -13800,6 +15971,7 @@
               "id",
               "name",
               "mustKeep",
+              "mayKeepRecords",
               "kept",
               "selfServeUrl"
             ],

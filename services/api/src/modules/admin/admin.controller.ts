@@ -5,6 +5,10 @@ import type { RateLimiter } from '../../common/rate-limit.js';
 import {
   AddAdminBody,
   AdminParams,
+  AdminRequestsParams,
+  AdminRevealBody,
+  AdminUserLookupParams,
+  AdminUserParams,
   AuditExportParams,
   AuditQueryParams,
   MetricsQueryParams,
@@ -17,6 +21,8 @@ import type { AdminRole } from './admin.repository.js';
 import { adminView, type AdminUsersService } from './admin-users.service.js';
 import type { IpAllowlist } from './ip-allowlist.js';
 import type { MetricsService } from '../metrics/metrics.service.js';
+import type { ContactsService } from '../contacts/contacts.service.js';
+import type { AdminSupportService } from './admin-support.service.js';
 
 export const ADMIN_CSRF_HEADER = 'x-csrf-token';
 const ADMIN_OAUTH_STATE_COOKIE = 'erase_admin_oauth_state';
@@ -42,12 +48,16 @@ export interface AdminRoutesDeps {
   /** Undefined when ADMIN_WEB_ORIGIN is not set: sign-in then answers 503. */
   adminOrigin: string | undefined;
   metrics: MetricsService;
+  /** Users, requests, overview and operations (ROADMAP 3.2, 3.5). */
+  support: AdminSupportService;
+  /** The contact demand queue and found contacts (3A.1, 3A.2). */
+  contacts: ContactsService;
   secure: boolean;
   limiter: RateLimiter;
 }
 
 export const adminRoutes: FastifyPluginAsync<AdminRoutesDeps> = async (app, deps) => {
-  const { auth, users, allowlist, adminOrigin, secure, limiter, metrics } = deps;
+  const { auth, users, allowlist, adminOrigin, secure, limiter, metrics, support, contacts } = deps;
   const sessionCookie = adminCookieName(secure);
   const meta = (request: FastifyRequest): AdminCallMeta => ({ ip: request.ip, requestId: request.id });
 
@@ -164,6 +174,40 @@ export const adminRoutes: FastifyPluginAsync<AdminRoutesDeps> = async (app, deps
     const report = await metrics.report(q, { actorType: 'admin', actorId: ctx.admin.id, role: ctx.admin.role, ip: request.ip, requestId: request.id });
     return reply.header('cache-control', 'no-store').send(report);
   });
+
+  // TRD 8.2: support looks people up, masked; operators also see requests and operations; only an owner reveals.
+  const staff = guard({ roles: ['owner', 'operator', 'support'] });
+  const operators = guard({ roles: ['owner', 'operator'] });
+  const noStore = (reply: FastifyReply) => reply.header('cache-control', 'no-store');
+
+  app.get('/v1/admin/users', { preHandler: staff }, async (request, reply) => {
+    const { email } = AdminUserLookupParams.parse(request.query);
+    return noStore(reply).send(await support.lookUp(ctxOf(request), meta(request), email));
+  });
+
+  app.get('/v1/admin/users/:id', { preHandler: staff }, async (request, reply) => {
+    const { id } = AdminUserParams.parse(request.params);
+    return noStore(reply).send(await support.user(ctxOf(request), meta(request), id));
+  });
+
+  app.post('/v1/admin/users/:id/reveal', { preHandler: owner }, async (request, reply) => {
+    const { id } = AdminUserParams.parse(request.params);
+    const { reason } = AdminRevealBody.parse(request.body);
+    return noStore(reply).send(await support.reveal(ctxOf(request), meta(request), id, reason));
+  });
+
+  app.get('/v1/admin/requests', { preHandler: operators }, async (request, reply) => {
+    const q = AdminRequestsParams.parse(request.query);
+    return noStore(reply).send(await support.requests(ctxOf(request), meta(request), q));
+  });
+
+  app.get('/v1/admin/overview', { preHandler: operators }, async (request, reply) => noStore(reply).send(await support.overview(ctxOf(request), meta(request))));
+
+  app.get('/v1/admin/operations', { preHandler: operators }, async (request, reply) => noStore(reply).send(await support.operations(ctxOf(request), meta(request))));
+
+  app.get('/v1/admin/contacts/demand', { preHandler: operators }, async (request, reply) => noStore(reply).send(await contacts.demandView(ctxOf(request), meta(request))));
+
+  app.get('/v1/admin/contacts/found', { preHandler: operators }, async (request, reply) => noStore(reply).send(await contacts.foundView(ctxOf(request), meta(request))));
 
   app.get('/v1/admin/admins', { preHandler: owner }, async (request) => ({ admins: await users.list(ctxOf(request), meta(request)) }));
 

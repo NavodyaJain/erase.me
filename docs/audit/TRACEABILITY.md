@@ -58,7 +58,7 @@ Sources of truth: `docs/product/PRD.md`, `docs/architecture/TRD.md`, `docs/desig
 | F4-AC2 | "Looks unused" chip with explanation | Money | none for subscriptions | Not built | A "Looks unused" hint exists for companies (365 days), which is a different rule | Not built yet | S |
 | F5 | Who likely holds Aadhaar, PAN, selfie, statements; risk levels (basic version listed for Phase 1) | KYC, D-KYC | `api/kyc/` empty; `risk_level` and `holds_hint` columns only | Not built | No document inference, risk levels or screen | Not built yet | L |
 | F5-AC1 | Never state a company "has" a document | KYC | wording lint | Not built | No screen shows documents, so nothing to breach | Not built yet | S |
-| F5-AC2 | Must keep never shows "will delete" | KYC, Approve | `request-guards.ts`; `wt/overview.test.tsx`, `copy.test.ts` | Met | Behaviour differs: PRD allows the request with "May have to keep records"; the app offers none, and "must keep" means "needed to keep the account working" | Intentional (recorded in OPEN-QUESTIONS); PRD and boards out of date | S |
+| F5-AC2 | Must keep never shows "will delete" | KYC, Approve | `request-guards.ts`; `wt/overview.test.tsx`, `copy.test.ts` | Met | Behaviour differs: PRD allows the request with "May have to keep records"; the app offers none, and "must keep" means "needed to keep the account working" | Intentional (recorded in OPEN-QUESTIONS); PRD and boards out of date. 2026-12-15: the separate "May have to keep records" flag now exists (2.2) and keeps the request allowed; its wording waits for the owner's sign-off | S |
 | F6 rules (drafting) | Draft by the AI service, grounded in DPDP, with identity, contact and likely data | Approve | `api/requests/draft-template.ts`; `draft-template.test.ts` | Partly | Fixed template; no AI service, retrieval or citations | Not built yet | L |
 | F6 rules (wording) | Hedged, correct draft of what the company holds | Approve | `draft-template.ts`; `draft-template.test.ts`, `followup-template.test.ts` | Met | Fixed in Stage 0: company "likely holds" or "may hold", you "likely hold" or "may hold". Drafts saved before the fix keep their text | - | - |
 | F6 rules (statute) | Cite the section, ask for confirmation within 30 days | Approve, D-Requests | `draft-citation.ts`, `draft-template.ts` | Partly | Citation sits behind an `[OPEN]` line until verified; 30 days is a hope, not a demand | Intentional (OPEN-QUESTIONS, 2026-11-22); PRD, TRD 7.5 and boards out of date | S |
@@ -79,7 +79,7 @@ Sources of truth: `docs/product/PRD.md`, `docs/architecture/TRD.md`, `docs/desig
 | F7 rules (follow-up) | "Follow up?" at day 30, hedged draft, same approval, one only | Tracker | `followups.service.ts`, `FollowupPanel.tsx`; `followups.integration.test.ts`, `e2e/tracking.spec.ts` | Met | Real follow-ups stay off until the wording is signed off. Board offers "Chase now" at day 21 | Intentional; boards out of date | - |
 | F7-AC1 | Status changes are append-only events with actor and time | - | `requests.repository.ts`, `tracker.repository.ts`; `migrations.integration.test.ts` | Met | The purge removes events when an account is deleted | - | - |
 | F7-AC2 | Follow-up job idempotent, at least daily | - | `start.ts` (hourly), `followups.service.ts`; `followups.integration.test.ts` | Met | Runs inside the API process only | - | - |
-| F7-AC3 | Proof pack PDF for any sent request | Tracker, D-Requests | none | Not built | Board button "Download proof pack" | Not built yet | M |
+| F7-AC3 | Proof pack PDF for any sent request | Tracker, D-Requests | `api/requests/proof-pack.ts`, `api/requests/pdf.ts`, `GET /v1/requests/{id}/proof-pack`; `proof-pack.test.ts`, `proof-pack.integration.test.ts`, `pdf.test.ts` | Partly | Back end built (7.1, 2026-12-15); the board's "Download proof pack" button is not built. Standard PDF fonts: characters they lack are replaced (OPEN-QUESTIONS) | Screen waits for the button | S |
 | F8 | Aliases and leak trace | Leak, D-Aliases | `api/aliases/` empty | Not built | Boards also say "leaked" as fact | Not built yet (later bet); boards out of date | L |
 | F9 | Registry: replies in, honored, never replies | Registry, D-Registry, Landing | `modules/registry/` (stats job, leaderboard and company endpoints) | Partly | The API is built; the screens are not | Screens wait for their boards (10.3); real numbers need 10+ requests per company | L |
 | F9-AC1 | No percentage under 10 requests | Registry | `registry.service.ts`; `registry.integration.test.ts`, `contract.integration.test.ts` | Partly | The API shows no number below the thresholds; no screen yet | Screens (10.3) | S |
@@ -92,7 +92,7 @@ Sources of truth: `docs/product/PRD.md`, `docs/architecture/TRD.md`, `docs/desig
 | F9b-AC4 | Statements and corrections visible to admins, recompute | Admin | none | Not built | - | Not built yet | L |
 | F10 | Landing page with demo, leaderboard, privacy, FAQ | landing-page | `web/app/page.tsx` is sign-in only | Not built | Board also says "leaked", "holds your data", "Read-only" | Not built yet; board out of date | L |
 | F10 AC | Accessibility 95+; works without animation | landing-page | none | Not built | - | Not built yet | S |
-| F11 | Admin: overview, requests, tickets, companies, users, lookup, audit; SSO, 2FA, roles, masking | 8 admin boards | `apps/admin` is a README only | Not built | - | Not built yet | L |
+| F11 | Admin: overview, requests, tickets, companies, users, lookup, audit; SSO, 2FA, roles, masking | 8 admin boards | `api/admin/*`: sign-in with 2FA, roles, audit (3.1, ADR 0022); users with masking, look up and reveal (3.2); requests, overview, operations (3.5); `admin.integration.test.ts`. `apps/admin` is a README only | Partly | Back end for 3.1, 3.2, 3.5, 3.7, 3.8; no admin screens; tickets and companies not built | Screens wait for boards | L |
 | F11 audit | Every view and change logged; append-only; exportable | admin-audit-log | `api/audit/audit.repository.ts` | Partly | Changes by people and jobs are written, append-only. Admin views are logged (3.1) and the log exports as CSV (3.7, back end); no screen yet | Not built yet | M |
 | F12 | Help home, article, guides, raise and follow tickets | 5 support boards | `apps/support` is a README only | Not built | - | Not built yet | L |
 | F12 AC | Ticket visible only to author and authorised roles | support-my-tickets | none | Not built | - | Not built yet | M |
@@ -114,12 +114,12 @@ Not part of the summary counts above. Checked by reading the code on `main`; not
 
 | F-id / AC | Requirement | Board(s) | What exists today | Status | Roadmap | Size |
 | --- | --- | --- | --- | --- | --- | --- |
-| F2-AC5 | Demand queue: domain and count only; under 5 shown as "fewer than 5" without the domain; personal domains skipped | none | Placeholder companies for unknown domains; no counting or queue | Not built | 3A.1 | M |
+| F2-AC5 | Demand queue: domain and count only; under 5 shown as "fewer than 5" without the domain; personal domains skipped | none | `contact_demand` (domain and count only), daily `contact-demand` task, `GET /v1/admin/contacts/demand`; `contacts.integration.test.ts` | Met (back end) | 3A.1 | - |
 | F6-AC8 | No send without a source URL and verified date, whatever the status | Approve | `request-guards.ts` requires `verified`, source, date and destination; the new statuses and `stale` do not exist | Partly | 3A.4 | M |
 | F6-AC9 | No contact is not a dead end | none | The request is blocked with a reason and only an audit entry is written | Not met | 3A.7 | M |
 | F6-AC10 | User-added contact unusable until reviewed | none | No way to add one | Not built | 3A.7 | M |
 | F6-AC11 | Report a wrong contact | none | No control | Not built | 3A.8 | S |
-| F6 contacts | Discovery on the company's domain with source and snippet | none | None | Not built | 3A.2 | L |
+| F6 contacts | Discovery on the company's domain with source and snippet | none | `api/contacts/*`: safe fetching, robots.txt, rule extraction, `auto_found` with source URL and passage; off until `CONTACT_DISCOVERY_ENABLED=true`; unit tests and `contacts.integration.test.ts` | Met (back end) | 3A.2 | - |
 | F6 contacts | Feedback from replies, reports and bounces | Admin | None | Not built | 3A.5, 8.1 | M |
 | F11-AC4 | Review queue: approve, edit, reject, logged | none | No admin | Not built | 3A.3 | L |
 | F11-AC5 | Coverage without personal data | none | None | Not built | 3A.6 | M |
@@ -152,7 +152,7 @@ Not part of the summary counts above. Checked by reading the code on `main`; not
 
 | TRD | Promise | Today |
 | --- | --- | --- |
-| 6.3 | `PATCH /v1/companies/{id}`, proof pack, money, exposure, registry, overview, tickets, admin routes | Absent |
+| 6.3 | `PATCH /v1/companies/{id}`, money, exposure, overview, tickets, the rest of the admin routes | Absent (proof pack, admin users, requests, overview, operations and contacts built 2026-12-15) |
 | 6.4 | Row-level security (assumption) | Absent; ownership enforced in services |
 | 6.5 | BullMQ jobs, `bounce-detect`, `notify`, `enrich-company`, `refresh-registry` | In-process scheduler (poll replies, follow-up sweep, purge); the rest absent |
 | 6.6 | Official Gmail library; `Erase.me/Requests` label | Small fetch client; label skipped (TRD 6.6 records this) |
@@ -249,7 +249,7 @@ Only the names below were given, so nothing here is specified yet.
 | 9 | "Not mine", correct and merge missing | Wrong detections cannot be fixed | F2-AC3 | M |
 | 10 | ~~Screen bugs: company list not refreshing during a scan; send confirmation never shown; no link from Requests to Review; `no_reply` not set when a follow-up is blocked~~ **Fixed in Stage 0** | Visible in the core flow | F2, F6, F7 | - |
 | 11 | PRD, TRD and boards behind the product (list above) | The sources of truth mislead | all | M |
-| 12 | Proof pack not built | Promised on the tracker boards | F7-AC3 | M |
+| 12 | ~~Proof pack not built~~ **Back end built 2026-12-15 (7.1)**; the download button waits for its board | Promised on the tracker boards | F7-AC3 | S |
 | 13 | No notifications | Nobody hears of a reply unless they open the app | F14, F7 | M |
 | 14 | Public record (registry and methodology) and landing page not built | The differentiator; waits for data and legal review | F9, F9b, F10 | L |
 | 15 | Risk and Money not built, two of the four headline numbers | The home screen's promise; deferred on purpose | F4, F5, F3 | L |
